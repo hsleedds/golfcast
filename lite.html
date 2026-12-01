@@ -3,6 +3,6 @@
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Roundcast 라이트</title>
 <style>html,body{margin:0;height:100%;background:#0c1a14;color:#eef0e8;font:15px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}b{color:#c9a86a;font-size:18px}a{color:#c9a86a}</style>
 </head><body><main><b>Roundcast 라이트</b><p>여는 중…</p><noscript><p>자바스크립트를 켜야 열 수 있어요.</p></noscript></main>
-<script>/* Roundcast 라이트 입구: roundcast.kr/lite?t=팀코드&d=날짜&k=1회용 열쇠 → 앱(/?lite=1&…)으로 넘김. 여기서는 아무것도 저장·전송하지 않음 */
-(function(){var q=new URLSearchParams(location.search),o=new URLSearchParams();o.set("lite","1");["t","d","k"].forEach(function(n){var v=q.get(n);if(v)o.set(n,v.slice(0,64))});location.replace("/?"+o.toString())})();</script>
+<script>/* Roundcast 라이트 입구: roundcast.kr/lite?t=팀코드&d=날짜&k=1회용 열쇠(&c=소개 캐디, 선택) → 앱(/?lite=1&…)으로 넘김. 여기서는 아무것도 저장·전송하지 않음 */
+(function(){var q=new URLSearchParams(location.search),o=new URLSearchParams();o.set("lite","1");["t","d","k","c"].forEach(function(n){var v=q.get(n);if(v)o.set(n,v.slice(0,64))});location.replace("/?"+o.toString())})();</script>
 </body></html>
