@@ -5461,6 +5461,94 @@ Object.assign(A,{nbTeam:()=>nbTeamModal()});
 const nbHomeOld=vHome;vHome=function(){return`<div class="card" style="position:relative;z-index:2;margin:0 auto 10px;max-width:520px;text-align:center;border-color:var(--line)"><b>남부CC 실코스 시험판</b><p class="mute" style="font-size:12px;margin:4px 0 8px">Roundcast 서버의 남부CC 야디지·파를 불러와요. 위치 기능은 이 시험판에서만 켜져 있어요.</p><button class="btn" data-act="nbTeam">오늘 내 팀 만들고 캐디로 시작</button></div>`+nbHomeOld()};
 setTimeout(()=>nbLoad(),300);
 
+/* ==========================================================================
+   무전 서버 시험 v1 (허브 약속/무전_시험_v1.md · HS 2026-12-03 01:08 「만들자」) — 남부CC 시험판에만 들어감.
+   Roundcast 지금 Supabase(무료) · 공개 키만(비밀 키 없음) · 함수 3개(ctl_voice_send/poll/done)
+   같은 방 코드 기기끼리만 · 들으면 지움 · 3분 지나면 지움 · 위치 좌표 보내지 않음(홀 번호만)
+   화면 모양·문구는 캐디 앱 v2026.12.03c 「서버 무전 (시험 v1)」 카드와 같게.
+   ========================================================================== */
+const VCS_URL=NBC.sb, VCS_KEY=NBC.key;   /* 공개(publishable) 키 — Roundcast 웹과 같음 */
+const VCS_LS=KEY+'-vcs';
+const VCS_NAMES={caddie:'캐디',hq:'관제실','phone-hs':'폰(HS)','watch-hs':'워치(HS)','phone-guest':'손님 폰'};
+const VCS={on:false,room:'',me:'caddie',since:null,seen:[],err:'',okAt:0,timer:null,busy:false};
+try{Object.assign(VCS,JSON.parse(localStorage.getItem(VCS_LS))||{});VCS.on=!!VCS.on;VCS.since=null;VCS.seen=[];VCS.err='';VCS.okAt=0}catch(x){}
+function vcsSave(){try{localStorage.setItem(VCS_LS,JSON.stringify({on:VCS.on,room:VCS.room,me:VCS.me}))}catch(x){}}
+async function vcsRpc(fn,body){const r=await fetch(`${VCS_URL}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:VCS_KEY,Authorization:'Bearer '+VCS_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){let t='';try{t=(await r.json()).message||''}catch(x){}throw new Error(t||('HTTP '+r.status))}const tx=await r.text();return tx?JSON.parse(tx):null}
+const vcsMime=m=>(m||'').split(';')[0]||'audio/webm';
+const vcsName=k=>VCS_NAMES[k]||k;
+function vcsB64(b){return new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(',')[1]||'');f.onerror=no;f.readAsDataURL(b)})}
+function vcsErr(e){const t=String(e&&e.message||e);return/bad_room/.test(t)?'방 코드는 12자 이상':/room_full/.test(t)?'방이 꽉 찼어요(3분 뒤 다시)':/too_big/.test(t)?'너무 길어요':/Failed to fetch|NetworkError|Load failed/.test(t)?'인터넷 연결을 확인해 주세요':/function|PGRST202|404/.test(t)?'서버에 무전 함수가 아직 없어요(SQL 실행 필요)':t}
+function vcsTone(){/* 마이크가 없을 때 보낼 0.6초 삐 소리(wav) */const sr=8000,n=4800,buf=new ArrayBuffer(44+n*2),d=new DataView(buf);const w=(o,s)=>[...s].forEach((c,i)=>d.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');d.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,sr,true);d.setUint32(28,sr*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)d.setInt16(44+i*2,Math.sin(i*2*Math.PI*880/sr)*9000*(i<n-400?1:(n-i)/400),true);
+  let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
+async function vcsSend(m){
+  try{
+    let b64,mime;
+    if(m.url){const b=await (await fetch(m.url)).blob();b64=await vcsB64(b);mime=vcsMime(b.type)}
+    else{b64=vcsTone();mime='audio/wav'}
+    const t=teamById(m.team), hole=t?(prog(t).hole||null):null;
+    const from=m.from==='hq'?'hq':m.from==='c'?VCS.me:(VCS.me==='caddie'?'phone-guest':VCS.me);
+    const to=m.to==='hq'?'hq':m.from==='c'?'all':'caddie';   /* 캐디 → 방 전원(관제실 고르면 관제실) · 관제실·손님 → 캐디 */
+    await vcsRpc('ctl_voice_send',{p_room:VCS.room,p_from:from,p_to:to,p_hole:hole,p_mime:mime,p_dur:m.dur,p_b64:b64});
+    vcDrop(m);m.srvSent=true;vcLog(m,'heard');const L=VC.log.find(x=>x.id===m.id);if(L)L.srvSent=true;VCS.err='';toast('서버로 보냈어요');
+  }catch(e){vcLog(m,'err');VCS.err='보내기 실패: '+vcsErr(e);toast(VCS.err)}
+  if(view.more==='voice'&&!VC.rec)render();
+}
+async function vcsPoll(){
+  if(!VCS.on||VCS.busy||document.visibilityState!=='visible')return;VCS.busy=true;
+  try{const rows=await vcsRpc('ctl_voice_poll',{p_room:VCS.room,p_me:VCS.me,p_since:VCS.since})||[];
+    VCS.okAt=Date.now();VCS.err='';
+    for(const r of rows){VCS.since=r.created_at;if(VCS.seen.includes(r.id))continue;VCS.seen.push(r.id);VCS.seen=VCS.seen.slice(-50);
+      if(r.from_id===VCS.me)continue;
+      const bin=atob(r.b64||''),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+      const t=myTeam()||teamById(view.vcTeam)||S.teams.find(x=>prog(x).state==='play');
+      const fromCode=r.from_id==='hq'?'hq':r.from_id==='caddie'?'c':(t&&liveIdx(t).length?'g'+liveIdx(t)[0]:'g0');
+      const m={id:++VC.seq,team:t?t.id:'',from:fromCode,to:r.to_id==='hq'?'hq':r.to_id==='all'?'all':'c',dur:Math.max(1,Math.round(r.dur||1)),t:Date.now(),
+        url:URL.createObjectURL(new Blob([u8],{type:r.mime||'audio/mp4'})),srv:r.id,srvTo:r.to_id,srvName:vcsName(r.from_id)+(r.hole?` · ${r.hole}번 홀`:'')};
+      vcLog(m,'sent');const L=VC.log.find(x=>x.id===m.id);if(L)L.srvName=m.srvName;VC.queue.push(m);vcNext();
+      try{navigator.vibrate&&navigator.vibrate([60,60,60])}catch(x){}}
+  }catch(e){VCS.err=vcsErr(e)}
+  VCS.busy=false;if(S.tab==='more'&&view.more==='voice'&&!VC.rec&&!$('#modal').classList.contains('on'))vcsCard();
+}
+function vcsDone(m){if(m.srv&&m.srvTo===VCS.me)vcsRpc('ctl_voice_done',{p_room:VCS.room,p_me:VCS.me,p_id:m.srv}).catch(()=>{})}
+function vcsStart(){clearInterval(VCS.timer);if(VCS.on){VCS.since=null;VCS.timer=setInterval(vcsPoll,2000);vcsPoll()}}
+function vcsHtml(){
+  const st=!VCS.on?'<span class="tag gray">꺼짐 · 같은 기기 시연</span>':VCS.err?`<span class="tag red">${esc(VCS.err)}</span>`:VCS.okAt?`<span class="tag">연결됨 · ${hm(VCS.okAt)} 확인</span>`:'<span class="tag amber">연결 중…</span>';
+  return`<div class="card" id="vcsCard"><div class="row"><h3 class="grow" style="margin:0">서버 무전 <span class="mute" style="font-size:12px;font-weight:400">(시험 v1)</span></h3>${st}</div>
+   <p class="mute" style="margin:6px 0 8px;font-size:12.5px">같은 <b>방 코드</b>를 넣은 기기끼리 들려요(내 귀에 캐디 앱·ShotLab 워치와 같은 방식). 음성은 들으면 지우고, 3분 지나면 지워져요. 위치는 보내지 않아요.</p>
+   <label class="f">방 코드 <span class="mute">(12자 이상 · HS가 정한 것)</span></label><input type="text" id="vcsRoom" value="${esc(VCS.room)}" placeholder="ns1203-xxxxxxxx" autocomplete="off" autocapitalize="off" spellcheck="false"${VCS.on?' disabled':''}>
+   <label class="f" style="margin-top:8px">이 기기 이름</label><div class="chips" style="flex-wrap:wrap">${['caddie','hq','phone-hs'].map(k=>`<button class="chip ${VCS.me===k?'on':''}" data-act="vcsMe" data-k="${k}">${VCS_NAMES[k]}</button>`).join('')}</div>
+   <button class="btn ${VCS.on?'red':''}" style="width:100%;margin-top:10px" data-act="vcsToggle">${VCS.on?'서버 무전 끄기':'서버 무전 켜기'}</button></div>`;
+}
+function vcsCard(){const c=$('#vcsCard');if(c){const f=document.activeElement&&document.activeElement.id==='vcsRoom';const v=f?$('#vcsRoom').value:null;c.outerHTML=vcsHtml();if(f){const i=$('#vcsRoom');i.value=v;i.focus()}}}
+Object.assign(A,{
+  vcsMe:e=>{if(VCS.on){toast('서버 무전을 끈 뒤 바꿔 주세요');return}VCS.me=e.dataset.k;vcsSave();vcsCard()},
+  vcsToggle:()=>{if(!VCS.on){const r=($('#vcsRoom').value||'').trim();if(r.length<12||r.length>64){toast('방 코드를 12자 이상 넣어 주세요');return}VCS.room=r;VCS.on=true;toast('서버 무전을 켰어요')}else{VCS.on=false;toast('서버 무전을 껐어요 · 같은 기기 시연으로')}
+    VCS.err='';VCS.okAt=0;vcsSave();vcsStart();render()},
+});
+/* 기존 무전 함수 감싸기 (본 앱 코드는 그대로, 시험판에서만) */
+{const _d=vcDeliver;vcDeliver=function(m){if(VCS.on){vcsSend(m);return}_d(m)}}
+{const _h=vcHeard;vcHeard=function(m,s){if(s==='heard')vcsDone(m);return _h(m,s)}}
+{const _b=vcBarRender;vcBarRender=function(){_b();const m=VC.playing,b=$('#vcbar');if(!m||!m.srv||!b)return;
+  const n=b.querySelector('.grow b');if(n)n.textContent=m.srvName;const s=b.querySelector('.grow small');if(s)s.textContent='서버 무전 · 다 들으면 바로 지워져요'}}
+{const _v=vVoice;vVoice=function(){
+  let h=_v();
+  /* 기록 줄을 서버 이름·상태로 다시 그림 */
+  const t=myTeam()||teamById(view.vcTeam);
+  if(t){const st={sent:['아직 안 들음','amber'],heard:['들은 뒤 지움',''],expired:['안 들어서 3분 뒤 지움','gray'],err:['보내기·재생 실패','red']};
+    const rows=VC.log.filter(x=>x.team===t.id||x.team==='*'||x.srvName).map(x=>{const who=x.srvName?esc(x.srvName)+' → 나':`${esc(vcWho(t,x.from))} → ${esc(vcWho(t,x.to))}`;const tg=x.srvSent?['서버로 보냄','']:(st[x.state]||['',''])
+      return`<div><span class="mute" style="width:42px">${hm(x.t)}</span><span class="grow">${who} · ${x.dur}초${x.fake?' · 시험 소리':''}</span><span class="tag ${tg[1]}">${tg[0]}</span></div>`}).join('')||'<div class="mute">아직 없어요</div>';
+    h=h.replace(/<div class="list vclog">[\s\S]*?<\/div><\/div>/,()=>`<div class="list vclog">${rows}</div>`)}
+  const k='<p class="mute" style="margin:-4px 2px 8px">',i=h.indexOf(k),j=i>=0?h.indexOf('</p>',i):-1;
+  h=j>=0?h.slice(0,j+4)+vcsHtml()+h.slice(j+4):vcsHtml()+h;
+  if(VCS.on)h=h.replace('지금은 <b>같은 기기 시연</b>이에요. 보낸 소리가 이 기기에서 「받는 쪽 소리」로 바로 나와요(이어폰을 끼면 울림이 없어요).','지금은 <b>서버 무전</b>이 켜져 있어요. 같은 방 코드 기기로 보내고, 받은 음성은 이 기기에서 바로 재생돼요.');
+  return h}}
+/* 기록 줄: 서버로 보낸 것·서버에서 받은 것 표시 */
+{const _l=vcLog;vcLog=function(m,state){_l(m,state);const L=VC.log.find(x=>x.id===m.id);if(L){if(m.srvName)L.srvName=m.srvName;if(m.srvSent)L.srvSent=true}}}
+vcsStart();
+
 MODS.ensure.forEach(f=>f(S));
 document.addEventListener('click',e=>{
   const tab=e.target.closest('[data-tab]');
