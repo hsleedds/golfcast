@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kr.roundcast.app",
+      "sha256_cert_fingerprints": [
+        "C8:F5:0F:D7:AE:BB:97:02:0E:1A:7F:99:76:AB:CB:14:CE:01:CF:A4:25:CE:0C:B2:39:D5:89:76:CE:65:B7:AF"
+      ]
+    }
+  }
+]
