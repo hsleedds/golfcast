@@ -5406,32 +5406,40 @@ function nbBdP(x){const a=Array.isArray(x)?x:x&&x.p;return Array.isArray(a)?a.ma
 function nbFrame(e,deg){const a=deg*Math.PI/180,s=111320*Math.cos(e.lat*Math.PI/180);return{to:o=>{const i=(o.lat-e.lat)*111320,l=(o.lon-e.lon)*s;return{s:i*Math.cos(a)+l*Math.sin(a),t:-i*Math.sin(a)+l*Math.cos(a)}},at:(o,i)=>({lat:e.lat+(o*Math.cos(a)-i*Math.sin(a))/111320,lon:e.lon+(o*Math.sin(a)+i*Math.cos(a))/s})}}
 /* 경계선 바깥 가림 (HS 12-03 결정: 모든 앱 · 경계 20 m 바깥부터 rgba(12,28,20,.84) 어두운 초록) — Roundcast 야디지와 같은 방식 */
 const NB_BDM=20,NB_MASK='rgba(12,28,20,.84)';
-function nbMask(c,d,toS){
-  /* HS 12-03 02:41·02:43: 이번 홀(이 그린) 경계선만, 20 m 바깥부터 rgba(12,28,20,.84). Roundcast 규칙(가운데 선을 넘는 선은 잘라 좌우로 · 티 뒤 40 m보다 뒤 점 버림) +
-     가운데 선 = 화면의 금색 선(티→꺾이는 점→그린)이라 꺾인 홀도 좌우가 안 뒤바뀜 · 한쪽 여러 선은 10 m마다 가장 안쪽 한 점만(톱니 없음) · 헷갈리면(가림선이 가운데를 넘으면) 그쪽은 안 그림 */
-  if(!d.tee||!d.c)return;const len0=nzDist(d.tee,d.c);if(!(len0>=30&&len0<=900))return;
-  const o=d.tee,k=111320*Math.cos(o.lat*Math.PI/180),XY=p=>({x:(p.lon-o.lon)*k,y:(p.lat-o.lat)*111320}),LL=q=>({lat:o.lat+q.y/111320,lon:o.lon+q.x/k});
-  const P=[d.tee,...(d.aim&&nzDist(d.tee,d.aim)>20&&nzDist(d.aim,d.c)>20?[d.aim]:[]),d.c].map(XY);
-  const seg=[];let acc=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],L=Math.hypot(b.x-a.x,b.y-a.y)||1,u={x:(b.x-a.x)/L,y:(b.y-a.y)/L};seg.push({a,u,n:{x:u.y,y:-u.x},s0:acc,L});acc+=L}
+/* ===== 경계 바깥 가림 v2 (관제 방식 · HS 12-03 03:15 결정 「1번」 → 세 앱 공통, 허브 약속/경계가림_코드_v2.js와 같은 코드) =====
+   bdMaskPolys(tee, green, route, lines, bd) → 가림 다각형 배열(각각 [{lat,lon}...]) · 그리는 쪽은 rgba(12,28,20,.84), nonzero 로 채우기
+   tee·green {lat,lon} · route = 티와 그린 사이 꺾이는 점들([dl.a, dl.b] 또는 [m.a], 없으면 []) · lines = 이번 홀(이 그린) 경계선들([[{lat,lon}...],...] — geo.o·geo.z·geo.l 또는 bl·ob·hz의 p)
+   bd = data.bd {L,R} (선이 없을 때만) · 규칙: 이번 홀 선만 · 가운데 길(티→꺾이는 점→그린) 기준 좌우 · 길을 넘는 곳에서 잘라 좌우 조각 · 티 뒤 40 m·그린 뒤 80 m 밖 점 버림 ·
+   10 m마다 길에 가장 가까운 한 점만(톱니 없음) · 선에서 20 m 바깥부터 · 20 m 민 선이 길을 넘으면 그쪽은 안 그림 · 티↔그린 30~900 m일 때만 */
+const BD2_GAP=20,BD2_FAR=3000,BD2_COLOR='rgba(12,28,20,.84)';
+function bdMaskPolys(tee,green,route,lines,bd){
+  if(!tee||!green)return[];const R0=6371008.8,D=Math.PI/180,dist=(a,b)=>{const s=Math.sin((b.lat-a.lat)*D/2)**2+Math.cos(a.lat*D)*Math.cos(b.lat*D)*Math.sin((b.lon-a.lon)*D/2)**2;return 2*R0*Math.asin(Math.min(1,Math.sqrt(s)))};
+  const len0=dist(tee,green);if(!(len0>=30&&len0<=900))return[];
+  const o=tee,k=111320*Math.cos(o.lat*D),XY=p=>({x:(p.lon-o.lon)*k,y:(p.lat-o.lat)*111320}),LL=q=>({lat:o.lat+q.y/111320,lon:o.lon+q.x/k});
+  const mid=(route||[]).filter(Boolean);const pp=[tee];mid.forEach(q=>{if(dist(pp[pp.length-1],q)>20&&dist(q,green)>20)pp.push(q)});pp.push(green);
+  const P=pp.map(XY),seg=[];let acc=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],L=Math.hypot(b.x-a.x,b.y-a.y)||1,u={x:(b.x-a.x)/L,y:(b.y-a.y)/L};seg.push({a,u,n:{x:u.y,y:-u.x},s0:acc,L});acc+=L}
   const len=acc;
-  const to=p=>{const q=XY(p);let best=null;seg.forEach((g,i)=>{const dx=q.x-g.a.x,dy=q.y-g.a.y;let along=dx*g.u.x+dy*g.u.y;const lo=i===0?-1e9:0,hi=i===seg.length-1?1e9:g.L;const cl=Math.max(lo,Math.min(hi,along));
+  const to=p=>{const q=XY(p);let best=null;seg.forEach((g,i)=>{const dx=q.x-g.a.x,dy=q.y-g.a.y,al=dx*g.u.x+dy*g.u.y,cl=Math.max(i===0?-1e9:0,Math.min(i===seg.length-1?1e9:g.L,al));
     const px=g.a.x+g.u.x*cl,py=g.a.y+g.u.y*cl,dd=Math.hypot(q.x-px,q.y-py);if(!best||dd<best.dd)best={dd,s:g.s0+cl,t:(q.x-px)*g.n.x+(q.y-py)*g.n.y}});return best};
   const segAt=s=>seg.find((g,i)=>i===seg.length-1||s<g.s0+g.L)||seg[0];
   const at=(s,t)=>{const g=segAt(s),a=s-g.s0;return LL({x:g.a.x+g.u.x*a+g.n.x*t,y:g.a.y+g.u.y*a+g.n.y*t})};
   const sd={L:[],R:[]};
-  (d.lines||[]).forEach(pl=>{const l=pl.map(to).filter(q=>q&&isFinite(q.s)&&isFinite(q.t)&&q.s>-40&&q.s<len+80);if(l.length<2)return;
+  (lines||[]).forEach(pl=>{if(!Array.isArray(pl))return;const l=pl.map(to).filter(q=>q&&isFinite(q.s)&&isFinite(q.t)&&q.s>-40&&q.s<len+80);if(l.length<2)return;
     let run=[],sg=0;const flush=()=>{if(run.length>=2)sd[sg<0?'L':'R'].push(run);run=[]};
     l.forEach(q=>{const g=q.t<0?-1:1;if(run.length&&g!==sg)flush();sg=g;run.push(q)});flush()});
-  if(d.bd)['L','R'].forEach(kk=>{if(sd[kk].length||!d.bd[kk]||d.bd[kk].length<2)return;const l=d.bd[kk].map(to);if(kk==='L'?l.every(q=>q.t<0):l.every(q=>q.t>0))sd[kk].push(l)});
-  c.save();c.fillStyle=NB_MASK;
+  if(bd)['L','R'].forEach(kk=>{const a=Array.isArray(bd[kk])?bd[kk]:bd[kk]&&bd[kk].p;if(sd[kk].length||!Array.isArray(a)||a.length<2)return;const l=a.map(to).filter(Boolean);if(kk==='L'?l.every(q=>q.t<0):l.every(q=>q.t>0))sd[kk].push(l)});
+  const out=[];
   ['L','R'].forEach(kk=>{if(!sd[kk].length)return;const sg=kk==='L'?-1:1,B={};
-    sd[kk].flat().forEach(q=>{const b=Math.round(q.s/10),v=q.t+sg*NB_BDM;if(B[b]==null||(sg<0?v>B[b]:v<B[b]))B[b]=v});
+    sd[kk].flat().forEach(q=>{const b=Math.round(q.s/10),v=q.t+sg*BD2_GAP;if(B[b]==null||(sg<0?v>B[b]:v<B[b]))B[b]=v});
     const u=Object.keys(B).map(Number).sort((a,b)=>a-b).map(b=>({s:b*10,t:B[b]}));
     if(u.length<2||u.some(q=>sg<0?q.t>=0:q.t<=0))return;
-    const s0=Math.min(-3000,u[0].s-3000),s1=Math.max(len,u[u.length-1].s)+3000,far=sg*3000;
+    const s0=Math.min(-BD2_FAR,u[0].s-BD2_FAR),s1=Math.max(len,u[u.length-1].s)+BD2_FAR,far=sg*BD2_FAR;
     const back=[{s:s1,t:far},...seg.slice().reverse().map(g=>({s:g.s0+g.L/2,t:far})),{s:s0,t:far}];
-    const pts=[{s:s0,t:u[0].t},...u,{s:s1,t:u[u.length-1].t},...back].map(q=>toS(at(q.s,q.t)));
-    if(!pts.every(q=>isFinite(q.x)&&isFinite(q.y)))return;c.beginPath();pts.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.closePath();c.fill('nonzero')});
+    out.push([{s:s0,t:u[0].t},...u,{s:s1,t:u[u.length-1].t},...back].map(q=>at(q.s,q.t)))});
+  return out}
+function nbMask(c,d,toS){
+  const polys=bdMaskPolys(d.tee,d.c,d.dl&&d.dl.length?d.dl:d.aim?[d.aim]:[],d.lines,d.bd);if(!polys.length)return;
+  c.save();c.fillStyle=BD2_COLOR;polys.forEach(pl=>{const pts=pl.map(toS);if(!pts.every(q=>isFinite(q.x)&&isFinite(q.y)))return;c.beginPath();pts.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.closePath();c.fill('nonzero')});
   c.restore()}
 const nzP=p=>!p?null:Array.isArray(p)?{lat:+p[0],lon:+p[1]}:{lat:+p.lat,lon:+(p.lon!=null?p.lon:p.lng)};
 function nzDist(a,b){if(!a||!b)return NaN;const R=6371008.8,D=Math.PI/180,dl=(b.lat-a.lat)*D,dn=(b.lon-a.lon)*D,s=Math.sin(dl/2)**2+Math.cos(a.lat*D)*Math.cos(b.lat*D)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(s)))}
@@ -5440,7 +5448,7 @@ async function nbGet(path){const r=await fetch(NBC.sb+path,{headers:{apikey:NBC.
 async function nbLoad(force){
   if(NBC.state==='loading')return;
   if(!force&&!NBC.data){try{const c=JSON.parse(localStorage.getItem(NB_KEY)||'null');if(c&&c.holes)NBC.data=c}catch(x){}}
-  if(NBC.data&&!force){nbApply();if(NBC.data.v===3&&Date.now()-(NBC.data.t||0)<6*3600e3)return}
+  if(NBC.data&&!force){nbApply();if(NBC.data.v===4&&Date.now()-(NBC.data.t||0)<6*3600e3)return}
   NBC.state='loading';
   try{
     const ck=encodeURIComponent(NBC.club);
@@ -5452,8 +5460,8 @@ async function nbLoad(force){
       /* OB·해저드·경계선 (Roundcast와 같은 자료: geo.o·geo.z·geo.l, 없으면 bd) */
       const lines=[];if(go)['o','z','l'].forEach(k=>(Array.isArray(geo[k])?geo[k]:[]).forEach(str=>{const q=nbGc(str,go);if(q.length>=2)lines.push(q)}));
       const bd=d.bd?{L:nbBdP(d.bd.L),R:nbBdP(d.bd.R)}:null;
-      (holes[h]=holes[h]||{})[g]={tee:nzP(d.m&&d.m.t),aim:nzP(d.m&&d.m.a),c:go,f:nzP(d.front),b:nzP(d.back),bear:isFinite(+d.bear)?+d.bear:null,lines,bd,hz:(d.hz||[]).map(z=>({t:z.t,a:nzP(z.a),b:nzP(z.b)})).filter(z=>z.a)}});
-    NBC.data={v:3,t:Date.now(),pars,holes};try{localStorage.setItem(NB_KEY,JSON.stringify(NBC.data))}catch(x){}
+      (holes[h]=holes[h]||{})[g]={tee:nzP(d.m&&d.m.t),aim:nzP(d.m&&d.m.a),dl:(d.m&&Array.isArray(d.m.dl)?d.m.dl.map(nzP).filter(Boolean).slice(0,2):[]),c:go,f:nzP(d.front),b:nzP(d.back),bear:isFinite(+d.bear)?+d.bear:null,lines,bd,hz:(d.hz||[]).map(z=>({t:z.t,a:nzP(z.a),b:nzP(z.b)})).filter(z=>z.a)}});
+    NBC.data={v:4,t:Date.now(),pars,holes};try{localStorage.setItem(NB_KEY,JSON.stringify(NBC.data))}catch(x){}
     NBC.state='ok';NBC.err='';nbApply();
   }catch(e){NBC.state=NBC.data?'ok':'err';NBC.err=String(e.message||e);}
   try{render()}catch(x){}
