@@ -538,6 +538,15 @@ table.evr th{color:var(--mute);font-weight:600;font-size:11.5px}table.evr tr.win
 #yfs .ygr button{white-space:nowrap}
 @media (max-width:400px){#yfs.port .ytl{max-width:74%}#yfs .ygr button{padding:0 6px;font-size:11px}#yfs .ytees{font-size:11.5px}}
 @media (max-width:400px){#yfs.port .ytl{max-width:61%;gap:5px;padding:6px 7px}#yfs .yharr{width:26px;height:38px;font-size:13px}#yfs .yh b{font-size:32px}#yfs .yh small{font-size:15px}}
+.nbpinbar{position:absolute;z-index:4;left:8px;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;background:#0c1a14e6;border:1px solid var(--c);border-radius:12px;padding:8px 10px}
+#yfs .nbpinbar{top:auto;bottom:calc(104px + var(--safe-b));left:10px;right:96px}#yfs.land .nbpinbar{bottom:calc(66px + var(--safe-b));left:auto;right:96px;width:min(360px,46%)}
+.nbpinbar .nbpt b{display:block;color:var(--c);font-size:14px}.nbpinbar .nbpt small{display:block;color:var(--mute);font-size:11.5px;margin-top:2px}
+.nbpinbar .nbpb{display:flex;gap:6px}.nbpinbar .nbpb button{flex:1;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:14px}
+.nbpinbar .nbpb button.ok{background:var(--c);color:var(--cink);border-color:var(--c)}.nbpinbar .nbpb button.ok.arm{background:#e2403a;border-color:#e2403a;color:#fff}.nbpinbar .nbpb button:disabled{opacity:.45}
+.nbgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.nbgrid button{height:46px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0}
+.nbgrid button small{font-size:10.5px;color:var(--mute)}.nbgrid button b{font-size:15px;color:var(--c)}
+#yfs .nbgrbtn{display:inline-block;margin:2px 0 3px;height:24px;padding:0 9px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--c);font-size:11.5px;font-weight:700}
+body.nbpin #nbBL,body.nbpin #yfs .ytc,body.nbpin #ptt,body.nbpin .nbzr,body.nbpin #nbNums{display:none!important}
 
 .chip.del.on{background:var(--red);border-color:var(--red);color:#fff}
 body.yfs-on{overflow:hidden}
@@ -575,7 +584,7 @@ body.yfs-on{overflow:hidden}
    - 서버(Supabase) 연결 시 DB 객체만 교체
    ========================================================= */
 const VERSION='v2026.12.02b';
-const CADDIE_VER='v2026.12.03i-test';
+const CADDIE_VER='v2026.12.03j-test';
 const SHARE=null;   /* 공유용 복사본이면 {exp,label}, 아니면 null */
 if(SHARE&&Date.now()>new Date(SHARE.exp).getTime()){
   document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;color:#eef0e8;background:#0c1a14;font-family:sans-serif"><div><div style="font-size:20px;font-weight:800;color:#c9a86a;margin-bottom:10px">Roundcast Control</div><div style="font-size:16px;line-height:1.6">이 시연 링크는 기간이 끝났어요.<br>라운드캐스트에 새 링크를 요청해 주세요.</div><div style="margin-top:14px;font-size:13px;color:#9fb1a6">teamroundcast@gmail.com</div></div></div>';
@@ -5485,7 +5494,7 @@ function nbApply(st){st=st||S;if(!NBC.data||!st)return;const c=st.cfg;c.name=NBC
   c.holeInfo=Array.from({length:18},(_,i)=>Object.assign({},(c.holeInfo||[])[i]||{},{par:NBC.data.pars[i]||4}));
   if(c.longH&&NBC.data.pars[c.longH-1]!==5){const i=NBC.data.pars.findIndex(p=>p===5);c.longH=i>=0?i+1:0}
   if(c.nearH&&NBC.data.pars[c.nearH-1]!==3){const i=NBC.data.pars.findIndex(p=>p===3);c.nearH=i>=0?i+1:0}}
-function nbHole(h){const H=(NBC.data&&NBC.data.holes[h])||{};const g=NBC.green||(H.L?'L':H.R?'R':Object.keys(H)[0]);return{g,ks:Object.keys(H),d:H[g]||H[Object.keys(H)[0]]}}
+function nbHole(h){const H=(NBC.data&&NBC.data.holes[h])||{};const pick=(typeof nbGrOf==='function'?nbGrOf(h):null);const g=(pick&&H[pick])?pick:(H.L?'L':H.R?'R':Object.keys(H)[0]);return{g,ks:Object.keys(H),d:H[g]||H[Object.keys(H)[0]]}}
 function nbAutoHole(){if(!NBC.pos||!NBC.data)return null;let best=null;for(let h=1;h<=18;h++){const H=NBC.data.holes[h]||{};Object.values(H).forEach(d=>{[d.tee,d.c].forEach(p=>{const x=nzDist(NBC.pos,p);if(p&&(!best||x<best.x))best={h,x}})})}return best&&best.x<250?best.h:null}
 function nbGeo(on){if(on&&!NBC.watch&&navigator.geolocation){NBC.watch=navigator.geolocation.watchPosition(p=>{NBC.pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};nbPaint()},e=>{NBC.geoErr=e.message||'위치 못 받음';nbPaint()},{enableHighAccuracy:true,maximumAge:3000,timeout:15000})}
   if(!on&&NBC.watch!=null){navigator.geolocation.clearWatch(NBC.watch);NBC.watch=null}}
@@ -5495,10 +5504,10 @@ const nbW=(p,z)=>{const n=256*2**z,s=Math.sin(p.lat*Math.PI/180);return{x:(p.lon
 let nbPT=0;function nbPaint(fromTile){const cv=$('#nbCv');if(!cv){return}if(fromTile){clearTimeout(nbPT);nbPT=setTimeout(()=>nbPaint(),60);return}
   const h=view.nbH||1,{d}=nbHole(h);const W=cv.clientWidth,Hh=cv.clientHeight,dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=Hh*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#0f1a14';c.fillRect(0,0,W,Hh);
   if(!d||!d.tee||!d.c){c.fillStyle='#c9a86a';c.font='14px sans-serif';c.textAlign='center';c.fillText('이 홀 자료가 없어요',W/2,Hh/2);return}
-  const z=18,T=nbW(d.tee,z),G=nbW(d.c,z),len=Math.hypot(G.x-T.x,G.y-T.y)||1,LAND=W>Hh*1.05,ang=Math.atan2(G.x-T.x,-(G.y-T.y))-(LAND?Math.PI/2:0);   /* 세로: 티 아래·그린 위 / 가로: 티 왼쪽·그린 오른쪽 */
+  const z=18,T=nbW(d.tee,z),G=nbW(d.c,z),len=Math.hypot(G.x-T.x,G.y-T.y)||1,PM=!!NBC.pinMode,LAND=!PM&&W>Hh*1.05,ang=Math.atan2(G.x-T.x,-(G.y-T.y))-(LAND?Math.PI/2:0);   /* 세로: 티 아래·그린 위 / 가로: 티 왼쪽·그린 오른쪽 */
   const FULL=!!cv.closest('#yfs'),pd=FULL?(LAND?{l:W*.2,r:W*.06,t:Hh*.27,b:Hh*.27}:{l:W*.1,r:W*.1,t:Hh*.2,b:Hh*.35}):(LAND?{l:35,r:35,t:0,b:0}:{l:0,r:0,t:35,b:35});
-  const aw=W-pd.l-pd.r,ah=Hh-pd.t-pd.b,ZM=(NBC.zm&&NBC.zm.h===h)?NBC.zm:(NBC.zm={h,z:1,px:0,py:0}),CX=pd.l+aw/2+ZM.px,CY=pd.t+ah/2+ZM.py;NBC.base={x:pd.l+aw/2,y:pd.t+ah/2};nbZoomUi(cv,ZM);
-  const sc=(LAND?Math.min(aw/len,ah/Math.max(60,len*0.42)):Math.min(ah/len,aw/Math.max(60,len*0.42)))*ZM.z;const cx=(T.x+G.x)/2,cy=(T.y+G.y)/2;
+  const aw=W-pd.l-pd.r,ah=Hh-pd.t-pd.b,ZM0=(NBC.zm&&NBC.zm.h===h)?NBC.zm:(NBC.zm={h,z:1,px:0,py:0}),ZM=PM?{z:1,px:0,py:0}:ZM0,CX=PM?W/2:pd.l+aw/2+ZM.px,CY=PM?Hh/2:pd.t+ah/2+ZM.py;NBC.base={x:pd.l+aw/2,y:pd.t+ah/2};nbZoomUi(cv,ZM);
+  const sc=PM?nbPinScale(d,len,W,Hh):(LAND?Math.min(aw/len,ah/Math.max(60,len*0.42)):Math.min(ah/len,aw/Math.max(60,len*0.42)))*ZM.z;const cx=PM?G.x:(T.x+G.x)/2,cy=PM?G.y:(T.y+G.y)/2;
   const toS=p=>{const q=nbW(p,z),dx=q.x-cx,dy=q.y-cy,ca=Math.cos(-ang),sa=Math.sin(-ang);return{x:CX+(dx*ca-dy*sa)*sc,y:CY+(dx*sa+dy*ca)*sc}};
   NBC.toS=toS;NBC.fromS=(sx,sy)=>{const ux=(sx-CX)/sc,uy=(sy-CY)/sc,ca=Math.cos(ang),sa=Math.sin(ang),wx=cx+ux*ca-uy*sa,wy=cy+ux*sa+uy*ca,n=256*2**z,lon=wx/n*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*wy/n)))*180/Math.PI;return{lat,lon}};
   c.save();c.translate(CX,CY);c.rotate(-ang);c.scale(sc,sc);c.translate(-cx,-cy);
@@ -5509,9 +5518,10 @@ let nbPT=0;function nbPaint(fromTile){const cv=$('#nbCv');if(!cv){return}if(from
     try{c.imageSmoothingQuality='high';c.drawImage(off,x0*256,y0*256)}catch(e){}}}
   c.restore();
   try{nbMask(c,d,toS)}catch(x){}
+  if(PM){nbPinPaint(c,d,toS,h);return}
   // 거리 원(그린 가운데에서 50·100·150·200·250m)
   const mpp=nzDist(d.tee,d.c)/len;c.strokeStyle='rgba(255,255,255,.45)';c.fillStyle='#fff';c.lineWidth=1;c.font='600 11px system-ui,sans-serif';c.textAlign='left';
-  const gS=toS(d.c);[50,100,150,200,250].forEach(r=>{const rp=r/mpp*sc;if(rp>Hh*1.2)return;c.setLineDash([4,4]);c.beginPath();if(LAND){c.arc(gS.x,gS.y,rp,Math.PI*0.85,Math.PI*1.15);c.stroke();c.setLineDash([]);c.fillText(r,gS.x-rp+3,gS.y-4)}else{c.arc(gS.x,gS.y,rp,Math.PI*0.35,Math.PI*0.65);c.stroke();c.setLineDash([]);c.fillText(r,gS.x+3,gS.y+rp-3)}});
+  const PIN=nbPinOf(h,nbHole(h).g),TGT=PIN||d.c;const gS=toS(TGT);[50,100,150,200,250].forEach(r=>{const rp=r/mpp*sc;if(rp>Hh*1.2)return;c.setLineDash([4,4]);c.beginPath();if(LAND){c.arc(gS.x,gS.y,rp,Math.PI*0.85,Math.PI*1.15);c.stroke();c.setLineDash([]);c.fillText(r,gS.x-rp+3,gS.y-4)}else{c.arc(gS.x,gS.y,rp,Math.PI*0.35,Math.PI*0.65);c.stroke();c.setLineDash([]);c.fillText(r,gS.x+3,gS.y+rp-3)}});
   // 티→그린 선
   const tS=toS(d.tee);c.strokeStyle='rgba(201,168,106,.9)';c.lineWidth=2;c.beginPath();c.moveTo(tS.x,tS.y);if(d.aim){const aS=toS(d.aim);c.lineTo(aS.x,aS.y)}c.lineTo(gS.x,gS.y);c.stroke();
   // 벙커 등
@@ -5527,11 +5537,11 @@ let nbPT=0;function nbPaint(fromTile){const cv=$('#nbCv');if(!cv){return}if(from
   if(me){const s=toS(me);c.fillStyle='#4aa3ff';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(s.x,s.y,7,0,7);c.fill();c.stroke()}
   // 누른 곳
   if(NBC.tap){const s=toS(NBC.tap),from=me||d.tee;c.strokeStyle='#ffd34d';c.lineWidth=2;c.setLineDash([6,4]);const fS=toS(from);c.beginPath();c.moveTo(fS.x,fS.y);c.lineTo(s.x,s.y);c.lineTo(gS.x,gS.y);c.stroke();c.setLineDash([]);c.fillStyle='#ffd34d';c.beginPath();c.arc(s.x,s.y,6,0,7);c.fill();
-    const a=Math.round(nzDist(from,NBC.tap)),b=Math.round(nzDist(NBC.tap,d.c));c.font='800 14px system-ui';c.fillStyle='#000a';c.fillRect(s.x+8,s.y-30,86,40);c.fillStyle='#ffd34d';c.fillText(`↑ ${a}m`,s.x+14,s.y-13);c.fillStyle='#fff';c.fillText(`⚑ ${b}m`,s.x+14,s.y+5)}
+    const a=Math.round(nzDist(from,NBC.tap)),b=Math.round(nzDist(NBC.tap,TGT));c.font='800 14px system-ui';c.fillStyle='#000a';c.fillRect(s.x+8,s.y-30,86,40);c.fillStyle='#ffd34d';c.fillText(`↑ ${a}m`,s.x+14,s.y-13);c.fillStyle='#fff';c.fillText(`⚑ ${b}m`,s.x+14,s.y+5)}
   // 숫자 칸
-  const bl=$('#nbBL');if(bl){const from=me||d.tee,fr=Math.round(nzDist(from,d.f||d.c)),ce=Math.round(nzDist(from,d.c)),bk=Math.round(nzDist(from,d.b||d.c));
-    bl.innerHTML=`<div class="mute">${me?'내 위치에서 그린 가운데까지':'티에서 그린 가운데까지'}</div><div class="ybig">${ce}<small>m</small></div><div class="mute">앞 ${fr} · 뒤 ${bk} · ${NBC.tap?'<a data-act="nbTapClr" style="text-decoration:underline">표시 지우기</a>':'지도를 누르면 거리'}</div><div class="mute" style="font-size:10.5px">${me?`내 위치 · 오차 ±${Math.round(NBC.pos.acc||0)}m`:NBC.pos?'코스 밖 · 티 기준':NBC.geoErr?'위치 못 받음 · 티 기준':'위치 켜는 중 · 티 기준'}</div>`}
-  const box=$('#nbNums');if(box){const from=me||d.tee,fr=Math.round(nzDist(from,d.f||d.c)),ce=Math.round(nzDist(from,d.c)),bk=Math.round(nzDist(from,d.b||d.c));
+  const bl=$('#nbBL');if(bl){const from=me||d.tee,fr=Math.round(nzDist(from,d.f||d.c)),ce=Math.round(nzDist(from,TGT)),bk=Math.round(nzDist(from,d.b||d.c));
+    bl.innerHTML=`<div class="mute">${me?'내 위치에서':'티에서'} ${PIN?'핀까지':'그린 가운데까지'}</div><div class="ybig">${ce}<small>m</small></div><div class="mute">앞 ${fr} · 뒤 ${bk} · ${NBC.tap?'<a data-act="nbTapClr" style="text-decoration:underline">표시 지우기</a>':'지도를 누르면 거리'}</div><div class="mute" style="font-size:10.5px">${me?`내 위치 · 오차 ±${Math.round(NBC.pos.acc||0)}m`:NBC.pos?'코스 밖 · 티 기준':NBC.geoErr?'위치 못 받음 · 티 기준':'위치 켜는 중 · 티 기준'}</div>`}
+  const box=$('#nbNums');if(box){const from=me||d.tee,fr=Math.round(nzDist(from,d.f||d.c)),ce=Math.round(nzDist(from,TGT)),bk=Math.round(nzDist(from,d.b||d.c));
     box.innerHTML=`<div class="nbbig">${ce}<small>m</small></div><div class="nbfb"><span>앞 <b>${fr}</b></span><span>뒤 <b>${bk}</b></span></div><div class="nbsrc">${me?`내 위치 기준 · 오차 ±${Math.round(NBC.pos.acc||0)}m`:NBC.pos?'코스 밖 · 티 기준':NBC.geoErr?'위치 못 받음 · 티 기준':'티 기준 · 위치 켜는 중'}</div>`}}
 function vNambuYard(){
   if(!NBC.data&&NBC.state!=='loading')nbLoad();
@@ -5545,10 +5555,10 @@ function vNambuYard(){
 Object.assign(A,{
   nbH:e=>{view.nbAuto=false;NBC.tap=null;view.nbH=(((view.nbH||1)-1+(+e.dataset.d))%18+18)%18+1;render()},
   nbGo:e=>{view.nbAuto=false;NBC.tap=null;view.nbH=+e.dataset.h;render()},
-  nbG:e=>{NBC.green=e.dataset.v;NBC.tap=null;render()},
+  nbG:e=>{nbGrSet(view.nbH||1,e.dataset.v);NBC.tap=null;render()},
   nbReload:()=>{nbLoad(true);render()},
 });
-document.addEventListener('click',e=>{const cv=e.target.closest&&e.target.closest('#nbCv');if(!cv||!NBC.fromS)return;const r=cv.getBoundingClientRect();NBC.tap=NBC.fromS(e.clientX-r.left,e.clientY-r.top);nbPaint()});
+document.addEventListener('click',e=>{const cv=e.target.closest&&e.target.closest('#nbCv');if(!cv||!NBC.fromS)return;const r=cv.getBoundingClientRect(),k=cv.clientWidth?r.width/cv.clientWidth:1,q=NBC.fromS((e.clientX-r.left)/k,(e.clientY-r.top)/k);if(NBC.pinMode){NBC.pinDraft=q;NBC.pinArm=false;nbPaint();return}NBC.tap=q;nbPaint()});
 addEventListener('resize',()=>nbPaint());
 /* 캐디 야디지 전체 화면 — 정식 관제 앱 우리 디자인(v2026.12.01b)과 같은 배치, 지도만 남부CC 위성 */
 function vNambuFull(t){
@@ -5602,7 +5612,7 @@ function nbZRel(e,cv){const r=cv.getBoundingClientRect(),k=cv.clientWidth?r.widt
 document.addEventListener('pointerdown',e=>{const cv=e.target.closest&&e.target.closest('#nbCv');if(!cv)return;try{cv.setPointerCapture(e.pointerId)}catch(x){}
   NBZ.pts.set(e.pointerId,nbZRel(e,cv));const Z=NBC.zm||{z:1,px:0,py:0};
   if(NBZ.pts.size===1){NBZ.moved=false;const q=nbZRel(e,cv),now=Date.now();
-    if(now-NBZ.lastTap<320&&NBZ.lastXY&&Math.hypot(q.x-NBZ.lastXY.x,q.y-NBZ.lastXY.y)<40&&Z.z>1.01){NBZ.dbl=true}else NBZ.dbl=false;NBZ.lastTap=now;NBZ.lastXY=q}
+    if(now-NBZ.lastTap<320&&NBZ.lastXY&&Math.hypot(q.x-NBZ.lastXY.x,q.y-NBZ.lastXY.y)<40){NBZ.dbl=true;NBZ.dblXY=q}else NBZ.dbl=false;NBZ.lastTap=now;NBZ.lastXY=q}
   const P=[...NBZ.pts.values()];NBZ.start={z:Z.z,px:Z.px,py:Z.py,P:P.map(o=>({...o})),d:P.length>1?Math.hypot(P[0].x-P[1].x,P[0].y-P[1].y):0,m:P.length>1?{x:(P[0].x+P[1].x)/2,y:(P[0].y+P[1].y)/2}:P[0]}});
 document.addEventListener('pointermove',e=>{if(!NBZ.pts.has(e.pointerId))return;const cv=document.getElementById('nbCv');if(!cv||!NBZ.start)return;NBZ.pts.set(e.pointerId,nbZRel(e,cv));
   const Z=NBC.zm;if(!Z)return;const P=[...NBZ.pts.values()],st=NBZ.start,B=NBC.base||{x:0,y:0};
@@ -5612,7 +5622,7 @@ document.addEventListener('pointermove',e=>{if(!NBZ.pts.has(e.pointerId))return;
   if(Z.z<=1.01){Z.z=1;Z.px=0;Z.py=0}nbZPaint()});
 const nbZEnd=e=>{if(!NBZ.pts.has(e.pointerId))return;NBZ.pts.delete(e.pointerId);const Z=NBC.zm;
   if(NBZ.moved)NBZ.noClick=Date.now();
-  if(NBZ.dbl&&!NBZ.moved&&Z){Z.z=1;Z.px=0;Z.py=0;NBZ.noClick=Date.now();NBZ.dbl=false;nbZPaint()}
+  if(NBZ.dbl&&!NBZ.moved&&Z){NBZ.noClick=Date.now();NBZ.dbl=false;const w=NBC.fromS&&NBZ.dblXY?NBC.fromS(NBZ.dblXY.x,NBZ.dblXY.y):null;if(!NBC.pinMode&&w&&nbNearGreen(w)){nbPinOpen()}else if(Z.z>1.01){Z.z=1;Z.px=0;Z.py=0;nbZPaint()}}
   if(NBZ.pts.size){const P=[...NBZ.pts.values()];NBZ.start={z:Z?Z.z:1,px:Z?Z.px:0,py:Z?Z.py:0,P,d:0,m:P[0]}}else NBZ.start=null};
 document.addEventListener('pointerup',nbZEnd);document.addEventListener('pointercancel',nbZEnd);
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#nbCv')&&NBZ.noClick&&Date.now()-NBZ.noClick<400){e.stopImmediatePropagation();e.preventDefault()}},true);
@@ -5740,6 +5750,77 @@ function fsEnter(){if(fsOn()||fsApp())return;const el=document.documentElement,f
 function fsExit(){if(!fsOn())return;const f=document.exitFullscreen||document.webkitExitFullscreen;try{const p=f&&f.call(document);if(p&&p.catch)p.catch(()=>{})}catch(x){}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-tab="yard"],[data-act="yFull"]');if(t&&S.role==='caddie')fsEnter()},true);
 setInterval(()=>{if(fsOn()&&!document.getElementById('yfs'))fsExit()},800);
+
+/* ==========================================================================
+   핀 위치 v1 (허브 약속/핀위치_v1.md · HS 12-03 05:00·05:09·05:10·05:11 · 05:13 「만들자」)
+   1) 오늘 그린 고르기(좌·우) → 2) 오늘 핀 확인 → 3) 야디지에서 그린 두 번 톡톡 = 그린 크게(앞 아래·뒤 위) + 핀 찍기 → 핀 확정(2단계)
+   - 쓰는 핀 = 그 홀·그 그린에서 가장 나중에 찍은 것(직원이든 캐디든) · 없으면 그린 가운데 · 핀 옆에 누가·언제 표시 안 함
+   - 서버: ctl_pin_set(방 코드 아는 기기만 쓰기) / ctl_pin_get(오늘 · 홀·그린마다 최신 하나) · 핀 좌표만(사람 위치 아님) · 그날만
+   - 확정 뒤 8초 안 「되돌리기」면 서버로 안 보냄
+   ========================================================================== */
+const NBP={srv:{},srvAt:0,busy:false,err:'',timer:null,pend:null};
+const nbDay=()=>{const d=new Date(Date.now()+9*3600e3);return d.toISOString().slice(0,10)};
+MODS.ensure.push(s=>{const t=nbDay();if(!s.nbGr||s.nbGr.day!==t)s.nbGr={day:t,all:null,h:{},done:false};if(!s.nbPins||s.nbPins.day!==t)s.nbPins={day:t,p:{}}});
+function nbGrOf(h){const G=S.nbGr;if(!G||G.day!==nbDay())return null;return G.h[h]||G.all||null}
+function nbGrSet(h,v){if(!S.nbGr||S.nbGr.day!==nbDay())S.nbGr={day:nbDay(),all:null,h:{},done:false};S.nbGr.h[h]=v;DB.save(S)}
+const nbPinKey=(h,g)=>h+String(g||'C');
+function nbPinOf(h,g){const k=nbPinKey(h,g),a=(S.nbPins&&S.nbPins.day===nbDay()&&S.nbPins.p[k])||null,b=NBP.srv[k]||null;
+  const p=!a?b:!b?a:(a.t>=b.t?a:b);return p&&isFinite(p.lat)&&isFinite(p.lon)?{lat:p.lat,lon:p.lon}:null}
+/* 그린 크게: 그린 앞~뒤 깊이가 화면 짧은 쪽의 55% */
+function nbPinScale(d,len,W,Hh){const m=nzDist(d.tee,d.c)||1,ppm=len/m,dep=Math.max(22,d.f&&d.b?nzDist(d.f,d.b):30);return .55*Math.min(W,Hh)/(dep*ppm)}
+function nbNearGreen(w){const{d}=nbHole(view.nbH||1);if(!d||!d.c)return false;const dep=d.f&&d.b?nzDist(d.f,d.b):30;return nzDist(w,d.c)<Math.max(30,dep*1.2)}
+function nbPinOpen(){NBC.pinMode=true;NBC.pinDraft=null;NBC.pinArm=false;NBC.tap=null;nbPaint()}
+function nbPinClose(){NBC.pinMode=false;NBC.pinDraft=null;NBC.pinArm=false;nbPinBar();nbPaint()}
+function nbPinPaint(c,d,toS,h){
+  const cur=nbPinOf(h,nbHole(h).g);
+  const flag=(p,col,alpha)=>{const s=toS(p);c.save();c.globalAlpha=alpha;c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.moveTo(s.x,s.y);c.lineTo(s.x,s.y-34);c.stroke();c.fillStyle=col;c.beginPath();c.moveTo(s.x,s.y-34);c.lineTo(s.x+20,s.y-27);c.lineTo(s.x,s.y-20);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(s.x,s.y,3.5,0,7);c.fill();c.restore()};
+  [[d.f,'#7fd39a'],[d.b,'#e07a6a']].forEach(([p,col])=>{if(!p)return;const s=toS(p);c.fillStyle=col;c.beginPath();c.arc(s.x,s.y,6,0,7);c.fill()});
+  if(cur&&!NBC.pinDraft)flag(cur,'#c9a86a',.9);else if(cur)flag(cur,'#c9a86a',.35);
+  if(NBC.pinDraft)flag(NBC.pinDraft,'#e2403a',1);
+  nbPinBar()}
+function nbPinBar(){document.body.classList.toggle('nbpin',!!NBC.pinMode);const cv=$('#nbCv');if(!cv)return;const par=cv.parentNode;let b=par.querySelector('.nbpinbar');
+  if(!NBC.pinMode){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.className='nbpinbar';par.appendChild(b)}
+  const h=view.nbH||1,{g,ks}=nbHole(h),gn=ks.length>1?(g==='L'?'좌 그린':g==='R'?'우 그린':''):'';
+  b.innerHTML=`<div class="nbpt"><b>${h}번 홀${gn?' · '+gn:''} 핀 찍기</b><small>그린 위를 눌러 핀 자리를 찍으세요 · 아래 = 그린 앞, 위 = 그린 뒤</small></div>
+   <div class="nbpb"><button data-act="nbPinCancel">취소</button><button class="ok ${NBC.pinArm?'arm':''}" data-act="nbPinOk" ${NBC.pinDraft?'':'disabled'}>${NBC.pinArm?'한 번 더 누르면 확정':'핀 확정'}</button></div>`}
+Object.assign(A,{
+  nbPinCancel:()=>nbPinClose(),
+  nbPinOk:()=>{if(!NBC.pinDraft)return;if(!NBC.pinArm){NBC.pinArm=true;nbPinBar();try{navigator.vibrate&&navigator.vibrate(20)}catch(x){}return}
+    const h=view.nbH||1,g=nbHole(h).g,k=nbPinKey(h,g),pt={lat:+NBC.pinDraft.lat.toFixed(7),lon:+NBC.pinDraft.lon.toFixed(7),t:Date.now()};
+    NBC.pinMode=false;NBC.pinDraft=null;NBC.pinArm=false;nbPinBar();
+    commit(`${h}번 홀 핀을 확정했어요`,()=>{S.nbPins.p[k]=pt});
+    clearTimeout(NBP.pend&&NBP.pend.tm);NBP.pend={k,pt,h,g,tm:setTimeout(()=>nbPinSend(k,pt,h,g),8000)}},
+  nbGrAll:e=>{S.nbGr.all=e.dataset.v;S.nbGr.h={};DB.save(S);nbGrModal()},
+  nbGrOne:e=>{const h=+e.dataset.h,H=NBC.data.holes[h]||{},cur=nbHole(h).g,ks=Object.keys(H);const nx=ks[(ks.indexOf(cur)+1)%ks.length];S.nbGr.h[h]=nx;DB.save(S);nbGrModal()},
+  nbGrOpen:()=>nbGrModal(),
+});
+/* 확정 8초 뒤 서버로 — 그 사이 되돌리기(undo)로 지웠으면 안 보냄 */
+async function nbPinSend(k,pt,h,g){const cur=S.nbPins&&S.nbPins.p[k];if(!cur||cur.t!==pt.t)return;
+  const room=(typeof VCS!=='undefined'&&VCS.room)||'';
+  if(room.length<12){toast('방 코드가 없어 이 기기에만 저장했어요 · 더보기 → 내 귀에 캐디에서 방 코드를 넣으면 다른 기기에도 가요');return}
+  try{await vcsRpc('ctl_pin_set',{p_room:room,p_club:NBC.club,p_hole:h,p_green:String(g||'C'),p_lat:pt.lat,p_lon:pt.lon,p_role:S.role==='caddie'?'caddie':'staff',p_by:(typeof VCS!=='undefined'&&VCS.me)||S.role});
+    cur.sent=1;DB.save(S);toast(`${h}번 홀 핀을 다른 기기에도 보냈어요`);nbPinPull(true)}
+  catch(e){const t=String(e&&e.message||e);toast(/function|PGRST202|404/.test(t)?'서버에 핀 함수가 아직 없어요(SQL 실행 필요) · 이 기기에는 저장됨':/Failed to fetch|NetworkError|Load failed/.test(t)?'인터넷이 안 돼 이 기기에만 저장했어요':'핀 보내기 실패: '+t)}}
+async function nbPinPull(force){
+  if(NBP.busy||document.visibilityState!=='visible')return;if(!force&&!document.getElementById('nbCv')&&Date.now()-NBP.srvAt<120000)return;
+  NBP.busy=true;try{const rows=await vcsRpc('ctl_pin_get',{p_club:NBC.club,p_day:nbDay()})||[];const m={};
+    rows.forEach(r=>{const k=nbPinKey(+r.hole,r.green);m[k]={lat:+r.lat,lon:+r.lon,t:Date.parse(r.created_at)||0}});NBP.srv=m;NBP.srvAt=Date.now();NBP.err='';
+    if(document.getElementById('nbCv'))nbPaint()}catch(e){NBP.err=String(e&&e.message||e)}NBP.busy=false}
+setInterval(()=>nbPinPull(false),20000);setTimeout(()=>nbPinPull(true),1500);
+/* 1·2단계: 오늘 그린 → 오늘 핀 */
+function nbGrModal(){if(!NBC.data)return;const H=NBC.data.holes,two=Object.keys(H).map(Number).filter(h=>Object.keys(H[h]||{}).length>1).sort((a,b)=>a-b);
+  const pinN=Array.from({length:18},(_,i)=>i+1).filter(h=>nbPinOf(h,nbHole(h).g)).length;
+  const lab=g=>g==='L'?'좌':g==='R'?'우':g;
+  modal(`<h3 style="margin:0 0 4px">오늘 그린</h3><p class="mute" style="margin:0 0 8px;font-size:12.5px">플레이 시작 전에 오늘 쓰는 그린을 골라요. 홀을 누르면 그 홀만 바뀌어요.</p>
+   ${two.length?`<div class="row" style="gap:6px;margin-bottom:8px"><button class="btn sm ${S.nbGr.all==='L'&&!Object.keys(S.nbGr.h).length?'':'line'}" data-act="nbGrAll" data-v="L">모두 좌 그린</button><button class="btn sm ${S.nbGr.all==='R'&&!Object.keys(S.nbGr.h).length?'':'line'}" data-act="nbGrAll" data-v="R">모두 우 그린</button></div>
+   <div class="nbgrid">${two.map(h=>`<button data-act="nbGrOne" data-h="${h}"><small>${h}</small><b>${lab(nbHole(h).g)}</b></button>`).join('')}</div>`:'<p class="mute">이 코스는 홀마다 그린이 하나예요.</p>'}
+   <h3 style="margin:12px 0 4px">오늘 핀</h3><p class="mute" style="margin:0;font-size:12.5px">${pinN?`오늘 찍힌 핀이 <b style="color:var(--ink)">${pinN}개 홀</b>에 있어요. 그대로 쓰고,`:'아직 오늘 찍힌 핀이 없어요. 핀이 없으면 그린 가운데까지 거리를 보여 주고,'} 핀이 바뀐 홀은 야디지에서 <b style="color:var(--ink)">그린을 두 번 톡톡</b> 눌러 새로 찍어요.</p>`,
+   ()=>{S.nbGr.done=true;DB.save(S);render()},'그대로 쓰기')}
+/* 야디지를 처음 열 때(오늘 처음) 그린 고르기부터 */
+{const _y=MODS.views.yard;MODS.views.yard=()=>{const out=_y();if(NBC.data&&S.nbGr&&!S.nbGr.done&&!$('#modal').classList.contains('on'))setTimeout(()=>{if(!S.nbGr.done&&!$('#modal').classList.contains('on'))nbGrModal()},50);return out}}
+/* 야디지 화면에 「오늘 그린」 단추 (전체 화면 왼쪽 위 상자 안 · 작은 화면 머리) */
+{const _f=vNambuFull;vNambuFull=function(t){let h=_f(t);if(h)h=h.replace('<div class="mute">팀 코드','<button class="nbgrbtn" data-act="nbGrOpen">오늘 그린·핀</button><div class="mute">팀 코드');return h}}
 
 MODS.ensure.forEach(f=>f(S));
 document.addEventListener('click',e=>{
