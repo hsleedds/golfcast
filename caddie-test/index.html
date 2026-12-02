@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="내 귀에 캐디 시험">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1a14">
@@ -528,6 +530,14 @@ table.evr th{color:var(--mute);font-weight:600;font-size:11.5px}table.evr tr.win
 #nbCv{touch-action:none!important}
 .nbzr{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:calc(50% - 18px);height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--c);background:#0c1a14d9;color:var(--c);font-weight:800;font-size:13px}
 #yfs .nbzr{top:auto;bottom:calc(112px + var(--safe-b))}#yfs.land .nbzr{bottom:calc(80px + var(--safe-b))}.nbmap .nbzr{top:8px}
+#yfs .yhnav{display:flex;align-items:center;gap:2px}
+#yfs .yharr{width:34px;height:44px;border-radius:9px;border:1px solid var(--line);background:#0c1a14aa;color:var(--c);font-size:16px;font-weight:900;padding:0;display:grid;place-items:center;touch-action:manipulation}
+#yfs .yharr:active{background:rgba(201,168,106,.3)}
+@media (max-width:400px){#yfs .yharr{width:30px;height:40px}#yfs .yh b{font-size:38px}}
+@media (max-height:420px){#yfs .yharr{height:36px}}
+#yfs .ygr button{white-space:nowrap}
+@media (max-width:400px){#yfs.port .ytl{max-width:74%}#yfs .ygr button{padding:0 6px;font-size:11px}#yfs .ytees{font-size:11.5px}}
+@media (max-width:400px){#yfs.port .ytl{max-width:61%;gap:5px;padding:6px 7px}#yfs .yharr{width:26px;height:38px;font-size:13px}#yfs .yh b{font-size:32px}#yfs .yh small{font-size:15px}}
 
 .chip.del.on{background:var(--red);border-color:var(--red);color:#fff}
 body.yfs-on{overflow:hidden}
@@ -565,7 +575,7 @@ body.yfs-on{overflow:hidden}
    - 서버(Supabase) 연결 시 DB 객체만 교체
    ========================================================= */
 const VERSION='v2026.12.02b';
-const CADDIE_VER='v2026.12.03h-test';
+const CADDIE_VER='v2026.12.03i-test';
 const SHARE=null;   /* 공유용 복사본이면 {exp,label}, 아니면 null */
 if(SHARE&&Date.now()>new Date(SHARE.exp).getTime()){
   document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;color:#eef0e8;background:#0c1a14;font-family:sans-serif"><div><div style="font-size:20px;font-weight:800;color:#c9a86a;margin-bottom:10px">Roundcast Control</div><div style="font-size:16px;line-height:1.6">이 시연 링크는 기간이 끝났어요.<br>라운드캐스트에 새 링크를 요청해 주세요.</div><div style="margin-top:14px;font-size:13px;color:#9fb1a6">teamroundcast@gmail.com</div></div></div>';
@@ -5533,7 +5543,7 @@ function vNambuYard(){
    <div class="nbbar"><div class="nbholes">${Array.from({length:18},(_,i)=>`<button class="${i+1===h?'on':''}" data-act="nbGo" data-h="${i+1}">${i+1}</button>`).join('')}</div>
    <p class="mute" style="font-size:11.5px;margin:6px 2px 0">지도를 누르면 내 위치(없으면 티)에서 그곳까지, 그곳에서 그린까지 거리가 나와요. 시험판 · 위치 기능은 HS 시험용으로만 켜져 있어요. <a href="#" data-act="nbReload">코스 자료 새로 받기</a></p></div></div>`}
 Object.assign(A,{
-  nbH:e=>{view.nbAuto=false;NBC.tap=null;view.nbH=Math.max(1,Math.min(18,(view.nbH||1)+(+e.dataset.d)));render()},
+  nbH:e=>{view.nbAuto=false;NBC.tap=null;view.nbH=(((view.nbH||1)-1+(+e.dataset.d))%18+18)%18+1;render()},
   nbGo:e=>{view.nbAuto=false;NBC.tap=null;view.nbH=+e.dataset.h;render()},
   nbG:e=>{NBC.green=e.dataset.v;NBC.tap=null;render()},
   nbReload:()=>{nbLoad(true);render()},
@@ -5550,7 +5560,7 @@ function vNambuFull(t){
   setTimeout(()=>nbPaint(),0);
   return`<div id="yfs" class="${land?'land':'port'}">
    <div class="ymapfull"><canvas id="nbCv"></canvas></div>
-   <div class="ytl"><div class="yh"><b>${h}</b><small>H</small></div>
+   <div class="ytl"><div class="yhnav"><button class="yharr" data-act="nbH" data-d="-1" aria-label="앞 홀">◀</button><div class="yh"><b>${h}</b><small>H</small></div><button class="yharr" data-act="nbH" data-d="1" aria-label="다음 홀">▶</button></div>
      <div class="yinfo"><div>${h<=9?'OUT':'IN'} · 파 ${par}</div><div class="ytees">${tees}</div>${ks.length>1?`<div class="ygr">${ks.map(k=>`<button class="${g===k?'on':''}" data-act="nbG" data-v="${k}">${k==='L'?'좌':k==='R'?'우':k} 그린</button>`).join('')}</div>`:''}<div class="mute">팀 코드 <b style="color:var(--ink)">${t.code}</b></div></div></div>
    <div class="ytc"><span class="${h<=9?'on':''}">OUT ${dur(p.e1)}</span><span class="${h>9?'on':''}">IN ${dur(p.e2)}</span></div>
    <div class="ytr"><div class="row" style="gap:6px;justify-content:flex-end"><span class="yclock">${hm(Date.now())}</span>${F('chat')?`<button class="yib" data-act="chatHead" aria-label="채팅">${ic('chat',18)}${nU?`<span class="badge">${nU}</span>`:''}</button>`:''}<button class="yib" data-act="yClose" aria-label="닫기">${ic('close',18)}</button></div>
@@ -5721,6 +5731,15 @@ vcNext=function(){
   window.addEventListener('error',e=>{if(e.message&&!/ResizeObserver/.test(e.message))show(e.message+(e.error&&e.error.stack?'\n'+e.error.stack.split('\n').slice(1,3).join('\n'):''))});
   window.addEventListener('unhandledrejection',e=>{const r=e.reason;show('(비동기) '+(r&&r.message||r))});
 })();
+
+/* 주소창 숨기기 (HS 12-03 04:17 「만들자」) — 갤럭시 크롬: 야디지를 열 때 전체 화면, 야디지를 닫으면 원래대로. 아이폰 사파리는 막혀 있어 홈 화면 추가로. */
+const FS={want:false};
+const fsOn=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const fsApp=()=>matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function fsEnter(){if(fsOn()||fsApp())return;const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f)return;try{const p=f.call(el,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{})}catch(x){}}
+function fsExit(){if(!fsOn())return;const f=document.exitFullscreen||document.webkitExitFullscreen;try{const p=f&&f.call(document);if(p&&p.catch)p.catch(()=>{})}catch(x){}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-tab="yard"],[data-act="yFull"]');if(t&&S.role==='caddie')fsEnter()},true);
+setInterval(()=>{if(fsOn()&&!document.getElementById('yfs'))fsExit()},800);
 
 MODS.ensure.forEach(f=>f(S));
 document.addEventListener('click',e=>{
