@@ -525,6 +525,9 @@ table.evr th{color:var(--mute);font-weight:600;font-size:11.5px}table.evr tr.win
 #deskTip{display:none;position:fixed;left:8px;right:8px;top:calc(8px + var(--safe-t));z-index:9000;background:#3a3112;border:1px solid var(--gold);color:var(--ink);border-radius:12px;padding:8px 10px;font-size:12.5px;line-height:1.45;gap:8px;align-items:center}
 #deskTip.on{display:flex}#deskTip button{flex:none;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--gold);font-weight:700}
 #yfs.port .ytc{bottom:calc(206px + var(--safe-b))}
+#nbCv{touch-action:none!important}
+.nbzr{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:calc(50% - 18px);height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--c);background:#0c1a14d9;color:var(--c);font-weight:800;font-size:13px}
+#yfs .nbzr{top:auto;bottom:calc(112px + var(--safe-b))}#yfs.land .nbzr{bottom:calc(80px + var(--safe-b))}.nbmap .nbzr{top:8px}
 
 .chip.del.on{background:var(--red);border-color:var(--red);color:#fff}
 body.yfs-on{overflow:hidden}
@@ -5482,8 +5485,8 @@ let nbPT=0;function nbPaint(fromTile){const cv=$('#nbCv');if(!cv){return}if(from
   if(!d||!d.tee||!d.c){c.fillStyle='#c9a86a';c.font='14px sans-serif';c.textAlign='center';c.fillText('이 홀 자료가 없어요',W/2,Hh/2);return}
   const z=18,T=nbW(d.tee,z),G=nbW(d.c,z),len=Math.hypot(G.x-T.x,G.y-T.y)||1,LAND=W>Hh*1.05,ang=Math.atan2(G.x-T.x,-(G.y-T.y))-(LAND?Math.PI/2:0);   /* 세로: 티 아래·그린 위 / 가로: 티 왼쪽·그린 오른쪽 */
   const FULL=!!cv.closest('#yfs'),pd=FULL?(LAND?{l:W*.2,r:W*.06,t:Hh*.27,b:Hh*.27}:{l:W*.1,r:W*.1,t:Hh*.2,b:Hh*.35}):(LAND?{l:35,r:35,t:0,b:0}:{l:0,r:0,t:35,b:35});
-  const aw=W-pd.l-pd.r,ah=Hh-pd.t-pd.b,CX=pd.l+aw/2,CY=pd.t+ah/2;
-  const sc=LAND?Math.min(aw/len,ah/Math.max(60,len*0.42)):Math.min(ah/len,aw/Math.max(60,len*0.42));const cx=(T.x+G.x)/2,cy=(T.y+G.y)/2;
+  const aw=W-pd.l-pd.r,ah=Hh-pd.t-pd.b,ZM=(NBC.zm&&NBC.zm.h===h)?NBC.zm:(NBC.zm={h,z:1,px:0,py:0}),CX=pd.l+aw/2+ZM.px,CY=pd.t+ah/2+ZM.py;NBC.base={x:pd.l+aw/2,y:pd.t+ah/2};nbZoomUi(cv,ZM);
+  const sc=(LAND?Math.min(aw/len,ah/Math.max(60,len*0.42)):Math.min(ah/len,aw/Math.max(60,len*0.42)))*ZM.z;const cx=(T.x+G.x)/2,cy=(T.y+G.y)/2;
   const toS=p=>{const q=nbW(p,z),dx=q.x-cx,dy=q.y-cy,ca=Math.cos(-ang),sa=Math.sin(-ang);return{x:CX+(dx*ca-dy*sa)*sc,y:CY+(dx*sa+dy*ca)*sc}};
   NBC.toS=toS;NBC.fromS=(sx,sy)=>{const ux=(sx-CX)/sc,uy=(sy-CY)/sc,ca=Math.cos(ang),sa=Math.sin(ang),wx=cx+ux*ca-uy*sa,wy=cy+ux*sa+uy*ca,n=256*2**z,lon=wx/n*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*wy/n)))*180/Math.PI;return{lat,lon}};
   c.save();c.translate(CX,CY);c.rotate(-ang);c.scale(sc,sc);c.translate(-cx,-cy);
@@ -5572,6 +5575,36 @@ function nbTeamModal(){modal(`<h3 style="margin:0 0 6px">오늘 남부CC 내 팀
 Object.assign(A,{nbTeam:()=>nbTeamModal()});
 const nbHomeOld=vHome;vHome=function(){return`<div class="card" style="position:relative;z-index:2;margin:0 auto 10px;max-width:520px;text-align:center;border-color:var(--line)"><b>남부CC 실코스 시험판</b><p class="mute" style="font-size:12px;margin:4px 0 8px">Roundcast 서버의 남부CC 야디지·파를 불러와요. 위치 기능은 이 시험판에서만 켜져 있어요.</p><button class="btn" data-act="nbTeam">오늘 내 팀 만들고 캐디로 시작</button></div>`+nbHomeOld()};
 setTimeout(()=>nbLoad(),300);
+
+/* ===== 지도만 확대 (HS 12-03 03:40: 손가락으로 벌리면 지도만 커지고 상자는 그대로 · 세 앱 공통) ===== */
+function nbZoomUi(cv,ZM){const par=cv.parentNode;if(!par)return;let b=par.querySelector('.nbzr');
+  if(!b){b=document.createElement('button');b.className='nbzr';b.dataset.act='nbZReset';b.textContent='원래대로';par.appendChild(b)}
+  b.style.display=ZM.z>1.01?'':'none';nbNoPageZoom(true)}
+let NB_VP=null;function nbNoPageZoom(on){const m=document.querySelector('meta[name=viewport]');if(!m)return;if(NB_VP==null)NB_VP=m.getAttribute('content')||'';
+  const want=on?NB_VP.replace(/,?\s*(maximum-scale|user-scalable)=[^,]*/g,'')+',maximum-scale=1,user-scalable=no':NB_VP;if(m.getAttribute('content')!==want)m.setAttribute('content',want)}
+setInterval(()=>{if(!document.getElementById('nbCv'))nbNoPageZoom(false)},1000);
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>{if(document.getElementById('nbCv'))e.preventDefault()},{passive:false}));
+const NBZ={pts:new Map(),start:null,moved:false,lastTap:0,lastXY:null,raf:0};
+const nbZPaint=()=>{if(NBZ.raf)return;NBZ.raf=requestAnimationFrame(()=>{NBZ.raf=0;nbPaint()})};
+function nbZRel(e,cv){const r=cv.getBoundingClientRect(),k=cv.clientWidth?r.width/cv.clientWidth:1;return{x:(e.clientX-r.left)/k,y:(e.clientY-r.top)/k}}
+document.addEventListener('pointerdown',e=>{const cv=e.target.closest&&e.target.closest('#nbCv');if(!cv)return;try{cv.setPointerCapture(e.pointerId)}catch(x){}
+  NBZ.pts.set(e.pointerId,nbZRel(e,cv));const Z=NBC.zm||{z:1,px:0,py:0};
+  if(NBZ.pts.size===1){NBZ.moved=false;const q=nbZRel(e,cv),now=Date.now();
+    if(now-NBZ.lastTap<320&&NBZ.lastXY&&Math.hypot(q.x-NBZ.lastXY.x,q.y-NBZ.lastXY.y)<40&&Z.z>1.01){NBZ.dbl=true}else NBZ.dbl=false;NBZ.lastTap=now;NBZ.lastXY=q}
+  const P=[...NBZ.pts.values()];NBZ.start={z:Z.z,px:Z.px,py:Z.py,P:P.map(o=>({...o})),d:P.length>1?Math.hypot(P[0].x-P[1].x,P[0].y-P[1].y):0,m:P.length>1?{x:(P[0].x+P[1].x)/2,y:(P[0].y+P[1].y)/2}:P[0]}});
+document.addEventListener('pointermove',e=>{if(!NBZ.pts.has(e.pointerId))return;const cv=document.getElementById('nbCv');if(!cv||!NBZ.start)return;NBZ.pts.set(e.pointerId,nbZRel(e,cv));
+  const Z=NBC.zm;if(!Z)return;const P=[...NBZ.pts.values()],st=NBZ.start,B=NBC.base||{x:0,y:0};
+  if(P.length>=2&&st.d>0){const d=Math.hypot(P[0].x-P[1].x,P[0].y-P[1].y),m={x:(P[0].x+P[1].x)/2,y:(P[0].y+P[1].y)/2};
+    const z1=Math.max(1,Math.min(4,st.z*d/st.d)),r=z1/st.z;Z.z=z1;Z.px=m.x-B.x-(st.m.x-B.x-st.px)*r;Z.py=m.y-B.y-(st.m.y-B.y-st.py)*r;NBZ.moved=true}
+  else if(P.length===1){const dx=P[0].x-st.m.x,dy=P[0].y-st.m.y;if(Math.hypot(dx,dy)>8)NBZ.moved=true;if(NBZ.moved&&Z.z>1.01){Z.px=st.px+dx;Z.py=st.py+dy}}
+  if(Z.z<=1.01){Z.z=1;Z.px=0;Z.py=0}nbZPaint()});
+const nbZEnd=e=>{if(!NBZ.pts.has(e.pointerId))return;NBZ.pts.delete(e.pointerId);const Z=NBC.zm;
+  if(NBZ.moved)NBZ.noClick=Date.now();
+  if(NBZ.dbl&&!NBZ.moved&&Z){Z.z=1;Z.px=0;Z.py=0;NBZ.noClick=Date.now();NBZ.dbl=false;nbZPaint()}
+  if(NBZ.pts.size){const P=[...NBZ.pts.values()];NBZ.start={z:Z?Z.z:1,px:Z?Z.px:0,py:Z?Z.py:0,P,d:0,m:P[0]}}else NBZ.start=null};
+document.addEventListener('pointerup',nbZEnd);document.addEventListener('pointercancel',nbZEnd);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#nbCv')&&NBZ.noClick&&Date.now()-NBZ.noClick<400){e.stopImmediatePropagation();e.preventDefault()}},true);
+Object.assign(A,{nbZReset:()=>{if(NBC.zm){NBC.zm.z=1;NBC.zm.px=0;NBC.zm.py=0}nbPaint()}});
 
 /* ==========================================================================
    무전 서버 시험 v1 (허브 약속/무전_시험_v1.md · HS 2026-12-03 01:08 「만들자」) — 남부CC 시험판에만 들어감.
