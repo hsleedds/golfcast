@@ -547,6 +547,9 @@ table.evr th{color:var(--mute);font-weight:600;font-size:11.5px}table.evr tr.win
 .nbgrid button small{font-size:10.5px;color:var(--mute)}.nbgrid button b{font-size:15px;color:var(--c)}
 #yfs .nbgrbtn{display:inline-block;margin:2px 0 3px;height:24px;padding:0 9px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--c);font-size:11.5px;font-weight:700}
 body.nbpin #nbBL,body.nbpin #yfs .ytc,body.nbpin #ptt,body.nbpin .nbzr,body.nbpin #nbNums{display:none!important}
+.nbset{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center}.nbset>b{font-size:13px;color:var(--c)}.nbset .chips{margin:0}
+.nbseq{grid-column:1/-1;display:grid;grid-template-columns:repeat(9,1fr);gap:3px}.nbseq span{text-align:center;border:1px solid var(--line);border-radius:6px;padding:2px 0;font-size:12px;font-weight:800;color:var(--ink)}.nbseq small{display:block;font-size:9.5px;color:var(--mute);font-weight:400}
+#yfs .nbrule{font-size:12.5px;margin:2px 0}#yfs .nbrule b{color:var(--c)}
 
 .chip.del.on{background:var(--red);border-color:var(--red);color:#fff}
 body.yfs-on{overflow:hidden}
@@ -584,7 +587,7 @@ body.yfs-on{overflow:hidden}
    - 서버(Supabase) 연결 시 DB 객체만 교체
    ========================================================= */
 const VERSION='v2026.12.02b';
-const CADDIE_VER='v2026.12.03j-test';
+const CADDIE_VER='v2026.12.03k-test';
 const SHARE=null;   /* 공유용 복사본이면 {exp,label}, 아니면 null */
 if(SHARE&&Date.now()>new Date(SHARE.exp).getTime()){
   document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;color:#eef0e8;background:#0c1a14;font-family:sans-serif"><div><div style="font-size:20px;font-weight:800;color:#c9a86a;margin-bottom:10px">Roundcast Control</div><div style="font-size:16px;line-height:1.6">이 시연 링크는 기간이 끝났어요.<br>라운드캐스트에 새 링크를 요청해 주세요.</div><div style="margin-top:14px;font-size:13px;color:#9fb1a6">teamroundcast@gmail.com</div></div></div>';
@@ -5472,7 +5475,7 @@ async function nbGet(path){const r=await fetch(NBC.sb+path,{headers:{apikey:NBC.
 async function nbLoad(force){
   if(NBC.state==='loading')return;
   if(!force&&!NBC.data){try{const c=JSON.parse(localStorage.getItem(NB_KEY)||'null');if(c&&c.holes)NBC.data=c}catch(x){}}
-  if(NBC.data&&!force){nbApply();if(NBC.data.v===4&&Date.now()-(NBC.data.t||0)<6*3600e3)return}
+  if(NBC.data&&!force){nbApply();if(NBC.data.v===5&&Date.now()-(NBC.data.t||0)<6*3600e3)return}
   NBC.state='loading';
   try{
     const ck=encodeURIComponent(NBC.club);
@@ -5484,8 +5487,8 @@ async function nbLoad(force){
       /* OB·해저드·경계선 (Roundcast와 같은 자료: geo.o·geo.z·geo.l, 없으면 bd) */
       const lines=[];if(go)['o','z','l'].forEach(k=>(Array.isArray(geo[k])?geo[k]:[]).forEach(str=>{const q=nbGc(str,go);if(q.length>=2)lines.push(q)}));
       const bd=d.bd?{L:nbBdP(d.bd.L),R:nbBdP(d.bd.R)}:null;
-      (holes[h]=holes[h]||{})[g]={tee:nzP(d.m&&d.m.t),aim:nzP(d.m&&d.m.a),dl:(d.m&&Array.isArray(d.m.dl)?d.m.dl.map(nzP).filter(Boolean).slice(0,2):[]),c:go,f:nzP(d.front),b:nzP(d.back),bear:isFinite(+d.bear)?+d.bear:null,lines,bd,hz:(d.hz||[]).map(z=>({t:z.t,a:nzP(z.a),b:nzP(z.b)})).filter(z=>z.a)}});
-    NBC.data={v:4,t:Date.now(),pars,holes};try{localStorage.setItem(NB_KEY,JSON.stringify(NBC.data))}catch(x){}
+      (holes[h]=holes[h]||{})[g]={tee:nzP(d.m&&d.m.t),aim:nzP(d.m&&d.m.a),dl:(d.m&&Array.isArray(d.m.dl)?d.m.dl.map(nzP).filter(Boolean).slice(0,2):[]),c:go,f:nzP(d.front),b:nzP(d.back),gp:(()=>{const G=geo.g||{};const str=G[g]||G.C||Object.values(G)[0];return go&&typeof str==='string'?nbGc(str,go):[]})(),bear:isFinite(+d.bear)?+d.bear:null,lines,bd,hz:(d.hz||[]).map(z=>({t:z.t,a:nzP(z.a),b:nzP(z.b)})).filter(z=>z.a)}});
+    NBC.data={v:5,t:Date.now(),pars,holes};try{localStorage.setItem(NB_KEY,JSON.stringify(NBC.data))}catch(x){}
     NBC.state='ok';NBC.err='';nbApply();
   }catch(e){NBC.state=NBC.data?'ok':'err';NBC.err=String(e.message||e);}
   try{render()}catch(x){}
@@ -5821,6 +5824,55 @@ function nbGrModal(){if(!NBC.data)return;const H=NBC.data.holes,two=Object.keys(
 {const _y=MODS.views.yard;MODS.views.yard=()=>{const out=_y();if(NBC.data&&S.nbGr&&!S.nbGr.done&&!$('#modal').classList.contains('on'))setTimeout(()=>{if(!S.nbGr.done&&!$('#modal').classList.contains('on'))nbGrModal()},50);return out}}
 /* 야디지 화면에 「오늘 그린」 단추 (전체 화면 왼쪽 위 상자 안 · 작은 화면 머리) */
 {const _f=vNambuFull;vNambuFull=function(t){let h=_f(t);if(h)h=h.replace('<div class="mute">팀 코드','<button class="nbgrbtn" data-act="nbGrOpen">오늘 그린·핀</button><div class="mute">팀 코드');return h}}
+/* ==========================================================================
+   남부CC 핀 규칙·오늘 설정 (HS 12-03 05:20·05:22·05:23) — 남부CC에만
+   - 그날 그린 한쪽(좌/우) · 핀 깊이 앞→중→뒤 홀마다 돌아감(1번 홀만 정하면 자동, 9→10도 이어짐) · 홀마다 좌·중·우만
+   - 오늘 설정(그린·1번 홀 깊이·티박스·그린 스피드)은 관제 직원이나 캐디가 미리 정함 → 서버 ctl_day(나중 것) → 다른 기기·Roundcast 기본값
+   ========================================================================== */
+const NB_RULE={club:'남부cc',oneGreen:true,cycle:['F','M','B'],tees:['블랙','블루','화이트','시니어','레드']};
+const NB_DEPTH={F:.25,M:.5,B:.75},NB_LATF={L:-.28,C:0,R:.28},NB_DN={F:'앞핀',M:'중핀',B:'뒤핀'},NB_LN={L:'좌',C:'중',R:'우'};
+const nbRuleOn=()=>NBC.club===NB_RULE.club;
+MODS.ensure.push(s=>{const t=nbDay();if(!s.nbDay||s.nbDay.day!==t)s.nbDay={day:t,green:null,start:null,tee:null,speed:'',lat:{},t:0}});
+function nbDayCfg(){const L=S.nbDay&&S.nbDay.day===nbDay()?S.nbDay:null,R=NBP.day||null;if(!L)return R;if(!R)return L;return(L.t||0)>=(R.t||0)?L:Object.assign({},R,{lat:L.lat})}
+/* 그날 한쪽 그린: 남부CC는 오늘 설정의 그린이 모든 홀에 */
+{const _g=nbGrOf;nbGrOf=function(h){if(nbRuleOn()){const D=nbDayCfg();if(D&&D.green)return D.green}return _g(h)}}
+function nbDepthOf(h){const D=nbDayCfg();if(!D||!D.start)return null;const c=NB_RULE.cycle,i=c.indexOf(D.start);return i<0?null:c[(i+h-1)%c.length]}
+/* 규칙으로 핀 자리 계산: 그린 앞~뒤를 깊이 비율로, 좌우는 그린 폭(그린 윤곽, 없으면 25 m)의 ±28% */
+function nbRulePin(h,g,lat){const H=NBC.data&&NBC.data.holes[h]||{},d=H[g]||H[Object.keys(H)[0]];const dp=nbDepthOf(h);if(!d||!d.c||!dp)return null;
+  const F=nbFrame(d.tee||d.c,d.tee?nzBear(d.tee,d.c):0),c0=F.to(d.c),f=d.f?F.to(d.f):{s:c0.s-12,t:c0.t},b=d.b?F.to(d.b):{s:c0.s+12,t:c0.t};
+  let w=25,tc=c0.t;if(d.gp&&d.gp.length>=3){const ts=d.gp.map(p=>F.to(p).t);w=Math.max(10,Math.max(...ts)-Math.min(...ts));tc=(Math.max(...ts)+Math.min(...ts))/2}
+  const s=f.s+(b.s-f.s)*NB_DEPTH[dp],t=tc+w*NB_LATF[lat||'C'];return F.at(s,t)}
+{const _p=nbPinOf;nbPinOf=function(h,g){const p=_p(h,g);if(p||!nbRuleOn())return p;return nbRulePin(h,g,'C')}}
+/* 서버: 오늘 설정 */
+async function nbDayPull(){try{const r=await vcsRpc('ctl_day_get',{p_club:NBC.club,p_day:nbDay()});const x=Array.isArray(r)?r[0]:r;if(x&&x.green){NBP.day={green:x.green,start:x.start_depth||null,tee:x.tee||null,speed:x.speed||'',t:Date.parse(x.created_at)||0,srv:1};if(document.getElementById('nbCv'))render()}}catch(e){}}
+async function nbDaySend(D){const room=(typeof VCS!=='undefined'&&VCS.room)||'';if(room.length<12){toast('방 코드가 없어 오늘 설정을 이 기기에만 저장했어요 · 더보기 → 내 귀에 캐디에서 방 코드를 넣으면 다른 기기에도 가요');return}
+  try{await vcsRpc('ctl_day_set',{p_room:room,p_club:NBC.club,p_green:D.green,p_start:D.start,p_tee:D.tee||'',p_speed:String(D.speed||''),p_role:S.role==='caddie'?'caddie':'staff',p_by:(typeof VCS!=='undefined'&&VCS.me)||S.role});toast('오늘 설정을 다른 기기에도 보냈어요');nbDayPull()}
+  catch(e){const t=String(e&&e.message||e);toast(/function|PGRST202|404/.test(t)?'서버에 오늘 설정 함수가 아직 없어요(SQL 실행 필요) · 이 기기에는 저장됨':'오늘 설정 보내기 실패: '+t)}}
+setInterval(()=>{if(nbRuleOn()&&document.visibilityState==='visible')nbDayPull()},30000);setTimeout(()=>{if(nbRuleOn())nbDayPull()},1200);
+/* 시작 창(오늘 설정): 남부CC는 그린 한쪽·1번 홀 핀·티박스·그린 스피드 */
+{const _m=nbGrModal;nbGrModal=function(){if(!nbRuleOn()||!NBC.data)return _m();
+  const D=Object.assign({green:'L',start:'M',tee:'화이트',speed:''},nbDayCfg()||{}),V=NBP.draft||(NBP.draft={green:D.green||'L',start:D.start||'M',tee:D.tee||'화이트',speed:D.speed||''});
+  const seq=Array.from({length:18},(_,i)=>NB_RULE.cycle[(NB_RULE.cycle.indexOf(V.start)+i)%3]);
+  const ch=(act,k,v,lab)=>`<button class="chip ${V[k]===v?'on':''}" data-act="${act}" data-v="${v}">${lab}</button>`;
+  modal(`<h3 style="margin:0 0 4px">오늘 설정 · 남부CC</h3><p class="mute" style="margin:0 0 8px;font-size:12.5px">${nbDayCfg()&&nbDayCfg().srv?'구장·캐디가 정해 둔 값이에요. 맞으면 「그대로 쓰기」.':'라운드 전에 한 번 정해요. 관제·캐디 어디서 정해도 같이 써요.'}</p>
+   <div class="nbset"><b>오늘 그린</b><div class="chips">${ch('nbDv','green','L','좌 그린')}${ch('nbDv','green','R','우 그린')}</div>
+   <b>1번 홀 핀</b><div class="chips">${ch('nbDs','start','F','앞핀')}${ch('nbDs','start','M','중핀')}${ch('nbDs','start','B','뒤핀')}</div>
+   <div class="nbseq">${seq.map((x,i)=>`<span><small>${i+1}</small>${NB_DN[x][0]}</span>`).join('')}</div>
+   <b>티박스</b><div class="chips" style="flex-wrap:wrap">${NB_RULE.tees.map(t=>ch('nbDt','tee',t,t)).join('')}</div>
+   <b>그린 스피드</b><input type="text" id="nbSpd" inputmode="decimal" placeholder="예: 2.8" value="${esc(V.speed||'')}" style="max-width:120px"></div>
+   <p class="mute" style="margin:8px 0 0;font-size:12px">홀마다 좌·중·우는 야디지 왼쪽 위에서 골라요. 핀이 다르면 그린을 두 번 톡톡 눌러 직접 찍어요.</p>`,
+   ()=>{const sp=($('#nbSpd').value||'').trim().slice(0,6),N={day:nbDay(),green:V.green,start:V.start,tee:V.tee,speed:sp,lat:(S.nbDay&&S.nbDay.lat)||{},t:Date.now()};NBP.draft=null;
+     commit('오늘 설정을 저장했어요',()=>{S.nbDay=N;S.nbGr.done=true});nbDaySend(N)},'그대로 쓰기')}}
+const nbDraftKeep=()=>{const i=$('#nbSpd');if(i&&NBP.draft)NBP.draft.speed=i.value};
+Object.assign(A,{nbDv:e=>{nbDraftKeep();NBP.draft.green=e.dataset.v;nbGrModal()},nbDs:e=>{nbDraftKeep();NBP.draft.start=e.dataset.v;nbGrModal()},nbDt:e=>{nbDraftKeep();NBP.draft.tee=e.dataset.v;nbGrModal()},
+  nbLat:e=>{const h=view.nbH||1,g=nbHole(h).g,v=e.dataset.v,pt=nbRulePin(h,g,v);if(!pt){toast('먼저 오늘 설정에서 1번 홀 핀을 정해 주세요');nbGrModal();return}
+    const k=nbPinKey(h,g),P={lat:+pt.lat.toFixed(7),lon:+pt.lon.toFixed(7),t:Date.now()};
+    commit(`${h}번 홀 ${NB_DN[nbDepthOf(h)]} ${NB_LN[v]}`,()=>{S.nbPins.p[k]=P;S.nbDay.lat=S.nbDay.lat||{};S.nbDay.lat[h]=v});
+    clearTimeout(NBP.pend&&NBP.pend.tm);NBP.pend={k,pt:P,h,g,tm:setTimeout(()=>nbPinSend(k,P,h,g),8000)}}});
+/* 야디지 왼쪽 위: 남부CC는 [좌 그린][우 그린] 대신 「중핀 · 화이트 · 2.8」 + [좌][중][우] */
+{const _f=vNambuFull;vNambuFull=function(t){let h=_f(t);if(!h||!nbRuleOn())return h;const H=view.nbH||1,dp=nbDepthOf(H),D=nbDayCfg()||{},cur=(S.nbDay&&S.nbDay.lat&&S.nbDay.lat[H])||'C';
+  const box=`<div class="nbrule">${dp?`<b>${NB_DN[dp]}</b>`:'<b class="mute">핀 미정</b>'}${D.tee?` · ${esc(D.tee)}`:''}${D.speed?` · 그린 ${esc(D.speed)}`:''}</div><div class="ygr">${['L','C','R'].map(v=>`<button class="${dp&&cur===v?'on':''}" data-act="nbLat" data-v="${v}">${NB_LN[v]}</button>`).join('')}</div>`;
+  h=h.replace(/<div class="ygr">[\s\S]*?<\/div>/,box);return h.replace('오늘 그린·핀</button>','오늘 설정</button>')}}
 
 MODS.ensure.forEach(f=>f(S));
 document.addEventListener('click',e=>{
