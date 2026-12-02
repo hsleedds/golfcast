@@ -5549,6 +5549,14 @@ Object.assign(A,{
 {const _l=vcLog;vcLog=function(m,state){_l(m,state);const L=VC.log.find(x=>x.id===m.id);if(L){if(m.srvName)L.srvName=m.srvName;if(m.srvSent)L.srvSent=true}}}
 vcsStart();
 
+/* 시험판 전용: 화면에서 오류가 나면 위쪽에 빨간 글로 보여 줌(HS가 사진으로 알려 줄 수 있게) */
+(function(){let box=null,tm=null;
+  function show(msg){try{if(!box){box=document.createElement('div');box.id='errShow';box.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#7a1f1f;color:#fff;font:13px/1.45 system-ui;padding:8px 10px;border-radius:10px;white-space:pre-wrap;word-break:break-all';box.onclick=()=>{box.style.display='none'};document.body.appendChild(box)}
+    box.textContent='오류(이 화면을 찍어 보내 주세요 · 누르면 닫힘)\n'+String(msg).slice(0,400)+'\n'+(S?`역할 ${S.role} · 탭 ${S.tab} · 카트 ${S.myTeam||'-'}`:'');box.style.display='block';clearTimeout(tm);tm=setTimeout(()=>{box.style.display='none'},15000)}catch(x){}}
+  window.addEventListener('error',e=>{if(e.message&&!/ResizeObserver/.test(e.message))show(e.message+(e.error&&e.error.stack?'\n'+e.error.stack.split('\n').slice(1,3).join('\n'):''))});
+  window.addEventListener('unhandledrejection',e=>{const r=e.reason;show('(비동기) '+(r&&r.message||r))});
+})();
+
 MODS.ensure.forEach(f=>f(S));
 document.addEventListener('click',e=>{
   const tab=e.target.closest('[data-tab]');
