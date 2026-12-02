@@ -5409,7 +5409,10 @@ const NB_BDM=20,NB_MASK='rgba(12,28,20,.84)';
 function nbMask(c,d,toS){
   if(!d.tee||!d.c)return;const len=nzDist(d.tee,d.c);if(!(len>=30&&len<=900))return;
   const F=nbFrame(d.tee,d.bear!=null?d.bear:nzBear(d.tee,d.c)),sd={L:[],R:[]};
-  (d.lines||[]).forEach(pl=>{const l=pl.map(F.to).filter(q=>isFinite(q.s)&&isFinite(q.t));if(l.length<2)return;const mn=Math.min(...l.map(q=>q.t)),mx=Math.max(...l.map(q=>q.t));if(mn<0&&mx>0)return;sd[mx<=0?'L':'R'].push(l)});
+  /* 경계선이 티 뒤·그린 뒤로 돌아 가운데 선을 넘으면 통째로 버리지 않고, 티~그린 구간만 남겨 왼쪽·오른쪽 조각으로 나눠 씀 */
+  (d.lines||[]).forEach(pl=>{const l=pl.map(F.to).filter(q=>isFinite(q.s)&&isFinite(q.t)&&q.s>-40&&q.s<len+80);if(l.length<2)return;
+    let run=[],sg=0;const flush=()=>{if(run.length>=2)sd[sg<0?'L':'R'].push(run);run=[]};
+    l.forEach(q=>{const g=q.t<0?-1:1;if(run.length&&g!==sg)flush();sg=g;run.push(q)});flush()});
   if(d.bd)['L','R'].forEach(k=>{if(sd[k].length||!d.bd[k]||d.bd[k].length<2)return;const l=d.bd[k].map(F.to);if(k==='L'?l.every(q=>q.t<0):l.every(q=>q.t>0))sd[k].push(l)});
   c.save();c.fillStyle=NB_MASK;
   ['L','R'].forEach(k=>{if(!sd[k].length)return;const sg=k==='L'?-1:1,u=sd[k].flat().map(q=>({s:q.s,t:q.t+sg*NB_BDM})).sort((a,b)=>a.s-b.s);if(u.length<2)return;
@@ -5465,7 +5468,10 @@ let nbPT=0;function nbPaint(fromTile){const cv=$('#nbCv');if(!cv){return}if(from
   NBC.toS=toS;NBC.fromS=(sx,sy)=>{const ux=(sx-CX)/sc,uy=(sy-CY)/sc,ca=Math.cos(ang),sa=Math.sin(ang),wx=cx+ux*ca-uy*sa,wy=cy+ux*sa+uy*ca,n=256*2**z,lon=wx/n*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*wy/n)))*180/Math.PI;return{lat,lon}};
   c.save();c.translate(CX,CY);c.rotate(-ang);c.scale(sc,sc);c.translate(-cx,-cy);
   const R=Math.hypot(W,Hh)/sc/2+256,x0=Math.floor((cx-R)/256),x1=Math.floor((cx+R)/256),y0=Math.floor((cy-R)/256),y1=Math.floor((cy+R)/256);
-  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const im=nbTile(z,x,y);if(im.complete&&im.naturalWidth)try{c.drawImage(im,x*256-.5,y*256-.5,257,257)}catch(e){}}
+  /* 타일을 먼저 돌리지 않은 바탕 한 장에 붙인 뒤 통째로 돌려 그림 → 타일 사이 검은 줄 없음 */
+  {const nx=x1-x0+1,ny=y1-y0+1;if(nx*ny<=144){const off=NBC.off||(NBC.off=document.createElement('canvas'));off.width=nx*256;off.height=ny*256;const oc=off.getContext('2d');oc.fillStyle='#0f1a14';oc.fillRect(0,0,off.width,off.height);
+    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const im=nbTile(z,x,y);if(im.complete&&im.naturalWidth)try{oc.drawImage(im,(x-x0)*256,(y-y0)*256,256,256)}catch(e){}}
+    try{c.imageSmoothingQuality='high';c.drawImage(off,x0*256,y0*256)}catch(e){}}}
   c.restore();
   try{nbMask(c,d,toS)}catch(x){}
   // 거리 원(그린 가운데에서 50·100·150·200·250m)
