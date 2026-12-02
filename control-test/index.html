@@ -5660,6 +5660,24 @@ Object.assign(A,{
 /* 기록 줄: 서버로 보낸 것·서버에서 받은 것 표시 */
 {const _l=vcLog;vcLog=function(m,state){_l(m,state);const L=VC.log.find(x=>x.id===m.id);if(L){if(m.srvName)L.srvName=m.srvName;if(m.srvSent)L.srvSent=true}}}
 vcsStart();
+/* 아이폰 소리 막힘 풀기 (HS 03:34 「만들자」): 화면을 누르는 순간 소리 재생기를 한 번 열어 두고, 받은 무전은 그 재생기로 틀어 [듣기] 없이 바로 나오게 */
+function vcsSilent(){const n=800,buf=new ArrayBuffer(44+n*2),d=new DataView(buf),w=(o,s)=>[...s].forEach((c,i)=>d.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');d.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,16000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n*2,true);
+  let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return'data:audio/wav;base64,'+btoa(s)}
+function vcsUnlock(){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume()}catch(x){}
+  if(VCS.unl||VC.playing)return;const a=VCS.au||(VCS.au=new Audio());a.setAttribute('playsinline','');a.muted=false;a.src=vcsSilent();
+  a.play().then(()=>{VCS.unl=1}).catch(()=>{});
+}
+['pointerdown','touchend','click'].forEach(ev=>document.addEventListener(ev,()=>{if(!VCS.unl)vcsUnlock()},{capture:true,passive:true}));
+{const _t=A.vcsToggle;A.vcsToggle=e=>{vcsUnlock();_t(e)}}
+vcNext=function(){
+  if(VC.playing||VC.rec)return;const m=VC.queue.shift();if(!m)return;
+  VC.playing=m;m.blocked=false;vcBarRender();beep(1180,60);
+  if(m.url){const a=VCS.au||(VCS.au=new Audio());a.setAttribute('playsinline','');a.onended=()=>vcHeard(m,'heard');a.onerror=()=>vcHeard(m,'err');a.src=m.url;VC.audio=a;
+    setTimeout(()=>{if(VC.playing!==m)return;a.play().catch(()=>{m.blocked=true;vcBarRender()})},120)}
+  else{let k=0;const tick=()=>{if(VC.playing!==m)return;if(k++<Math.min(m.dur,4)){beep(k%2?520:660,220);setTimeout(tick,450)}else vcHeard(m,'heard')};setTimeout(tick,200)}
+};
 
 /* 시험판 전용: 화면에서 오류가 나면 위쪽에 빨간 글로 보여 줌(HS가 사진으로 알려 줄 수 있게) */
 (function(){let box=null,tm=null;
