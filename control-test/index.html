@@ -528,6 +528,14 @@ table.evr th{color:var(--mute);font-weight:600;font-size:11.5px}table.evr tr.win
 #nbCv{touch-action:none!important}
 .nbzr{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:calc(50% - 18px);height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--c);background:#0c1a14d9;color:var(--c);font-weight:800;font-size:13px}
 #yfs .nbzr{top:auto;bottom:calc(112px + var(--safe-b))}#yfs.land .nbzr{bottom:calc(80px + var(--safe-b))}.nbmap .nbzr{top:8px}
+#yfs .yhnav{display:flex;align-items:center;gap:2px}
+#yfs .yharr{width:34px;height:44px;border-radius:9px;border:1px solid var(--line);background:#0c1a14aa;color:var(--c);font-size:16px;font-weight:900;padding:0;display:grid;place-items:center;touch-action:manipulation}
+#yfs .yharr:active{background:rgba(201,168,106,.3)}
+@media (max-width:400px){#yfs .yharr{width:30px;height:40px}#yfs .yh b{font-size:38px}}
+@media (max-height:420px){#yfs .yharr{height:36px}}
+#yfs .ygr button{white-space:nowrap}
+@media (max-width:400px){#yfs.port .ytl{max-width:74%}#yfs .ygr button{padding:0 6px;font-size:11px}#yfs .ytees{font-size:11.5px}}
+@media (max-width:400px){#yfs.port .ytl{max-width:61%;gap:5px;padding:6px 7px}#yfs .yharr{width:26px;height:38px;font-size:13px}#yfs .yh b{font-size:32px}#yfs .yh small{font-size:15px}}
 
 .chip.del.on{background:var(--red);border-color:var(--red);color:#fff}
 body.yfs-on{overflow:hidden}
@@ -5531,7 +5539,7 @@ function vNambuYard(){
    <div class="nbbar"><div class="nbholes">${Array.from({length:18},(_,i)=>`<button class="${i+1===h?'on':''}" data-act="nbGo" data-h="${i+1}">${i+1}</button>`).join('')}</div>
    <p class="mute" style="font-size:11.5px;margin:6px 2px 0">지도를 누르면 내 위치(없으면 티)에서 그곳까지, 그곳에서 그린까지 거리가 나와요. 시험판 · 위치 기능은 HS 시험용으로만 켜져 있어요. <a href="#" data-act="nbReload">코스 자료 새로 받기</a></p></div></div>`}
 Object.assign(A,{
-  nbH:e=>{view.nbAuto=false;NBC.tap=null;view.nbH=Math.max(1,Math.min(18,(view.nbH||1)+(+e.dataset.d)));render()},
+  nbH:e=>{view.nbAuto=false;NBC.tap=null;view.nbH=(((view.nbH||1)-1+(+e.dataset.d))%18+18)%18+1;render()},
   nbGo:e=>{view.nbAuto=false;NBC.tap=null;view.nbH=+e.dataset.h;render()},
   nbG:e=>{NBC.green=e.dataset.v;NBC.tap=null;render()},
   nbReload:()=>{nbLoad(true);render()},
@@ -5548,7 +5556,7 @@ function vNambuFull(t){
   setTimeout(()=>nbPaint(),0);
   return`<div id="yfs" class="${land?'land':'port'}">
    <div class="ymapfull"><canvas id="nbCv"></canvas></div>
-   <div class="ytl"><div class="yh"><b>${h}</b><small>H</small></div>
+   <div class="ytl"><div class="yhnav"><button class="yharr" data-act="nbH" data-d="-1" aria-label="앞 홀">◀</button><div class="yh"><b>${h}</b><small>H</small></div><button class="yharr" data-act="nbH" data-d="1" aria-label="다음 홀">▶</button></div>
      <div class="yinfo"><div>${h<=9?'OUT':'IN'} · 파 ${par}</div><div class="ytees">${tees}</div>${ks.length>1?`<div class="ygr">${ks.map(k=>`<button class="${g===k?'on':''}" data-act="nbG" data-v="${k}">${k==='L'?'좌':k==='R'?'우':k} 그린</button>`).join('')}</div>`:''}<div class="mute">팀 코드 <b style="color:var(--ink)">${t.code}</b></div></div></div>
    <div class="ytc"><span class="${h<=9?'on':''}">OUT ${dur(p.e1)}</span><span class="${h>9?'on':''}">IN ${dur(p.e2)}</span></div>
    <div class="ytr"><div class="row" style="gap:6px;justify-content:flex-end"><span class="yclock">${hm(Date.now())}</span>${F('chat')?`<button class="yib" data-act="chatHead" aria-label="채팅">${ic('chat',18)}${nU?`<span class="badge">${nU}</span>`:''}</button>`:''}<button class="yib" data-act="yClose" aria-label="닫기">${ic('close',18)}</button></div>
