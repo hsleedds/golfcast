@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="남부CC 시험">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1a14">
@@ -5727,6 +5729,15 @@ vcNext=function(){
   window.addEventListener('error',e=>{if(e.message&&!/ResizeObserver/.test(e.message))show(e.message+(e.error&&e.error.stack?'\n'+e.error.stack.split('\n').slice(1,3).join('\n'):''))});
   window.addEventListener('unhandledrejection',e=>{const r=e.reason;show('(비동기) '+(r&&r.message||r))});
 })();
+
+/* 주소창 숨기기 (HS 12-03 04:17 「만들자」) — 갤럭시 크롬: 야디지를 열 때 전체 화면, 야디지를 닫으면 원래대로. 아이폰 사파리는 막혀 있어 홈 화면 추가로. */
+const FS={want:false};
+const fsOn=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const fsApp=()=>matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function fsEnter(){if(fsOn()||fsApp())return;const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f)return;try{const p=f.call(el,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{})}catch(x){}}
+function fsExit(){if(!fsOn())return;const f=document.exitFullscreen||document.webkitExitFullscreen;try{const p=f&&f.call(document);if(p&&p.catch)p.catch(()=>{})}catch(x){}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-tab="yard"],[data-act="yFull"]');if(t&&S.role==='caddie')fsEnter()},true);
+setInterval(()=>{if(fsOn()&&!document.getElementById('yfs'))fsExit()},800);
 
 MODS.ensure.forEach(f=>f(S));
 document.addEventListener('click',e=>{
