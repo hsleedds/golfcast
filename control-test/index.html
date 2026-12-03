@@ -1022,17 +1022,17 @@ function editTeam(id){
 function trackSeg(playing,wc,from,to,me){
       const span=to-from+1;
       const pl=playing.filter(x=>x.p.hole>=from&&x.p.hole<=to).map(x=>({x,l:Math.min(93,Math.max(4,((x.p.hp-(from-1))/span)*100))})).sort((a,b)=>a.l-b.l);
-      const groups=[];pl.forEach(o=>{const g=groups[groups.length-1];if(g&&o.l-g[0].l<(playing.length>16?5:7))g.push(o);else groups.push([o])});
-      const carts=groups.map(g=>g.slice(0,2).map(({x,l},k)=>`<div class="t ${x.t.id===me?'me':''} ${(()=>{const si=safeInfo(x.t);return si&&si.d<(S.cfg.safeDist||250)?'close':''})()}" data-act="teamCard" data-id="${x.t.id}" style="left:${l}%;top:${k?(playing.length>16?-6:-10):(playing.length>16?16:14)}px;z-index:${5+k}">${cartSide(x.t.id.slice(1),cartColor(x.t,x.p),playing.length>16)}${S.cfg.cartColorBy==='cat'&&x.p.late>=5?`<span class="lt">${x.p.late}분</span>`:''}</div>`).join('')+(g.length>2?`<div class="more" style="left:${Math.max(7,Math.min(92,g[1].l+6))}%" title="${g.slice(2).map(o=>o.x.t.id.slice(1)).join(', ')}">+${g.length-2}<small>${g.slice(2,5).map(o=>o.x.t.id.slice(1)).join('·')}${g.length>5?'…':''}</small></div>`:'')).join('');
+      const groups=[];pl.forEach(o=>{const g=groups[groups.length-1];if(g&&o.l-g[0].l<(playing.length>16?3:4.5))g.push(o);else groups.push([o])});
+      const carts=groups.map(g=>g.slice(0,2).map(({x,l},k)=>`<div class="t ${x.t.id===me?'me':''} ${(()=>{const si=safeInfo(x.t);return si&&si.d<(S.cfg.safeDist||250)?'close':''})()}" data-act="teamCard" data-id="${x.t.id}" style="left:${l}%;top:${k?(playing.length>16?2:-1):(playing.length>16?16:15)}px;z-index:${5+k}">${cartSide(x.t.id.slice(1),cartColor(x.t,x.p),playing.length>16)}${S.cfg.cartColorBy==='cat'&&x.p.late>=5?`<span class="lt">${x.p.late}분</span>`:''}</div>`).join('')+(g.length>2?`<div class="more" style="left:${Math.max(7,Math.min(92,g[1].l+6))}%" title="${g.slice(2).map(o=>o.x.t.id.slice(1)).join(', ')}">+${g.length-2}<small>${g.slice(2,5).map(o=>o.x.t.id.slice(1)).join('·')}${g.length>5?'…':''}</small></div>`:'')).join('');
       return`<div class="track"><div class="ln"></div>${Array.from({length:span},(_,i)=>`<div class="h ${wc[from+i]?'w':''}" style="left:${(i+.5)/span*100}%">${from+i}</div>`).join('')}${carts}</div>`;
 }
 /* ---------- 카트 아이콘 ---------- */
 let CART_BIGV=null;const CART_BIG=()=>{if(CART_BIGV==null){try{CART_BIGV=localStorage.getItem(KEY+'-cartbig')==='1'}catch(x){CART_BIGV=false}}return CART_BIGV};
 function cartSide(num,color,sm){
-  const B=CART_BIG();return`<span class="cn">${num}</span><svg width="${B?(sm?30:36):(sm?20:26)}" height="${B?(sm?23:28):(sm?16:20)}" viewBox="-22 -22 44 34" aria-label="${num}팀 카트"><rect x="-17" y="-20" width="34" height="6" rx="2" fill="${color}"/><rect x="-14" y="-15" width="2.5" height="13" fill="#7d837f"/><rect x="11.5" y="-15" width="2.5" height="13" fill="#7d837f"/><path d="M-19 -3 H16 Q21 -3 21 2 V7 H-19 Z" fill="${color}"/><rect x="-8" y="-12" width="12" height="8" rx="1.5" fill="#fff" opacity=".9"/><circle cx="-11" cy="8" r="4.3" fill="#222"/><circle cx="12" cy="8" r="4.3" fill="#222"/><circle cx="-11" cy="8" r="1.5" fill="#ccc"/><circle cx="12" cy="8" r="1.5" fill="#ccc"/></svg>`;
+  const B=CART_BIG();return`<span class="cn">${num}</span><svg width="${B?(sm?22:28):(sm?13:16)}" height="${B?(sm?17:22):(sm?10:12)}" viewBox="-22 -22 44 34" aria-label="${num}팀 카트"><rect x="-17" y="-20" width="34" height="6" rx="2" fill="${color}"/><rect x="-14" y="-15" width="2.5" height="13" fill="#7d837f"/><rect x="11.5" y="-15" width="2.5" height="13" fill="#7d837f"/><path d="M-19 -3 H16 Q21 -3 21 2 V7 H-19 Z" fill="${color}"/><rect x="-8" y="-12" width="12" height="8" rx="1.5" fill="#fff" opacity=".9"/><circle cx="-11" cy="8" r="4.3" fill="#222"/><circle cx="12" cy="8" r="4.3" fill="#222"/><circle cx="-11" cy="8" r="1.5" fill="#ccc"/><circle cx="12" cy="8" r="1.5" fill="#ccc"/></svg>`;
 }
 function cartTop(x,y,ang,num,color,id){
-  return`<g ${id?`data-act="teamCard" data-id="${id}" style="cursor:pointer"`:''}><g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(0)}) scale(${CART_BIG()?.36:.28})"><rect x="-12" y="-19" width="24" height="38" rx="6" fill="${color}" stroke="#fff" stroke-width="2"/><rect x="-15" y="-15" width="3" height="8" rx="1" fill="#111"/><rect x="12" y="-15" width="3" height="8" rx="1" fill="#111"/><rect x="-15" y="8" width="3" height="8" rx="1" fill="#111"/><rect x="12" y="8" width="3" height="8" rx="1" fill="#111"/><rect x="-9" y="-17" width="18" height="5" rx="2" fill="#b5d4f4"/></g><text x="${x.toFixed(1)}" y="${(y-(CART_BIG()?8:6.5)).toFixed(1)}" text-anchor="middle" font-size="${CART_BIG()?6.5:5.5}" font-weight="800" fill="#fff" style="paint-order:stroke" stroke="${color}" stroke-width="1.5">${num}</text></g>`;
+  return`<g ${id?`data-act="teamCard" data-id="${id}" style="cursor:pointer"`:''}><g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(0)}) scale(${CART_BIG()?.28:.19})"><rect x="-12" y="-19" width="24" height="38" rx="6" fill="${color}" stroke="#fff" stroke-width="2"/><rect x="-15" y="-15" width="3" height="8" rx="1" fill="#111"/><rect x="12" y="-15" width="3" height="8" rx="1" fill="#111"/><rect x="-15" y="8" width="3" height="8" rx="1" fill="#111"/><rect x="12" y="8" width="3" height="8" rx="1" fill="#111"/><rect x="-9" y="-17" width="18" height="5" rx="2" fill="#b5d4f4"/></g><text x="${x.toFixed(1)}" y="${(y-(CART_BIG()?8:6.5)).toFixed(1)}" text-anchor="middle" font-size="${CART_BIG()?6.5:5.5}" font-weight="800" fill="#fff" style="paint-order:stroke" stroke="${color}" stroke-width="1.5">${num}</text></g>`;
 }
 
 /* ---------- 탭 구성 ---------- */
@@ -1673,7 +1673,7 @@ function yardSvg(h,t,p,W,H,land){
   s+=`<polyline points="${poly(d.cl)}" fill="none" stroke="#ffffff55" stroke-width="1.5" stroke-dasharray="5 5"/>`;
   const tee=P(d.cl[0]);s+=`<rect x="${(tee[0]-9).toFixed(1)}" y="${(tee[1]-5).toFixed(1)}" width="18" height="10" rx="2" fill="#8fd18a" stroke="#fff" stroke-width="1"/>`;
   /* 이 홀의 다른 카트(흐리게) */
-  S.teams.forEach(x=>{if(x.id===t.id)return;const px=prog(x);const c=cartPt(G,x,px,h);if(!c)return;const q=P(c);s+=`<g opacity=".55">${cartTopAt(q[0],q[1],x.id.slice(1),'#7d837f',1.4)}</g>`});
+  S.teams.forEach(x=>{if(x.id===t.id)return;const px=prog(x);const c=cartPt(G,x,px,h);if(!c)return;const q=P(c);s+=`<g opacity=".55">${cartTopAt(q[0],q[1],x.id.slice(1),'#7d837f',.95)}</g>`});
   const from=me||d.cl[0], F=P(from), Pn=P(pp), rem=dist2(from,pp);
   s+=`<line x1="${F[0].toFixed(1)}" y1="${F[1].toFixed(1)}" x2="${Pn[0].toFixed(1)}" y2="${Pn[1].toFixed(1)}" stroke="#fff" stroke-width="1.6" stroke-dasharray="3 4" opacity=".8"/>`;
   /* 누른 지점 */
@@ -1687,7 +1687,7 @@ function yardSvg(h,t,p,W,H,land){
   /* 핀 깃발 */
   s+=`<line x1="${Pn[0].toFixed(1)}" y1="${(Pn[1]-22).toFixed(1)}" x2="${Pn[0].toFixed(1)}" y2="${Pn[1].toFixed(1)}" stroke="#fff" stroke-width="1.6"/><path d="M${Pn[0].toFixed(1)} ${(Pn[1]-22).toFixed(1)} l12 4.5 l-12 4.5z" fill="#e2403a"/><circle cx="${Pn[0].toFixed(1)}" cy="${Pn[1].toFixed(1)}" r="2.4" fill="#fff"/>`;
   if(!tp){const mq=me?P(me):null,near=mq&&Math.hypot(mq[0]-Pn[0],mq[1]-Pn[1])<46;s+=near?yLabel(Pn[0]+(land?0:44),Pn[1]-(land?36:12),rem+'m',true):yLabel(Pn[0],Pn[1]+(land?20:16),rem+'m',true)}
-  if(me){const q=P(me);s+=cartTopAt(q[0],q[1],t.id.slice(1),cartColor(t,p),1.4,true)}
+  if(me){const q=P(me);s+=cartTopAt(q[0],q[1],t.id.slice(1),cartColor(t,p),.95,true)}
   return{svg:s+'</svg>',rem,G,pp,from};
 }
 const yLabel=(x,y,txt,gold)=>`<g><rect x="${(x-23).toFixed(1)}" y="${(y-10).toFixed(1)}" width="46" height="20" rx="10" fill="${gold?'#c9a86a':'#0c1a14d9'}" stroke="#c9a86a" stroke-width="1"/><text x="${x.toFixed(1)}" y="${(y+4.5).toFixed(1)}" text-anchor="middle" font-size="12.5" font-weight="800" fill="${gold?'#0c1a14':'#eef0e8'}">${txt}</text></g>`;
