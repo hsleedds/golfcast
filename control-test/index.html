@@ -112,7 +112,7 @@ label.f{display:block;font-size:12.5px;color:var(--mute);margin:8px 0 3px}
 .ad{display:none;border:1px dashed var(--line);border-radius:10px;padding:10px;margin:0 0 10px;text-align:center;font-size:12.5px;color:var(--mute);background:var(--bg2)}
 .ads-on .ad{display:block}
 .ad b{color:var(--brass)}
-.track{position:relative;height:58px;margin:26px 4px 2px}
+.track{position:relative;height:58px;margin:4px 4px 2px}
 .track .ln{position:absolute;left:0;right:0;top:40px;height:2px;background:rgba(201,168,106,.35)}
 .track .h{position:absolute;top:44px;font-size:9.5px;color:var(--mute);transform:translateX(-50%);line-height:1}
 .track .h.w{color:var(--red);font-weight:700}
@@ -1022,8 +1022,8 @@ function editTeam(id){
 function trackSeg(playing,wc,from,to,me){
       const span=to-from+1;
       const pl=playing.filter(x=>x.p.hole>=from&&x.p.hole<=to).map(x=>({x,l:Math.min(93,Math.max(4,((x.p.hp-(from-1))/span)*100))})).sort((a,b)=>a.l-b.l);
-      const groups=[];pl.forEach(o=>{const g=groups[groups.length-1];if(g&&o.l-g[0].l<(playing.length>16?3:4.5))g.push(o);else groups.push([o])});
-      const carts=groups.map(g=>g.slice(0,2).map(({x,l},k)=>`<div class="t ${x.t.id===me?'me':''} ${(()=>{const si=safeInfo(x.t);return si&&si.d<(S.cfg.safeDist||250)?'close':''})()}" data-act="teamCard" data-id="${x.t.id}" style="left:${l}%;top:${k?(playing.length>16?2:-1):(playing.length>16?16:15)}px;z-index:${5+k}">${cartSide(x.t.id.slice(1),cartColor(x.t,x.p),playing.length>16)}${S.cfg.cartColorBy==='cat'&&x.p.late>=5?`<span class="lt">${x.p.late}분</span>`:''}</div>`).join('')+(g.length>2?`<div class="more" style="left:${Math.max(7,Math.min(92,g[1].l+6))}%" title="${g.slice(2).map(o=>o.x.t.id.slice(1)).join(', ')}">+${g.length-2}<small>${g.slice(2,5).map(o=>o.x.t.id.slice(1)).join('·')}${g.length>5?'…':''}</small></div>`:'')).join('');
+      const gap=playing.length>16?3.6:4.6;for(let i=1;i<pl.length;i++)if(pl[i].l-pl[i-1].l<gap)pl[i].l=pl[i-1].l+gap;
+      const carts=pl.map(({x,l})=>`<div class="t ${x.t.id===me?'me':''} ${(()=>{const si=safeInfo(x.t);return si&&si.d<(S.cfg.safeDist||250)?'close':''})()}" data-act="teamCard" data-id="${x.t.id}" style="left:${Math.min(98,l)}%;top:${playing.length>16?29:27}px;z-index:5">${cartSide(x.t.id.slice(1),cartColor(x.t,x.p),playing.length>16)}${S.cfg.cartColorBy==='cat'&&x.p.late>=5?`<span class="lt">${x.p.late}분</span>`:''}</div>`).join('');
       return`<div class="track"><div class="ln"></div>${Array.from({length:span},(_,i)=>`<div class="h ${wc[from+i]?'w':''}" style="left:${(i+.5)/span*100}%">${from+i}</div>`).join('')}${carts}</div>`;
 }
 /* ---------- 카트 아이콘 ---------- */
@@ -1138,7 +1138,7 @@ function vBoard(){
     ${Array.from({length:NINES()},(_,i)=>seg(i*9+1,Math.min(H,i*9+9))).join('')}
     <div class="row wrap" style="margin:6px 0 2px;gap:6px"><span class="mute">카트 색</span><button class="chip ${S.cfg.cartColorBy!=='cat'?'on':''}" data-act="cartColor" data-v="late">지연</button><button class="chip ${S.cfg.cartColorBy==='cat'?'on':''}" data-act="cartColor" data-v="cat">팀 구분</button></div>
     <div class="row wrap mute" style="margin:4px 0 2px;gap:10px">${S.cfg.cartColorBy==='cat'?S.cfg.teamCats.map(c=>`<span style="color:${c.color}">■ ${esc(c.name)}</span>`).join('')+'<span style="color:#f29484">빨간 「N분」 = 지연</span>':'<span style="color:#5fb787">■ 정상</span><span style="color:#e3a547">■ 5분+ 지연</span><span style="color:#ec7b70">■ 10분+ 지연</span>'}<span style="color:var(--red)">빨간 홀 번호 = 대기</span></div>
-    <p class="mute" style="margin:2px 0 0">카트가 위아래로 겹쳐 보이면 같은 홀 같은 지점에 여러 팀이 몰린 거예요. 금색 「+N」은 그 자리에 더 있는 팀 수예요. 카트를 누르면 팀 정보가 떠요.</p>
+    <p class="mute" style="margin:2px 0 0">카트는 한 줄로, 붙어 있으면 옆으로 살짝 비켜 그려요. 카트를 누르면 팀 정보가 열려요.</p>
     <div class="list" style="margin-top:6px">${(()=>{const U=SIM()&&S.sim.opts&&S.sim.opts.mode==='tour'?'조':'팀';const rows=playing.slice(1).map((x,i)=>{const front=playing[i];const gap=Math.max(0,Math.round((front.p.hp-x.p.hp)*HOLE_MIN));
       const st=gap<6?'<span class="tag amber">밀림</span>':gap>16?'<span class="tag red">벌어짐</span>':'<span class="tag">적정</span>';
       return{ok:gap>=6&&gap<=16,h:`<div><span class="grow">${front.t.id.slice(1)}${U} → ${x.t.id.slice(1)}${U} 간격 <b>${gap}분</b></span>${st}</div>`}});
