@@ -112,13 +112,17 @@ label.f{display:block;font-size:12.5px;color:var(--mute);margin:8px 0 3px}
 .ad{display:none;border:1px dashed var(--line);border-radius:10px;padding:10px;margin:0 0 10px;text-align:center;font-size:12.5px;color:var(--mute);background:var(--bg2)}
 .ads-on .ad{display:block}
 .ad b{color:var(--brass)}
-.track{position:relative;height:58px;margin:26px 4px 2px}
+.track{position:relative;height:58px;margin:4px 4px 2px}
 .track .ln{position:absolute;left:0;right:0;top:40px;height:2px;background:rgba(201,168,106,.35)}
 .track .h{position:absolute;top:44px;font-size:9.5px;color:var(--mute);transform:translateX(-50%);line-height:1}
 .track .h.w{color:var(--red);font-weight:700}
 .track .more{position:absolute;top:-20px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);color:var(--brass);border-radius:8px;font-size:11px;font-weight:800;padding:1px 5px;line-height:1.2;text-align:center;z-index:9}.track .more small{display:block;font-size:9px;color:var(--mute);font-weight:500}
 .track .t{cursor:pointer}.track .t.me{z-index:20!important;filter:drop-shadow(0 0 4px #f6dc95) drop-shadow(0 0 2px #f6dc95)}.track .t .lt{position:absolute;right:-6px;top:-6px;background:#b8433a;color:#fff;font-size:9px;font-weight:800;border-radius:6px;padding:0 3px;line-height:13px}
 .track .t{position:absolute;transform:translateX(-50%);line-height:0;filter:drop-shadow(0 1px 2px #000a)}
+.track .t .cn{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:1px;font-size:9px;font-weight:800;line-height:11px;color:var(--ink);background:#0c1a14cc;border-radius:4px;padding:0 3px;white-space:nowrap;pointer-events:none}
+.track .t .lt{top:auto;bottom:-7px;right:-10px}
+.track .more{top:-2px;font-size:10px;padding:0 4px}
+.track .t::before{content:'';position:absolute;left:-9px;right:-9px;top:-12px;bottom:-8px}
 .green{display:block;width:100%;max-width:230px;margin:0 auto;touch-action:manipulation}
 .bubble{max-width:80%;padding:7px 10px;border-radius:12px;margin:4px 0;font-size:14px}
 .bubble.me{background:var(--c);color:var(--cink);margin-left:auto;border-bottom-right-radius:3px}
@@ -587,7 +591,7 @@ body.yfs-on{overflow:hidden}
    - 서버(Supabase) 연결 시 DB 객체만 교체
    ========================================================= */
 const VERSION='v2026.12.02b';
-const CADDIE_VER='v2026.12.03k-test';
+const CADDIE_VER='v2026.12.03l-test';
 const SHARE=null;   /* 공유용 복사본이면 {exp,label}, 아니면 null */
 if(SHARE&&Date.now()>new Date(SHARE.exp).getTime()){
   document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;color:#eef0e8;background:#0c1a14;font-family:sans-serif"><div><div style="font-size:20px;font-weight:800;color:#c9a86a;margin-bottom:10px">Roundcast Control</div><div style="font-size:16px;line-height:1.6">이 시연 링크는 기간이 끝났어요.<br>라운드캐스트에 새 링크를 요청해 주세요.</div><div style="margin-top:14px;font-size:13px;color:#9fb1a6">teamroundcast@gmail.com</div></div></div>';
@@ -1020,16 +1024,17 @@ function editTeam(id){
 function trackSeg(playing,wc,from,to,me){
       const span=to-from+1;
       const pl=playing.filter(x=>x.p.hole>=from&&x.p.hole<=to).map(x=>({x,l:Math.min(93,Math.max(4,((x.p.hp-(from-1))/span)*100))})).sort((a,b)=>a.l-b.l);
-      const groups=[];pl.forEach(o=>{const g=groups[groups.length-1];if(g&&o.l-g[0].l<(playing.length>16?5:7))g.push(o);else groups.push([o])});
-      const carts=groups.map(g=>g.slice(0,2).map(({x,l},k)=>`<div class="t ${x.t.id===me?'me':''} ${(()=>{const si=safeInfo(x.t);return si&&si.d<(S.cfg.safeDist||250)?'close':''})()}" data-act="teamCard" data-id="${x.t.id}" style="left:${l}%;top:${k?(playing.length>16?-12:-22):(playing.length>16?15:6)}px;z-index:${5+k}">${cartSide(x.t.id.slice(1),cartColor(x.t,x.p),playing.length>16)}${S.cfg.cartColorBy==='cat'&&x.p.late>=5?`<span class="lt">${x.p.late}분</span>`:''}</div>`).join('')+(g.length>2?`<div class="more" style="left:${Math.max(7,Math.min(92,g[1].l+6))}%" title="${g.slice(2).map(o=>o.x.t.id.slice(1)).join(', ')}">+${g.length-2}<small>${g.slice(2,5).map(o=>o.x.t.id.slice(1)).join('·')}${g.length>5?'…':''}</small></div>`:'')).join('');
+      const gap=playing.length>16?3.6:4.6;for(let i=1;i<pl.length;i++)if(pl[i].l-pl[i-1].l<gap)pl[i].l=pl[i-1].l+gap;
+      const carts=pl.map(({x,l})=>`<div class="t ${x.t.id===me?'me':''} ${(()=>{const si=safeInfo(x.t);return si&&si.d<(S.cfg.safeDist||250)?'close':''})()}" data-act="teamCard" data-id="${x.t.id}" style="left:${Math.min(98,l)}%;top:${playing.length>16?29:27}px;z-index:5">${cartSide(x.t.id.slice(1),cartColor(x.t,x.p),playing.length>16)}${S.cfg.cartColorBy==='cat'&&x.p.late>=5?`<span class="lt">${x.p.late}분</span>`:''}</div>`).join('');
       return`<div class="track"><div class="ln"></div>${Array.from({length:span},(_,i)=>`<div class="h ${wc[from+i]?'w':''}" style="left:${(i+.5)/span*100}%">${from+i}</div>`).join('')}${carts}</div>`;
 }
 /* ---------- 카트 아이콘 ---------- */
+let CART_BIGV=null;const CART_BIG=()=>{if(CART_BIGV==null){try{CART_BIGV=localStorage.getItem(KEY+'-cartbig')==='1'}catch(x){CART_BIGV=false}}return CART_BIGV};
 function cartSide(num,color,sm){
-  return`<svg width="${sm?37:44}" height="${sm?29:34}" viewBox="-22 -22 44 34" aria-label="${num}팀 카트"><rect x="-17" y="-20" width="34" height="6" rx="2" fill="${color}"/><rect x="-14" y="-15" width="2.5" height="13" fill="#7d837f"/><rect x="11.5" y="-15" width="2.5" height="13" fill="#7d837f"/><path d="M-19 -3 H16 Q21 -3 21 2 V7 H-19 Z" fill="${color}"/><rect x="-8" y="-12" width="12" height="8" rx="1.5" fill="#fff" opacity=".9"/><circle cx="-11" cy="8" r="4.3" fill="#222"/><circle cx="12" cy="8" r="4.3" fill="#222"/><circle cx="-11" cy="8" r="1.5" fill="#ccc"/><circle cx="12" cy="8" r="1.5" fill="#ccc"/><text x="-2" y="-4.6" text-anchor="middle" font-size="8.5" font-weight="800" fill="${color}">${num}</text></svg>`;
+  const B=CART_BIG();return`<span class="cn">${num}</span><svg width="${B?(sm?22:28):(sm?13:16)}" height="${B?(sm?17:22):(sm?10:12)}" viewBox="-22 -22 44 34" aria-label="${num}팀 카트"><rect x="-17" y="-20" width="34" height="6" rx="2" fill="${color}"/><rect x="-14" y="-15" width="2.5" height="13" fill="#7d837f"/><rect x="11.5" y="-15" width="2.5" height="13" fill="#7d837f"/><path d="M-19 -3 H16 Q21 -3 21 2 V7 H-19 Z" fill="${color}"/><rect x="-8" y="-12" width="12" height="8" rx="1.5" fill="#fff" opacity=".9"/><circle cx="-11" cy="8" r="4.3" fill="#222"/><circle cx="12" cy="8" r="4.3" fill="#222"/><circle cx="-11" cy="8" r="1.5" fill="#ccc"/><circle cx="12" cy="8" r="1.5" fill="#ccc"/></svg>`;
 }
 function cartTop(x,y,ang,num,color,id){
-  return`<g ${id?`data-act="teamCard" data-id="${id}" style="cursor:pointer"`:''}><g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(0)}) scale(.42)"><rect x="-12" y="-19" width="24" height="38" rx="6" fill="${color}" stroke="#fff" stroke-width="2"/><rect x="-15" y="-15" width="3" height="8" rx="1" fill="#111"/><rect x="12" y="-15" width="3" height="8" rx="1" fill="#111"/><rect x="-15" y="8" width="3" height="8" rx="1" fill="#111"/><rect x="12" y="8" width="3" height="8" rx="1" fill="#111"/><rect x="-9" y="-17" width="18" height="5" rx="2" fill="#b5d4f4"/></g><text x="${x.toFixed(1)}" y="${(y+3).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#fff" style="paint-order:stroke" stroke="${color}" stroke-width="1.5">${num}</text></g>`;
+  return`<g ${id?`data-act="teamCard" data-id="${id}" style="cursor:pointer"`:''}><g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(0)}) scale(${CART_BIG()?.28:.19})"><rect x="-12" y="-19" width="24" height="38" rx="6" fill="${color}" stroke="#fff" stroke-width="2"/><rect x="-15" y="-15" width="3" height="8" rx="1" fill="#111"/><rect x="12" y="-15" width="3" height="8" rx="1" fill="#111"/><rect x="-15" y="8" width="3" height="8" rx="1" fill="#111"/><rect x="12" y="8" width="3" height="8" rx="1" fill="#111"/><rect x="-9" y="-17" width="18" height="5" rx="2" fill="#b5d4f4"/></g><text x="${x.toFixed(1)}" y="${(y-(CART_BIG()?8:6.5)).toFixed(1)}" text-anchor="middle" font-size="${CART_BIG()?6.5:5.5}" font-weight="800" fill="#fff" style="paint-order:stroke" stroke="${color}" stroke-width="1.5">${num}</text></g>`;
 }
 
 /* ---------- 탭 구성 ---------- */
@@ -1124,7 +1129,7 @@ function vBoard(){
   const playing=list.filter(x=>x.p.state==='play');
   const late=playing.filter(x=>x.p.late>=5).length;
   const wc=waitCounts(), wTot=Object.values(wc).reduce((a,b)=>a+b,0);
-  let h=`<h2>오늘 진행 현황<span class="sp"></span><span class="demo">${SIM()?'가상 중계':'시험 데이터'}</span></h2>
+  let h=`<h2>오늘 진행 현황<span class="sp"></span><button class="btn sm line" data-act="cartBig" title="관제실 TV에서 카트를 크게">${CART_BIG()?'카트 작게':'카트 크게'}</button><span class="demo">${SIM()?'가상 중계':'시험 데이터'}</span></h2>
   <div class="grid3" style="margin-bottom:10px"><div class="stat"><b>${playing.length}</b><span>경기 중</span></div><div class="stat"><b style="color:${late?'var(--red)':''}">${late}</b><span>지연 팀</span></div><div class="stat"><b style="color:${wTot?'var(--red)':''}">${wTot}</b><span>대기 팀</span></div></div>`;
   const hot=Object.entries(wc).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]);
   h+=`<div class="card"><div class="row"><h3 class="grow">${ic('wait',18,'gold')} 대기 팀이 있는 홀</h3></div>${hot.length?`<div class="row wrap">${hot.map(([hh,n])=>`<span class="tag ${n>=2?'red':'amber'}">${hh}번 홀 · ${n}팀 대기</span>`).join('')}</div>`:'<div class="mute">밀리는 홀이 없어요</div>'}</div>`;
@@ -1135,7 +1140,7 @@ function vBoard(){
     ${Array.from({length:NINES()},(_,i)=>seg(i*9+1,Math.min(H,i*9+9))).join('')}
     <div class="row wrap" style="margin:6px 0 2px;gap:6px"><span class="mute">카트 색</span><button class="chip ${S.cfg.cartColorBy!=='cat'?'on':''}" data-act="cartColor" data-v="late">지연</button><button class="chip ${S.cfg.cartColorBy==='cat'?'on':''}" data-act="cartColor" data-v="cat">팀 구분</button></div>
     <div class="row wrap mute" style="margin:4px 0 2px;gap:10px">${S.cfg.cartColorBy==='cat'?S.cfg.teamCats.map(c=>`<span style="color:${c.color}">■ ${esc(c.name)}</span>`).join('')+'<span style="color:#f29484">빨간 「N분」 = 지연</span>':'<span style="color:#5fb787">■ 정상</span><span style="color:#e3a547">■ 5분+ 지연</span><span style="color:#ec7b70">■ 10분+ 지연</span>'}<span style="color:var(--red)">빨간 홀 번호 = 대기</span></div>
-    <p class="mute" style="margin:2px 0 0">카트가 위아래로 겹쳐 보이면 같은 홀 같은 지점에 여러 팀이 몰린 거예요. 금색 「+N」은 그 자리에 더 있는 팀 수예요. 카트를 누르면 팀 정보가 떠요.</p>
+    <p class="mute" style="margin:2px 0 0">카트는 한 줄로, 붙어 있으면 옆으로 살짝 비켜 그려요. 카트를 누르면 팀 정보가 열려요.</p>
     <div class="list" style="margin-top:6px">${(()=>{const U=SIM()&&S.sim.opts&&S.sim.opts.mode==='tour'?'조':'팀';const rows=playing.slice(1).map((x,i)=>{const front=playing[i];const gap=Math.max(0,Math.round((front.p.hp-x.p.hp)*HOLE_MIN));
       const st=gap<6?'<span class="tag amber">밀림</span>':gap>16?'<span class="tag red">벌어짐</span>':'<span class="tag">적정</span>';
       return{ok:gap>=6&&gap<=16,h:`<div><span class="grow">${front.t.id.slice(1)}${U} → ${x.t.id.slice(1)}${U} 간격 <b>${gap}분</b></span>${st}</div>`}});
@@ -1670,7 +1675,7 @@ function yardSvg(h,t,p,W,H,land){
   s+=`<polyline points="${poly(d.cl)}" fill="none" stroke="#ffffff55" stroke-width="1.5" stroke-dasharray="5 5"/>`;
   const tee=P(d.cl[0]);s+=`<rect x="${(tee[0]-9).toFixed(1)}" y="${(tee[1]-5).toFixed(1)}" width="18" height="10" rx="2" fill="#8fd18a" stroke="#fff" stroke-width="1"/>`;
   /* 이 홀의 다른 카트(흐리게) */
-  S.teams.forEach(x=>{if(x.id===t.id)return;const px=prog(x);const c=cartPt(G,x,px,h);if(!c)return;const q=P(c);s+=`<g opacity=".55">${cartTopAt(q[0],q[1],x.id.slice(1),'#7d837f',1.6)}</g>`});
+  S.teams.forEach(x=>{if(x.id===t.id)return;const px=prog(x);const c=cartPt(G,x,px,h);if(!c)return;const q=P(c);s+=`<g opacity=".55">${cartTopAt(q[0],q[1],x.id.slice(1),'#7d837f',.95)}</g>`});
   const from=me||d.cl[0], F=P(from), Pn=P(pp), rem=dist2(from,pp);
   s+=`<line x1="${F[0].toFixed(1)}" y1="${F[1].toFixed(1)}" x2="${Pn[0].toFixed(1)}" y2="${Pn[1].toFixed(1)}" stroke="#fff" stroke-width="1.6" stroke-dasharray="3 4" opacity=".8"/>`;
   /* 누른 지점 */
@@ -1684,7 +1689,7 @@ function yardSvg(h,t,p,W,H,land){
   /* 핀 깃발 */
   s+=`<line x1="${Pn[0].toFixed(1)}" y1="${(Pn[1]-22).toFixed(1)}" x2="${Pn[0].toFixed(1)}" y2="${Pn[1].toFixed(1)}" stroke="#fff" stroke-width="1.6"/><path d="M${Pn[0].toFixed(1)} ${(Pn[1]-22).toFixed(1)} l12 4.5 l-12 4.5z" fill="#e2403a"/><circle cx="${Pn[0].toFixed(1)}" cy="${Pn[1].toFixed(1)}" r="2.4" fill="#fff"/>`;
   if(!tp){const mq=me?P(me):null,near=mq&&Math.hypot(mq[0]-Pn[0],mq[1]-Pn[1])<46;s+=near?yLabel(Pn[0]+(land?0:44),Pn[1]-(land?36:12),rem+'m',true):yLabel(Pn[0],Pn[1]+(land?20:16),rem+'m',true)}
-  if(me){const q=P(me);s+=cartTopAt(q[0],q[1],t.id.slice(1),cartColor(t,p),2.2,true)}
+  if(me){const q=P(me);s+=cartTopAt(q[0],q[1],t.id.slice(1),cartColor(t,p),.95,true)}
   return{svg:s+'</svg>',rem,G,pp,from};
 }
 const yLabel=(x,y,txt,gold)=>`<g><rect x="${(x-23).toFixed(1)}" y="${(y-10).toFixed(1)}" width="46" height="20" rx="10" fill="${gold?'#c9a86a':'#0c1a14d9'}" stroke="#c9a86a" stroke-width="1"/><text x="${x.toFixed(1)}" y="${(y+4.5).toFixed(1)}" text-anchor="middle" font-size="12.5" font-weight="800" fill="${gold?'#0c1a14':'#eef0e8'}">${txt}</text></g>`;
@@ -2644,6 +2649,7 @@ function vHome(){const big=S.cfg.logo||RC_LOGO;
    <div class="htitle"><b>${esc(S.cfg.name||'')}</b><span>내 귀에 캐디™ · by Roundcast</span></div>
    <div class="hgrid">${btn(0)}${btn(1)}${exp(0,1)}${btn(2)}${btn(3)}${exp(2,3)}</div>
    <p class="hnote">업무를 고르면 그 화면으로 들어가요. 언제든 맨 위 로고를 누르면 이 화면으로 돌아와요.</p></div>`}
+Object.assign(A,{cartBig:()=>{CART_BIGV=!CART_BIG();try{localStorage.setItem(KEY+'-cartbig',CART_BIGV?'1':'0')}catch(x){}render(true)}});
 Object.assign(A,{goHome:()=>{rolePopClose();HOME=true;HOME_OPEN=null;render();scrollTo(0,0)},homeGrp:e=>{const n=+e.dataset.n;HOME_OPEN=HOME_OPEN===n?null:n;render()}});
 
 function rolePopDraw(){const p=$('#rolePop');
