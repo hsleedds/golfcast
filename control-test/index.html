@@ -657,6 +657,7 @@ const FEATURES=[
  {id:'contest',name:'롱기스트·니어리스트', icon:'score', note:'단체팀 이벤트 홀 지정 · 결과는 단체 순위판에'},
  {id:'note',   name:'캐디수첩·클럽 체크', icon:'caddie', note:'캐디 개인 폰에서만 · 그날 자정 자동 삭제', opt:'note'},
  {id:'glink',  name:'골퍼 폰 스코어 연동', icon:'score', note:'Roundcast 골퍼 폰 ↔ 캐디 스코어 자동', opt:'rclink'},
+ {id:'slope',  name:'그린 경사 측정', icon:'pin', note:'핀까지 퍼트 라인 · 대회 팀은 자동 숨김 · 골프장이 직접 켜고 끔', opt:'slope', own:1},
  {id:'cart',   name:'카트 간 거리·안전 거리 알림', icon:'cart', note:'앞 팀 250m 안이면 「치지 마세요」 · 위치기반서비스 신고 뒤 공개(지금은 가상 중계에서만)'},
 ];
 const ROLES_ALL={super:'총괄',admin:'골프장 관리자',booking:'예약 관리',member:'회원 관리',front:'프런트(접수·수납)',acct:'회계',comms:'고객 소통',control:'경기·관제',course:'코스 관리',cmaster:'캐디 마스터',kitchen:'그늘집·식당',caddie:'캐디'};
@@ -949,6 +950,7 @@ const OPTS={
  voice:{n:'내 귀에 캐디 (무전)',d:'캐디가 누른 채 말하면 같은 카트 손님 이어폰에서 바로 옆에서 말하듯 들려요. 손님도 캐디에게, 관제실과 캐디도 무전기처럼 주고받아요. 들으면 바로 지워지고 저장하지 않아요.'},
  rclink:{n:'Roundcast 스코어 자동 등록',d:'팀 번호나 QR을 찍으면 캐디가 넣은 스코어가 골퍼의 Roundcast 스코어카드로 자동으로 들어가요.'},
  note:{n:'캐디수첩·클럽 체크',d:'캐디 개인 폰에서만 손님 차 번호·연락처·메모·서명과 클럽 개수·사진을 기록해요. 서버로 보내지 않고 그날 자정에 자동으로 지워져요. 사진으로 클럽 개수를 세는 AI 분석은 서버 연결 뒤에 붙어요.'},
+ slope:{n:'그린 경사 측정',d:'그린 경사를 재서 오늘 핀과 합쳐 「핀까지 퍼트 라인」(겨냥점·세기)을 보여 줘요. 골프장이 켜고, 회원이 자기 폰으로 재게 할지 · 골프장이 직접 잴지 골라요. 대회 팀·대회 날에는 경사·퍼트 안내가 자동으로 숨겨져요(골프 규칙 4.3).'},
  weather:{n:'날씨·낙뢰 경보',d:'Roundcast 날씨 알고리즘으로 낙뢰·강수 접근을 관제실에 먼저 알려 주고, 버튼 하나로 전체 중단 공지를 보내요.'},
 };
 const optTag=k=>`<span class="tag opt" data-act="optInfo" data-k="${k}" title="추가 옵션">옵션</span>`;
@@ -1888,8 +1890,8 @@ function vSettings(){
    <div class="row" style="margin-top:8px"><span class="grow"><b>안전 거리</b><br><span class="mute">앞 팀이 이 거리 안이면 뒤 카트에 「치지 마세요」${LBS_OK?'':' · 신고 뒤 실제 사용'}</span></span><select data-act="safeDist" style="width:96px">${[150,200,220,250,280,300].map(v=>`<option value="${v}" ${c.safeDist===v?'selected':''}>${v}m</option>`).join('')}</select></div>
    ${F('contest')?`<div class="grid2" style="margin-top:8px"><div><label class="f">롱기스트 홀</label><select data-act="ctHole" data-k="longH"><option value="0">없음</option>${Array.from({length:c.holes},(_,k)=>`<option value="${k+1}" ${c.longH===k+1?'selected':''}>${k+1}번 (파${HI(k+1).par})</option>`).join('')}</select></div>
    <div><label class="f">니어리스트 홀</label><select data-act="ctHole" data-k="nearH"><option value="0">없음</option>${Array.from({length:c.holes},(_,k)=>`<option value="${k+1}" ${c.nearH===k+1?'selected':''}>${k+1}번 (파${HI(k+1).par})</option>`).join('')}</select></div></div>`:''}</div>
-  <div class="card"><h3>추가 기능 켜기·끄기</h3><div class="list">${FEATURES.map(f=>`<div><span class="gold">${ic(f.icon,24)}</span><span class="grow"><b>${f.name}</b>${f.opt?' '+optTag(f.opt):''}<br><span class="mute">${f.note}</span></span><label class="sw" style="${sup?'':'opacity:.55'}"><input type="checkbox" data-act="feat" data-id="${f.id}" ${c.features[f.id]?'checked':''} ${lock}><span></span></label></div>`).join('')}</div>
-   <p class="mute" style="margin:6px 0 0">기본 기능(현황판·핀·공지·코스 상태·날씨 경보)은 항상 켜져 있어요.${sup?'':' 추가 기능은 계약에 따라 라운드캐스트가 켜고 꺼요.'}</p></div>
+  <div class="card"><h3>추가 기능 켜기·끄기</h3><div class="list">${FEATURES.map(f=>`<div><span class="gold">${ic(f.icon,24)}</span><span class="grow"><b>${f.name}</b>${f.opt?' '+optTag(f.opt):''}<br><span class="mute">${f.note}</span></span><label class="sw" style="${sup||f.own?'':'opacity:.55'}"><input type="checkbox" data-act="feat" data-id="${f.id}" ${c.features[f.id]?'checked':''} ${f.own?'':lock}><span></span></label></div>${f.id==='slope'&&c.features.slope?`<div style="padding-left:34px"><span class="grow"><b>누가 재나요</b><br><span class="mute">${(c.slopeMode||'member')==='club'?'골프장(코스 관리)이 그린마다 한 번 재서 모든 회원이 같이 봐요.':'회원이 Roundcast 폰 앱으로 재고 같은 팀이 함께 봐요.'} 잰 경사를 골프장 자료로 서버에 남기는 건 법률 검토 뒤에 열려요.</span></span><select data-act="slopeMode" style="width:120px"><option value="member" ${(c.slopeMode||'member')==='member'?'selected':''}>회원 폰</option><option value="club" ${c.slopeMode==='club'?'selected':''}>골프장 직접</option></select></div>`:''}`).join('')}</div>
+   <p class="mute" style="margin:6px 0 0">기본 기능(현황판·핀·공지·코스 상태·날씨 경보)은 항상 켜져 있어요.${sup?'':' 추가 기능은 계약에 따라 라운드캐스트가 켜고 꺼요(「그린 경사 측정」은 골프장이 직접).'}</p></div>
   <div class="card"><h3>광고</h3><div class="list">
    ${sw('ad','on',c.ads.on,'광고 자리 보이기','현황판·주문 등 일반 화면',!sup)}
    ${sw('ad','yard',c.ads.yard,'캐디 야디지 광고','가로는 오른쪽 띠, 세로는 아래쪽 띠',!sup)}
@@ -5903,7 +5905,8 @@ document.addEventListener('change',e=>{
   if(el.dataset.act==='ctHole'){const k=el.dataset.k,v=+el.value;commit('이벤트 홀을 바꿨어요',()=>{S.cfg[k]=v});return}
   const a=el.dataset.act;
   if(a&&CHG.has(a)&&A[a]){A[a]({dataset:el.dataset,target:el,value:el.value});return}
-  if((a==='feat'||(a==='ad'&&el.dataset.k!=='club'))&&!IS_SUPER()){el.checked=!el.checked;toast('이 설정은 라운드캐스트가 관리해요');return}
+  if(((a==='feat'&&!(el.dataset.id==='slope'&&IS_MGR()))||(a==='ad'&&el.dataset.k!=='club'))&&!IS_SUPER()){el.checked=!el.checked;toast('이 설정은 라운드캐스트가 관리해요');return}
+  if(a==='slopeMode'){const v=el.value;commit(`그린 경사 측정: ${v==='club'?'골프장 직접':'회원 폰'}`,()=>{S.cfg.slopeMode=v});return}
   if(a==='feat'){const f=FEATURES.find(x=>x.id===el.dataset.id);commit(`${f.name} ${el.checked?'켰어요':'껐어요'}`,()=>{S.cfg.features[f.id]=el.checked})}
   if(a==='ad'){lastAdKey='';commit('광고 설정을 바꿨어요',()=>{S.cfg.ads[el.dataset.k]=el.checked})}
   if(a==='rule')commit(el.dataset.k==='putts'?`퍼트 수 입력 ${el.checked?'켰어요':'껐어요'}`:`양파 상한 ${el.checked?'켰어요':'껐어요'}`,()=>{S.cfg[el.dataset.k]=el.checked});
