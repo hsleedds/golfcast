@@ -169,10 +169,10 @@ label.f{display:block;font-size:12.5px;color:var(--mute);margin:8px 0 3px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + var(--safe-b));z-index:40;background:#1f3a2c;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 12px;display:none;align-items:center;gap:10px;font-size:13.5px;max-width:92vw;box-shadow:0 3px 12px #0004}
 #toast.on{display:flex}
 #toast button{color:var(--brass);font-weight:700;padding:4px 6px}
-#modal{position:fixed;inset:0;z-index:50;background:#0006;display:none;align-items:flex-end;justify-content:center}
+#modal{position:fixed;inset:0;z-index:50;background:transparent;display:none;align-items:flex-end;justify-content:center}
 #modal.on{display:flex}
-#modal .box{background:var(--cardS);border-top:1px solid var(--brass);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + var(--safe-b));max-height:88vh;overflow-y:auto}
-#modal .acts{display:flex;gap:8px;margin-top:12px;position:sticky;bottom:0;background:var(--cardS);padding-top:6px}
+#modal .box{background:rgba(12,28,20,.30);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--brass);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + var(--safe-b));max-height:88vh;overflow-y:auto}
+#modal .acts{display:flex;gap:8px;margin-top:12px;position:sticky;bottom:0;background:transparent;padding-top:6px}
 #modal .acts .btn{flex:1}
 .demo{font-size:11px;color:var(--amber);font-weight:700}
 .call-e{border-left:4px solid var(--red)}
@@ -512,6 +512,28 @@ table.evr th{color:var(--mute);font-weight:600;font-size:11.5px}table.evr tr.win
 .astxt-red{color:#ff7a6a}
 .incpaper{color:#111;font-family:system-ui,sans-serif}.incpaper h1{font-size:22px;margin:0 0 4px}.incpaper table{width:100%;border-collapse:collapse;margin:10px 0}
 .incpaper th,.incpaper td{border:1px solid #999;padding:6px 8px;text-align:left;vertical-align:top;font-size:13px}.incpaper th{width:90px;background:#f2f2f2}.incpaper img{width:45%;margin:4px}
+
+/* 가상 시험 · 코스 전체 관제 화면 */
+#vtw{position:fixed;inset:0;z-index:45;background:#0c1a14;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0}
+#vtw .vthd{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #c9a86a44}
+#vtw .vthd b{color:#c9a86a;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vtw .vtclk{font:700 18px system-ui,sans-serif;color:#c9a86a;font-variant-numeric:tabular-nums}
+#vtw .vttag{border:1px solid #e5554f;color:#e5554f;border-radius:6px;padding:0 6px;font-size:12px;font-weight:700}
+#vtw .vtmap{position:relative;flex:1 1 56%;min-height:240px}
+#vtw canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#vtw .vtnav{position:absolute;left:8px;right:8px;top:8px;display:flex;align-items:center;gap:6px;pointer-events:none}
+#vtw .vtnav>*{pointer-events:auto}#vtw .vtnav .sp{flex:1}
+#vtw .vtnav .btn{background:rgba(12,28,20,.82)}
+#vtw .vthn{background:rgba(12,28,20,.82);color:#c9a86a;border-radius:8px;padding:4px 10px;font-size:14px}
+#vtw .vthint{background:rgba(12,28,20,.7);border-radius:8px;padding:3px 8px;font-size:12px;pointer-events:none}
+#vtw .vtlist{flex:0 1 44%;overflow-y:auto;padding:4px 10px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #c9a86a44}
+#vtw .vtlh{color:#c9a86a;font-size:12px;font-weight:700;margin:8px 0 4px}
+#vtw .vtrow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#142a20;border:1px solid #c9a86a22;border-radius:10px;padding:7px 9px;margin:0 0 6px;color:#eef0e8;font-size:13px;line-height:1.35}
+#vtw .vtrow i{width:12px;height:12px;border-radius:3px;flex:none}
+#vtw .vtrow b{min-width:30px}
+#vtw .vtnone{font-size:12px;margin:0 0 6px 4px}#vtw .vtmsg{font-size:12px;margin:0 0 3px 4px}
+.vtlate{color:#fff;background:#b8433a;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700;white-space:nowrap}
+@media (orientation:landscape) and (min-width:640px){#vtw{display:grid;grid-template-columns:1fr minmax(260px,32%);grid-template-rows:auto 1fr}#vtw .vthd{grid-column:1/3}#vtw .vtlist{border-top:0;border-left:1px solid #c9a86a44}}
 
 .nbwrap{display:flex;flex-direction:column;gap:6px}
 .nbhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -5396,6 +5418,154 @@ Object.assign(A,{
     commit('정비 기록을 넣었어요',()=>{const a=S.assets.find(x=>x.id===id);a.log=a.log||[];a.log.push({t:NOW(),kind:k,memo:m,cost:c,by:adBy(),photo:''});if(k==='check'){a.last=adDs();a.next=adDays(a.last,a.cycleDays)}
       if(ex&&c>0){try{expenseAdd({date:adDs(),cat:'repair',amt:c,memo:a.name+' '+AS_LOG[k]+': '+m,ref:'asset:'+a.id})}catch(x){}}});const a=S.assets.find(x=>x.id===id);if(a)asView(a)},
 });
+
+/* ===== 가상 시험 · 코스 전체 관제 화면 (시험판 전용, HS 12-05) =====
+ * 총괄: 가상 구장(Roundcast GC 시험 구장, 그림 지도) · 남부CC(위성지도) 둘 다 / 골프장 관리자: 자기 구장(남부CC)만.
+ * 시나리오(약속/가상시험 scenario.json 6팀)를 그 구장 18홀에 얹어 실시간처럼 돌림. 배속은 시작 창에서만.
+ * 전체 지도 → 홀 누르면 그 홀 크게(티 아래·그린 위) · 카트 누르면 팀 창(선수 이름·스코어·진행 독촉·무전·채팅).
+ * 무전 = 서버 무전(ctl_voice_*), 진행 독촉·채팅 = ctl_msg_*(시험 방 코드). */
+const VT={on:false,base:'rgc/',src:null,speed:10,start:0,t0:0,sc:null,crs:null,holes:[],teams:[],hole:0,uk:1,ux:0,uy:0,ptr:{},msgs:[],since:null,timers:[]};
+const VT_COL=['#e5554f','#f2b84b','#4fb0e5','#a77be0','#f08a3c','#5cc46a'];
+const VT_ZC={fairway:'#2e6a3a',fringe:'#3a8048',green:'#4a9a55',tee:'#336f3f',bunker:'#d8c690',water_red:'#2a5f8f'};
+const vtHM=t=>{const m=Math.floor((t+6*3600+50*60)/60);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const vtNow=()=>VT.sc?Math.max(0,Math.min(VT.sc.end_s,VT.t0+(Date.now()-VT.start)/1000*VT.speed)):0;
+/* --- 좌표: 웹 메르카토르 z20 픽셀 --- */
+const vtW=p=>{const n=256*2**20,s=Math.sin(p.lat*Math.PI/180);return{x:(p.lon+180)/360*n,y:(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n}};
+const vtM=(o)=>{const k=111320*Math.cos(o.lat*Math.PI/180);return{to:p=>({x:(p.lon-o.lon)*k,y:(p.lat-o.lat)*111320}),at:q=>({lat:o.lat+q.y/111320,lon:o.lon+q.x/k})}};
+function vtPolyLen(P){let L=0;for(let i=1;i<P.length;i++)L+=Math.hypot(P[i].x-P[i-1].x,P[i].y-P[i-1].y);return L}
+function vtProj(P,q){let best=null,acc=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;let u=((q.x-a.x)*dx+(q.y-a.y)*dy)/(L*L);u=Math.max(0,Math.min(1,u));const px=a.x+dx*u,py=a.y+dy*u,d=Math.hypot(q.x-px,q.y-py),side=Math.sign(dx*(q.y-a.y)-dy*(q.x-a.x))||1;if(!best||d<best.d)best={d,s:acc+L*u,t:d*side};acc+=L}return best}
+function vtAt(P,s,t){let acc=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],L=Math.hypot(b.x-a.x,b.y-a.y)||1;if(s<=acc+L||i===P.length-1){const u=Math.max(0,Math.min(1,(s-acc)/L)),nx=-(b.y-a.y)/L,ny=(b.x-a.x)/L;return{x:a.x+(b.x-a.x)*u+nx*t,y:a.y+(b.y-a.y)*u+ny*t}}acc+=L}return P[0]}
+/* --- 구장 자료 --- */
+async function vtJson(f){const r=await fetch(VT.base+f+'?v=1');if(!r.ok)throw new Error(f+' '+r.status);return r.json()}
+function vtHolesRgc(){return VT.crs.holes.map(h=>({n:h.hole,par:h.par,line:h.cl.map(c=>({lat:c[1],lon:c[2]})),tee:h.tee,green:h.g.c,pin:(VT.sc.pins[h.hole]||h.g.c),zones:h.zones}))}
+function vtHolesNb(){const out=[];for(let n=1;n<=18;n++){const {d,g}=nbHole(n);if(!d||!d.tee||!d.c){out.push(null);continue}
+  const pk=(S.nbPins&&S.nbPins.p)||{},pn=pk[n+g]||pk[String(n)];out.push({n,par:(NBC.data.pars||[])[n-1]||4,line:[d.tee,...(d.dl||[]),d.c],tee:d.tee,green:d.c,pin:pn&&isFinite(pn.lat)?{lat:pn.lat,lon:pn.lon}:d.c,gp:d.gp||[]})}return out}
+/* 시험 구장 위치 → 남부CC 홀 위로 옮기기(홀 진행 비율·좌우 거리 그대로) */
+function vtMapper(){const R=vtHolesRgc(),N=VT.holes,FR=vtM(VT.crs.anchor),FN=vtM(N.find(Boolean).tee);
+  const rp=R.map(h=>h.line.map(FR.to)),np=N.map(h=>h?h.line.map(FN.to):null),rl=rp.map(vtPolyLen),nl=np.map(p=>p?vtPolyLen(p):0);
+  return p=>{const q=FR.to(p);let b=null;rp.forEach((P,i)=>{const r=vtProj(P,q);if(!b||r.d<b.d)b=Object.assign(r,{i})});const i=b.i;
+    if(b.d<=45&&np[i]){const f=b.s/(rl[i]||1);return FN.at(vtAt(np[i],f*nl[i],Math.max(-40,Math.min(40,b.t))))}
+    const fwd=b.s/(rl[i]||1)>0.5,a=fwd?i:i-1,c=a+1;
+    if(a<0||c>17||!np[a]||!np[c]){const P=np[i];return P?FN.at(fwd?P[P.length-1]:P[0]):null}
+    const A=rp[a][rp[a].length-1],B=rp[c][0],dx=B.x-A.x,dy=B.y-A.y,L2=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((q.x-A.x)*dx+(q.y-A.y)*dy)/L2));
+    const A2=np[a][np[a].length-1],B2=np[c][0];return FN.at({x:A2.x+(B2.x-A2.x)*u,y:A2.y+(B2.y-A2.y)*u})}}
+function vtTeams(){const sc=VT.sc,ids=Object.keys(sc.tracks).sort(),map=VT.src==='nambu'?vtMapper():null;
+  return ids.map((id,i)=>{const tr=sc.tracks[id],conv=a=>a.map(r=>{const p=map?map({lat:r[1],lon:r[2]}):{lat:r[1],lon:r[2]};return p?[r[0],p.lat,p.lon]:null}).filter(Boolean);
+    const shots=sc.shots.filter(s=>s.team===id),hos=sc.holeouts.filter(h=>h.team===id).sort((a,b)=>a.t-b.t);
+    return{id,no:i+1,col:VT_COL[i%6],tee:shots.length?Math.min(...shots.map(s=>s.t)):sc.first_tee_s+i*480,caddie:fakeName(),players:['p1','p2','p3','p4'].map(fakeName),
+      tr:{cart:conv(tr.cart),caddie:conv(tr.caddie),p1:conv(tr.p1),p2:conv(tr.p2),p3:conv(tr.p3),p4:conv(tr.p4)},hos}})}
+function vtPos(a,t){if(!a||!a.length)return null;if(t<=a[0][0])return{lat:a[0][1],lon:a[0][2]};let i=0,j=a.length-1;if(t>=a[j][0])return{lat:a[j][1],lon:a[j][2]};while(j-i>1){const m=(i+j)>>1;if(a[m][0]<=t)i=m;else j=m}const k=(t-a[i][0])/((a[j][0]-a[i][0])||1);return{lat:a[i][1]+(a[j][1]-a[i][1])*k,lon:a[i][2]+(a[j][2]-a[i][2])*k}}
+const VT_EXP={3:12,4:15,5:18};
+function vtStat(tm,t){const done=tm.hos.filter(h=>h.t<=t),par=done.reduce((s,h)=>s+h.par,0);
+  const tot=['p1','p2','p3','p4'].map(k=>done.reduce((s,h)=>s+(h.scores[k]||0),0));
+  if(t<tm.tee-30)return{st:'wait',hole:0,done,par,tot,late:0};if(done.length>=18)return{st:'end',hole:18,done,par,tot,late:0};
+  const hole=done.length+1,H=VT.holes[hole-1],exp=done.reduce((s,h)=>s+(VT_EXP[h.par]||15),0)+(VT_EXP[H?H.par:4]||15);
+  const late=Math.max(0,Math.round((t-tm.tee)/60-exp-1));return{st:'play',hole,done,par,tot,late}}
+function vtGap(i,t){if(i<1)return null;const me=VT.teams[i],fr=VT.teams[i-1],d=me.hos.filter(h=>h.t<=t);if(!d.length)return null;const l=d[d.length-1],f=fr.hos.find(h=>h.hole===l.hole);return f?Math.round((l.t-f.t)/60):null}
+/* --- 열기·닫기 --- */
+function vtCanClubs(){const own=(typeof NBC!=='undefined')?[{k:'nambu',n:NBC.name+' (위성지도)'}]:[];return IS_SUPER()?[{k:'rgc',n:'가상 구장 · Roundcast GC 시험 구장 (그림 지도)'},...own]:own}
+function vtLaunch(){const cl=vtCanClubs();if(!cl.length){toast('시험할 구장이 없어요');return}
+  modal(`<h3 style="margin:0 0 6px">${ic('sim',20,'gold')} 가상 시험</h3><p class="mute" style="margin:0 0 10px">시험 6팀(선수 4·캐디·카트)이 고른 구장 18홀을 돌아요. 시험 데이터는 실제 팀·기록에 섞이지 않아요.</p>
+   <label class="f">구장</label><div class="list">${cl.map((c,i)=>`<label class="row" style="gap:8px"><input type="radio" name="vtClub" value="${c.k}" ${i===0?'checked':''}><span>${c.n}</span></label>`).join('')}</div>
+   <div class="grid2" style="margin-top:8px"><div><label class="f">속도</label><select id="vtSp"><option value="1">실제 시간 1×</option><option value="10" selected>10배</option><option value="60">60배</option></select></div>
+   <div><label class="f">어디서부터</label><select id="vtAt"><option value="0">첫 팀 출발 직전</option><option value="7200">한창 진행 중</option></select></div></div>`,
+   async()=>{const k=(document.querySelector('input[name=vtClub]:checked')||{}).value||cl[0].k;VT.speed=+$('#vtSp').value||10;const at=+$('#vtAt').value||0;await vtStart(k,at)},'시작');}
+async function vtStart(k,at){toast('시험 자료를 불러와요…');
+  try{if(!VT.sc)VT.sc=await vtJson('scenario.json');if(!VT.crs)VT.crs=await vtJson('course.json')}catch(e){toast('시험 자료를 못 불러왔어요: '+(e.message||e));return}
+  if(k==='nambu'){if(!NBC.data){toast(NBC.name+' 코스 자료가 아직 없어요');return}VT.holes=vtHolesNb()}else VT.holes=vtHolesRgc();
+  VT.src=k;VT.teams=vtTeams();VT.t0=VT.sc.first_tee_s-60+at;VT.start=Date.now();VT.hole=0;VT.uk=1;VT.ux=VT.uy=0;VT.on=true;VT.sel=null;
+  vtOpen();VT.timers.push(setInterval(vtTick,1000));VT.timers.push(setInterval(vtMsgPoll,3000));vtMsgPoll()}
+function vtStop(){VT.on=false;VT.timers.forEach(clearInterval);VT.timers=[];const o=$('#vtw');if(o)o.remove()}
+function vtOpen(){let o=$('#vtw');if(!o){o=document.createElement('div');o.id='vtw';document.body.appendChild(o)}
+  o.innerHTML=`<div class="vthd"><button class="btn sm line" data-vt="stop">${ic('close',16)} 끝내기</button><b class="grow">${VT.src==='nambu'?NBC.name:'Roundcast GC 시험 구장'}</b><span class="vtclk" id="vtClk"></span><span class="vttag">시험</span></div>
+   <div class="vtmap"><canvas id="vtCv"></canvas><div class="vtnav" id="vtNav"></div></div><div class="vtlist" id="vtList"></div>`;
+  const cv=$('#vtCv');vtTouch(cv);o.addEventListener('click',vtClick);vtTick(true)}
+function vtTick(force){if(!VT.on)return;const t=vtNow();const c=$('#vtClk');if(c)c.textContent=vtHM(t)+(VT.speed>1?' · '+VT.speed+'배':'');vtDraw();vtList(t,force);vtNav()}
+function vtNav(){const n=$('#vtNav');if(!n)return;const h=VT.hole,H=h?VT.holes[h-1]:null;
+  const html=h?`<button class="btn sm line" data-vt="all">전체 보기</button><span class="sp"></span><button class="btn sm line" data-vt="prev">◀</button><b class="vthn">${h}번 홀 · 파${H?H.par:'-'}</b><button class="btn sm line" data-vt="next">▶</button>`:`<span class="mute vthint">홀을 누르면 크게 · 카트를 누르면 팀 정보</span><span class="sp"></span>${VT.uk!==1||VT.ux||VT.uy?'<button class="btn sm line" data-vt="reset">원래대로</button>':''}`;
+  if(n.dataset.h!==html){n.innerHTML=html;n.dataset.h=html}}
+function vtList(t,force){const el=$('#vtList');if(!el)return;const h=VT.hole;
+  const row=(tm,i)=>{const s=vtStat(tm,t),g=vtGap(i,t),vp=s.done.length?s.tot.map(x=>x-s.par):null;
+    const where=s.st==='wait'?`출발 전 · ${vtHM(tm.tee)}`:s.st==='end'?'라운드 끝':`${s.hole}번 홀`;
+    return`<button class="vtrow" data-vt="team" data-i="${i}"><i style="background:${tm.col}"></i><b>${tm.no}조</b><span class="grow">${vtHM(tm.tee)} 출발 · 캐디 ${tm.caddie}<br><span class="mute">${where}${g!=null&&s.st==='play'?` · 앞 팀과 ${g}분`:''}${vp?` · 팀 최저 ${vtPar(Math.min(...vp))}`:''}</span></span>${s.late?`<span class="vtlate">${s.late}분 지연</span>`:''}</button>`};
+  let html;if(!h)html=`<div class="vtlh">출발 순서</div>`+VT.teams.map(row).join('');
+  else{const on=[],nx=[];VT.teams.forEach((tm,i)=>{const s=vtStat(tm,t);if(s.st==='play'&&s.hole===h)on.push(row(tm,i));else if(s.st==='play'&&s.hole===h-1||s.st==='wait'&&h===1)nx.push(row(tm,i))});
+    html=`<div class="vtlh">이 홀</div>${on.join('')||'<div class="mute vtnone">없음</div>'}<div class="vtlh">다음에 올 팀</div>${nx.join('')||'<div class="mute vtnone">없음</div>'}`}
+  const m=VT.msgs.slice(-3).reverse().map(x=>`<div class="mute vtmsg">${x.at} · ${x.txt}</div>`).join('');html+=m?`<div class="vtlh">최근 주고받음</div>${m}`:'';
+  if(force||el.dataset.h!==html){el.innerHTML=html;el.dataset.h=html}}
+const vtPar=v=>v===0?'E':v>0?'+'+v:String(v);
+/* --- 그리기 --- */
+const VT_TC={};function vtTile(z,x,y){const k=z+'/'+x+'/'+y;if(VT_TC[k])return VT_TC[k];const im=new Image();im.onload=()=>vtDraw();im.src=NBC.tile.replace('{z}',z).replace('{x}',x).replace('{y}',y);VT_TC[k]=im;return im}
+function vtFrame(W,H){const pts=[];const hs=VT.hole?[VT.holes[VT.hole-1]]:VT.holes;hs.forEach(h=>{if(h)h.line.concat([h.pin]).forEach(p=>pts.push(vtW(p)))});if(!pts.length)return null;
+  let ang=0;if(VT.hole){const h=VT.holes[VT.hole-1],a=vtW(h.tee),b=vtW(h.green);ang=Math.atan2(b.x-a.x,-(b.y-a.y))}
+  const ca=Math.cos(-ang),sa=Math.sin(-ang),rot=p=>({x:p.x*ca-p.y*sa,y:p.x*sa+p.y*ca});const rp=pts.map(rot);
+  const x0=Math.min(...rp.map(p=>p.x)),x1=Math.max(...rp.map(p=>p.x)),y0=Math.min(...rp.map(p=>p.y)),y1=Math.max(...rp.map(p=>p.y));
+  const pad=VT.hole?0.22:0.08,k=Math.min(W*(1-2*pad)/((x1-x0)||1),H*(1-2*pad)/((y1-y0)||1))*VT.uk,cr={x:(x0+x1)/2,y:(y0+y1)/2};
+  return{ang,k,toS:w=>{const r=rot(w);return{x:W/2+(r.x-cr.x)*k+VT.ux,y:H/2+(r.y-cr.y)*k+VT.uy}},cr,rot}}
+function vtDraw(){const cv=$('#vtCv');if(!cv||!VT.on)return;const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;const dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);const NB=VT.src==='nambu';c.fillStyle=NB?'#0f1a14':'#0d2236';c.fillRect(0,0,W,H);const F=vtFrame(W,H);if(!F)return;VT.F=F;
+  const P=p=>F.toS(vtW(p));
+  if(NB){/* 위성 타일 */const z=Math.max(13,Math.min(19,Math.round(20+Math.log2(F.k)))),sc=2**(20-z);
+    const cs=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>{const dx=(x-W/2-VT.ux)/F.k,dy=(y-H/2-VT.uy)/F.k,ca=Math.cos(F.ang),sa=Math.sin(F.ang);const rx=dx*ca-dy*sa+F.cr.x*ca-F.cr.y*sa,ry=dx*sa+dy*ca+F.cr.x*sa+F.cr.y*ca;return{x:rx,y:ry}});
+    /* rot의 역: 회전된 중심 cr을 원래 좌표로 */ const tx0=Math.floor(Math.min(...cs.map(p=>p.x))/sc/256),tx1=Math.floor(Math.max(...cs.map(p=>p.x))/sc/256),ty0=Math.floor(Math.min(...cs.map(p=>p.y))/sc/256),ty1=Math.floor(Math.max(...cs.map(p=>p.y))/sc/256);
+    if((tx1-tx0+1)*(ty1-ty0+1)<=120){c.save();c.translate(W/2+VT.ux,H/2+VT.uy);c.scale(F.k,F.k);c.translate(-F.cr.x,-F.cr.y);c.rotate(-F.ang);
+      for(let x=tx0;x<=tx1;x++)for(let y=ty0;y<=ty1;y++){const im=vtTile(z,x,y);if(im.complete&&im.naturalWidth)c.drawImage(im,x*256*sc,y*256*sc,256*sc+sc*0.6,256*sc+sc*0.6)}c.restore()}
+    VT.holes.forEach(h=>{if(!h)return;c.strokeStyle='rgba(238,240,232,.35)';c.lineWidth=1.5;c.setLineDash([4,4]);c.beginPath();h.line.forEach((p,i)=>{const s=P(p);i?c.lineTo(s.x,s.y):c.moveTo(s.x,s.y)});c.stroke();c.setLineDash([])})}
+  else{/* 그림 지도 */const ord=['fairway','tee','fringe','green','bunker','water_red'];VT.holes.forEach(h=>{if(!VT.hole||h.n===VT.hole||true)ord.forEach(s=>(h.zones||[]).filter(z=>z.s===s).forEach(z=>{c.fillStyle=VT_ZC[s]||'#2e6a3a';c.beginPath();z.p.forEach((q,i)=>{const s2=P({lat:q[0],lon:q[1]});i?c.lineTo(s2.x,s2.y):c.moveTo(s2.x,s2.y)});c.closePath();c.fill()}))})}
+  /* 핀·홀 번호 */VT.holes.forEach(h=>{if(!h)return;const g=P(h.pin),tt=P(h.tee),big=!!VT.hole;c.strokeStyle='#eef0e8';c.lineWidth=1.4;c.beginPath();c.moveTo(g.x,g.y);c.lineTo(g.x,g.y-(big?22:12));c.stroke();c.fillStyle='#e5554f';c.beginPath();c.moveTo(g.x,g.y-(big?22:12));c.lineTo(g.x+(big?11:7),g.y-(big?18:9.5));c.lineTo(g.x,g.y-(big?14:7));c.fill();
+    if(!VT.hole||h.n===VT.hole){c.font=`700 ${big?14:11}px system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(12,28,20,.8)';c.beginPath();c.arc(tt.x,tt.y+(big?0:-10),big?11:8,0,7);c.fill();c.fillStyle='#c9a86a';c.fillText(h.n,tt.x,tt.y+(big?0:-10))}});
+  /* 사람·카트 */const t=vtNow();VT.hit=[];VT.teams.forEach((tm,i)=>{const s=vtStat(tm,t);if(s.st==='wait'&&t<tm.tee-600)return;
+    if(VT.hole)['p1','p2','p3','p4','caddie'].forEach(k=>{const p=vtPos(tm.tr[k],t);if(!p)return;const q=P(p);c.fillStyle=k==='caddie'?'#eef0e8':tm.col;c.beginPath();c.arc(q.x,q.y,k==='caddie'?3.5:3,0,7);c.fill()});
+    const p=vtPos(tm.tr.cart,t);if(!p)return;const q=P(p);if(q.x<-20||q.y<-20||q.x>W+20||q.y>H+20)return;const r=VT.hole?9:7;
+    c.fillStyle=tm.col;c.strokeStyle=VT.sel===i?'#c9a86a':'#0c1a14';c.lineWidth=VT.sel===i?2.5:1.5;c.beginPath();c.roundRect?c.roundRect(q.x-r,q.y-r*0.75,r*2,r*1.5,3):c.rect(q.x-r,q.y-r*0.75,r*2,r*1.5);c.fill();c.stroke();
+    c.font=`700 ${VT.hole?11:9}px system-ui,sans-serif`;c.textAlign='center';c.textBaseline='bottom';c.fillStyle='#eef0e8';c.strokeStyle='rgba(12,28,20,.85)';c.lineWidth=3;c.strokeText(tm.no+'조',q.x,q.y-r*0.8);c.fillText(tm.no+'조',q.x,q.y-r*0.8);
+    if(s.late){c.fillStyle='#e5554f';c.textBaseline='top';c.font='700 9px system-ui,sans-serif';c.strokeText(s.late+'분',q.x,q.y+r*0.8);c.fillText(s.late+'분',q.x,q.y+r*0.8)}
+    VT.hit.push({i,x:q.x,y:q.y})})}
+/* --- 손가락: 밀기·벌리기·누르기 --- */
+function vtTouch(cv){const P=VT.ptr={};let pinch=null,down=null;
+  cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(x){}P[e.pointerId]={x:e.clientX,y:e.clientY};const ks=Object.keys(P);
+    if(ks.length===1)down={x:e.clientX,y:e.clientY,t:Date.now(),ux:VT.ux,uy:VT.uy,moved:false};
+    if(ks.length===2){const [a,b]=ks.map(k=>P[k]);pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:VT.uk,ux:VT.ux,uy:VT.uy,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};if(down)down.moved=true}});
+  cv.addEventListener('pointermove',e=>{if(!P[e.pointerId])return;P[e.pointerId]={x:e.clientX,y:e.clientY};const ks=Object.keys(P);
+    if(pinch&&ks.length>=2){const [a,b]=ks.slice(0,2).map(k=>P[k]),r=cv.getBoundingClientRect(),f=Math.max(0.6,Math.min(8,pinch.k*Math.hypot(a.x-b.x,a.y-b.y)/(pinch.d||1)))/pinch.k,ox=pinch.cx-r.left-r.width/2,oy=pinch.cy-r.top-r.height/2;
+      VT.uk=pinch.k*f;VT.ux=ox+(pinch.ux-ox)*f;VT.uy=oy+(pinch.uy-oy)*f;vtDraw();vtNav();return}
+    if(down){const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.hypot(dx,dy)>8)down.moved=true;if(down.moved){VT.ux=down.ux+dx;VT.uy=down.uy+dy;vtDraw();vtNav()}}});
+  const up=e=>{const was=P[e.pointerId];delete P[e.pointerId];if(Object.keys(P).length<2)pinch=null;if(!Object.keys(P).length&&down){if(!down.moved&&Date.now()-down.t<500&&was){const r=cv.getBoundingClientRect();vtTap(was.x-r.left,was.y-r.top)}down=null}};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',e=>{e.preventDefault();const f=e.deltaY<0?1.15:1/1.15,r=cv.getBoundingClientRect(),ox=e.clientX-r.left-r.width/2,oy=e.clientY-r.top-r.height/2;const nk=Math.max(0.6,Math.min(8,VT.uk*f)),g=nk/VT.uk;VT.uk=nk;VT.ux=ox+(VT.ux-ox)*g;VT.uy=oy+(VT.uy-oy)*g;vtDraw();vtNav()},{passive:false})}
+function vtTap(x,y){const c=(VT.hit||[]).map(h=>({h,d:Math.hypot(h.x-x,h.y-y)})).sort((a,b)=>a.d-b.d)[0];if(c&&c.d<22){vtTeamCard(c.h.i);return}
+  if(VT.hole||!VT.F)return;let best=null;VT.holes.forEach(h=>{if(!h)return;const pts=h.line.map(p=>VT.F.toS(vtW(p)));for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b.x-a.x,dy=b.y-a.y,L=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/L)),d=Math.hypot(x-a.x-dx*u,y-a.y-dy*u);if(!best||d<best.d)best={d,n:h.n}}});
+  if(best&&best.d<34)vtGo(best.n)}
+function vtGo(n){VT.hole=n?((n-1+18)%18)+1:0;VT.uk=1;VT.ux=VT.uy=0;vtTick(true)}
+function vtClick(e){const b=e.target.closest('[data-vt]');if(!b)return;const a=b.dataset.vt;
+  if(a==='stop'){vtStop();toast('가상 시험을 끝냈어요')}else if(a==='all')vtGo(0);else if(a==='prev')vtGo(VT.hole-1);else if(a==='next')vtGo(VT.hole+1);
+  else if(a==='reset'){VT.uk=1;VT.ux=VT.uy=0;vtTick()}else if(a==='team')vtTeamCard(+b.dataset.i)}
+/* --- 팀 창 --- */
+function vtTeamCard(i){const tm=VT.teams[i],t=vtNow(),s=vtStat(tm,t),g=vtGap(i,t);VT.sel=i;vtDraw();
+  const pl=tm.players.map((n,k)=>{const v=s.done.length?vtPar(s.tot[k]-s.par):'-';return`<div class="row"><span class="grow">${n}</span><b>${s.done.length?s.tot[k]+'타 · '+v:'-'}</b></div>`}).join('');
+  const room=(typeof VCS!=='undefined'&&VCS.room)||'';
+  modal(`<div class="row" style="gap:8px"><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${tm.col}"></i><h3 class="grow" style="margin:0">${tm.no}조 <span class="mute" style="font-size:13px">시험 팀</span></h3>${s.late?`<span class="vtlate">${s.late}분 지연</span>`:''}</div>
+   <p class="mute" style="margin:4px 0 8px">${vtHM(tm.tee)} 출발 · 캐디 ${tm.caddie} · ${s.st==='wait'?'출발 전':s.st==='end'?'라운드 끝':s.hole+'번 홀'}${g!=null&&s.st==='play'?` · 앞 팀과 ${g}분`:''}</p>
+   <div class="list">${pl}</div>
+   <div class="row wrap" style="margin-top:10px;gap:6px">${s.st==='play'?`<button class="btn sm amber" data-vtm="pace" data-i="${i}">진행 독촉</button>`:''}<button class="btn sm gray" data-vtm="chat" data-i="${i}">채팅</button><button class="btn sm line" data-ptt data-from="hq" data-team="*">${ic('mic',16)} 무전(누른 채로)</button></div>
+   <p class="mute" style="margin:8px 0 0;font-size:12px">${typeof VCS!=='undefined'&&VCS.on?`서버 무전 켜짐 · 방 ${room} · 무전·독촉·채팅이 이 방의 캐디 폰으로 가요`:'서버 무전이 꺼져 있어요 — 더보기 → 내 귀에 캐디 → 「서버 무전」을 켜면 캐디 폰으로 가요'}</p>`,null);
+  $('#mCancel').textContent='닫기'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-vtm]');if(!b)return;const i=+b.dataset.i,tm=VT.teams[i];
+  if(b.dataset.vtm==='pace')vtMsgSend(tm,'pace','빠른 진행 부탁드립니다.');
+  else{const v=prompt(`${tm.no}조 캐디에게 보낼 말`,'');if(v&&v.trim())vtMsgSend(tm,'chat',v.trim().slice(0,200))}});
+/* --- 진행 독촉·채팅 (서버 ctl_msg_*, 시험 방 코드) --- */
+const VT_MURL='https://dpuhpcgtkddsxoeinzxp.supabase.co',VT_MKEY='sb_publishable_KqqOrGi2cTEek45SYz88hQ_Mtpm1Zcl';
+async function vtRpc(fn,body){const r=await fetch(`${VT_MURL}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:VT_MKEY,Authorization:'Bearer '+VT_MKEY,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(await r.text());return r.json()}
+const vtRoom=()=>(typeof VCS!=='undefined'&&VCS.room&&VCS.room.length>=12)?VCS.room:'';
+function vtLog(txt){VT.msgs.push({at:vtHM(vtNow()),txt});vtList(vtNow(),true)}
+async function vtMsgSend(tm,kind,body){const room=vtRoom(),lab=kind==='pace'?`${tm.no}조에 「${body}」`:`${tm.no}조 캐디에게 「${body}」`;
+  if(!room){vtLog(lab+' — 이 기기에만(서버 무전 방 코드 없음)');toast('서버 방 코드가 없어 이 기기에만 남겼어요');return}
+  try{await vtRpc('ctl_msg_send',{p_room:room,p_from:'hq',p_to:'caddie',p_team:tm.id,p_kind:kind,p_body:body});vtLog(lab+' → 서버로 보냄');toast('서버로 보냈어요')}
+  catch(e){vtLog(lab+' — 보내기 실패');toast('보내기 실패: '+String(e.message||e).slice(0,60))}}
+async function vtMsgPoll(){const room=vtRoom();if(!room||!VT.on)return;try{const rows=await vtRpc('ctl_msg_poll',{p_room:room,p_me:'hq',p_since:VT.since});(rows||[]).forEach(m=>{VT.since=m.created_at;const tm=VT.teams.find(x=>x.id===m.team);vtLog(`${tm?tm.no+'조 ':''}캐디: ${m.kind==='ack'?'확인함':m.body}`)})}catch(e){}}
+/* --- 현황판 머리줄 버튼 (총괄·골프장 관리자) --- */
+{const _vb=vBoard;vBoard=function(){const h=_vb();return IS_MGR()?h.replace('<button class="btn sm line" data-act="cartBig"','<button class="btn sm" data-act="vtOpen">가상 시험</button><button class="btn sm line" data-act="cartBig"'):h}}
+A.vtOpen=()=>vtLaunch();
 
 /* 「데스크톱 사이트」 모드로 열린 폰: 저절로 폰 크기로 맞추고 안내 띠를 한 번 보여 줌 (HS 12-03 「만들자」) */
 const DESK={z:1,on:false,LS:KEY+'-deskTipOff'};
