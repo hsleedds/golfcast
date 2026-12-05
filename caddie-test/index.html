@@ -311,6 +311,15 @@ body.yfs-on #safebar{left:10px;right:10px;border-radius:12px}
 @media print{body.printing>*:not(#printArea){display:none!important}body.printing{background:#fff!important}body.printing #printArea{display:block}#printArea .cert{transform:none!important;position:static}}
 
 .tag.okg{background:rgba(79,174,110,.16);color:#7fd39a;width:auto;height:auto}
+/* 직원 로그인 */
+body.login-on #nav{display:none}body.login-on .rolewrap{visibility:hidden}
+.lgwrap{max-width:440px;margin:18px auto;text-align:center}.lglogo{width:64px;height:68px;object-fit:contain}.lgname{font-size:22px;font-weight:800;color:var(--gold);margin-top:6px}
+.lgme{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #c9a86a33}.lgme small{color:var(--mute,#9aa69e)}
+.stlg input{min-width:0}
+.stpd summary{color:var(--gold);font-size:12.5px;cursor:pointer;padding:2px 0}.stpd[open] summary{margin-bottom:6px}
+.row:has(>select[data-act=stRole]),.row:has(>[data-act=stAs]){flex-wrap:wrap;row-gap:6px}
+.row:has(>[data-act=stAs])>.grow{flex:1 0 100%}
+
 /* 예약·회원·접수 */
 .bkday{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bkday input[type=date]{width:auto;min-height:34px;padding:4px 6px;font-size:13px}
@@ -2723,6 +2732,70 @@ Object.assign(A,{rolePop:()=>{$('#rolePop').classList.contains('on')?rolePopClos
   roleShade:()=>rolePopClose(),
   roleGrp:e=>{const n=+e.dataset.n;ROLE_OPEN=ROLE_OPEN===n?null:n;rolePopDraw()}});
 addEventListener('keydown',e=>{if(e.key==='Escape')rolePopClose()});
+/* ===== 직원 로그인 + 직급 (HS 12-05 12:03·12:04) =====
+ * 「구장 안의 모든 직원이 로그인해야 권한을 받는다. 총괄·대표가 직원별로 권한을 주거나 막고, 직급마다 어디까지인지 정한다.」
+ * - 직원 등록(직원·권한): 이름·휴대폰·역할·직급. 로그인하면 그 사람의 역할·권한으로만 열림(이 기기에 기억, 로그아웃 가능).
+ * - 진짜 로그인(휴대폰 문자 인증)은 서버 연결 뒤 — 그전엔 휴대폰 번호 입력 또는 「시험 로그인」(등록 직원 고르기).
+ * - 직급 = 권한 상한. 역할 기본 + 직원별 더하기/빼기 → 마지막에 직급이 허용한 것만 남김. 총괄은 늘 전부.
+ * - 캐디는 로그인 이름으로 배정표의 오늘 팀을 찾아 「맞나요?」(85_cauto). 공유 시연 링크(SHARE)는 로그인 없이 그대로. */
+const LG={key:()=>KEY+'-login'};
+const LG_ON=()=>!SHARE;
+const RANK_DEF=[{id:'ceo',n:'대표',cap:'*'},{id:'lead',n:'팀장',cap:'*'},{id:'staff',n:'사원',cap:Object.keys(PERMS).filter(p=>!['acct','money','phone','cfg'].includes(p))},{id:'part',n:'아르바이트',cap:['front','pin','order','pay'].filter(p=>PERMS[p])}];
+MODS.ensure.push(s=>{/* 배정표 캐디는 직원 목록에도(로그인용) */(s.caddies||[]).forEach(c=>{if(c.name&&!(s.staff||[]).some(x=>x.name===c.name&&x.role==='caddie')){const id=Math.max(0,...s.staff.map(x=>+x.id||0))+1;s.staff.push({id,name:c.name,role:'caddie',rank:'staff',phone:''})}});if(!Array.isArray(s.ranks))s.ranks=JSON.parse(JSON.stringify(RANK_DEF));(s.staff||[]).forEach(x=>{if(x.phone==null)x.phone='';if(x.rank==null)x.rank=x.role==='super'?'':x.role==='admin'?'ceo':''})});
+const lgDigits=v=>String(v||'').replace(/\D/g,'');
+function lgId(){try{return+localStorage.getItem(LG.key())||0}catch(x){return 0}}
+function lgSet(id){try{id?localStorage.setItem(LG.key(),String(id)):localStorage.removeItem(LG.key())}catch(x){}}
+function lgStaff(){const id=lgId();return id?(S.staff||[]).find(x=>x.id===id)||null:null}
+function lgRank(st){return st&&st.rank?(S.ranks||[]).find(r=>r.id===st.rank)||null:null}
+/* 권한: 기존 CAN 뒤에 직급 상한 */
+{const _can=CAN;CAN=function(p){const st=S.asStaff&&S.staff.find(x=>x.id===S.asStaff&&x.role===S.role);if(st&&st.role!=='super'){const rk=lgRank(st);if(rk&&rk.cap!=='*'&&!rk.cap.includes(p))return false}return _can(p)}}
+function lgApply(st){S.role=st.role;S.asStaff=st.id;CEL.q=[];try{celebClose()}catch(x){}undoStack=[];S.tab=tabsFor(S.role)[0].k;view={hole:1,pend:null,chatWith:null,scoreTeam:null,half:0,more:null};HOME=IS_MGR();if(st.role==='caddie')S.myTeam=null;DB.save(S)}
+function lgLogin(st){if(st&&st.role!=='caddie'){toast('내 귀에 캐디는 캐디만 들어올 수 있어요');return}lgSet(st.id);lgApply(st);render();scrollTo(0,0);toast(`${st.name}님, ${ROLES_ALL[st.role]}${lgRank(st)?' · '+lgRank(st).n:''}(으)로 들어왔어요`)}
+function lgLogout(){lgSet(0);S.asStaff=null;HOME=false;DB.save(S);render();scrollTo(0,0)}
+function vLogin(){const by={};(S.staff||[]).forEach(x=>{(by[x.role]=by[x.role]||[]).push(x)});
+  return`<div class="lgwrap"><img class="lglogo" src="${S.cfg.logo||RC_LOGO}" alt=""><div class="lgname">${esc(S.cfg.name||'')}</div><div class="mute" style="margin-bottom:14px">내 귀에 캐디 · 캐디 로그인</div>
+   <div class="card" style="text-align:left"><label class="f">휴대폰 번호</label><div class="row" style="gap:6px"><input id="lgPh" type="tel" inputmode="numeric" placeholder="010-0000-0000" class="grow" autocomplete="tel"><button class="btn" data-act="lgGo">로그인</button></div>
+    <p class="mute" style="font-size:12px;margin:6px 0 0">등록된 직원만 들어올 수 있어요. 등록은 대표·관리자에게 부탁하세요. (서버 연결 뒤엔 문자 인증번호가 와요)</p></div>
+   <div class="card" style="text-align:left"><h3 style="margin:0 0 4px">시험 로그인 <span class="mute" style="font-size:12px;font-weight:400">· 서버 연결 전, 등록 직원 중 한 명으로</span></h3>
+    ${Object.keys(ROLES_ALL).filter(r=>by[r]&&r==='caddie').map(r=>`<div class="mute" style="font-size:12px;margin:8px 0 4px">${ROLES_ALL[r]}</div><div class="chips" style="flex-wrap:wrap">${by[r].map(x=>`<button class="chip" data-act="lgAs" data-id="${x.id}">${esc(x.name)}${lgRank(x)?' · '+lgRank(x).n:''}</button>`).join('')}</div>`).join('')}</div></div>`}
+{const _r=render;render=function(f){if(LG_ON()){const st=lgStaff();
+    if(!st){document.body.classList.add('login-on');$('#nav').innerHTML='';$('#main').classList.remove('wide');$('#main').innerHTML='<div class="mainbody">'+vLogin()+'</div>';try{$('#hName').textContent=S.cfg.name;$('#roleBtn').innerHTML='로그인'}catch(x){}return}
+    document.body.classList.remove('login-on');
+    if(!['super','admin'].includes(st.role)&&(S.role!==st.role||S.asStaff!==st.id)){S.role=st.role;S.asStaff=st.id;S.tab=tabsFor(S.role)[0].k;HOME=false}}
+  return _r(f)}}
+/* 역할 단추: 로그인한 사람 이름 · 관리자만 역할 바꾸기 */
+{const _d=rolePopDraw;rolePopDraw=function(){const st=LG_ON()&&lgStaff();if(!st)return _d();const p=$('#rolePop');
+  const me=`<div class="lgme">${ic('caddie',18)}<span class="grow"><b>${esc(st.name)}</b><br><small>${ROLES_ALL[st.role]}${lgRank(st)?' · '+lgRank(st).n:''}${S.asStaff!==st.id?' · 지금 「'+esc((S.staff.find(x=>x.id===S.asStaff)||{}).name||ROLES_ALL[S.role])+'」 화면':''}</small></span><button class="btn sm line" data-act="lgOut">로그아웃</button></div>`;
+  if(['super','admin'].includes(st.role)){_d();p.insertAdjacentHTML('afterbegin',me)}else p.innerHTML=me}}
+{const _rb=renderBars;renderBars=function(){_rb.apply(this,arguments);const st=LG_ON()&&lgStaff();if(st&&!['super','admin'].includes(st.role)){try{$('#roleBtn').innerHTML=`<span>${esc(st.name)}</span>${ic('chevron',14)}`}catch(x){}}}}
+Object.assign(A,{
+  lgAs:e=>{const st=S.staff.find(x=>x.id==e.dataset.id);if(st)lgLogin(st)},
+  lgGo:()=>{const d=lgDigits($('#lgPh').value);if(d.length<8){toast('휴대폰 번호를 넣어 주세요');return}const st=S.staff.find(x=>lgDigits(x.phone)&&lgDigits(x.phone)===d);if(!st){toast('등록된 직원 번호가 아니에요 — 대표·관리자에게 등록을 부탁하세요');return}lgLogin(st)},
+  lgOut:()=>{rolePopClose();lgLogout();toast('로그아웃했어요')},
+  stPhone:e=>{},
+  stRank:e=>{const id=+e.dataset.id,v=e.target.value;if(!IS_MGR())return;commit('직급을 바꿨어요',()=>{const x=S.staff.find(y=>y.id===id);if(x)x.rank=v})},
+  rkCap:e=>{if(!IS_MGR())return;const id=e.dataset.id,p=e.dataset.p;commit('직급 권한을 바꿨어요',()=>{const r=S.ranks.find(x=>x.id===id);if(!r)return;if(r.cap==='*')r.cap=Object.keys(PERMS).filter(q=>q!==p);else r.cap=r.cap.includes(p)?r.cap.filter(q=>q!==p):r.cap.concat(p)})},
+  rkAll:e=>{if(!IS_MGR())return;const id=e.dataset.id;commit('직급 권한을 바꿨어요',()=>{const r=S.ranks.find(x=>x.id===id);if(r)r.cap=r.cap==='*'?[]:'*'})},
+  rkAdd:()=>{if(!IS_MGR())return;const n=($('#rkName')||{}).value||'';if(!n.trim())return;commit('직급을 더했어요',()=>{S.ranks.push({id:'r'+Date.now().toString(36),n:n.trim().slice(0,12),cap:[]})})},
+  rkDel:e=>{if(!IS_MGR())return;const id=e.dataset.id;if(S.staff.some(x=>x.rank===id)){toast('이 직급인 직원이 있어요 — 먼저 직급을 바꿔 주세요');return}commit('직급을 지웠어요',()=>{S.ranks=S.ranks.filter(x=>x.id!==id)})},
+});
+document.addEventListener('change',e=>{const el=e.target;if(!el.classList||!el.classList.contains('stPh'))return;const id=+el.dataset.id;if(!IS_MGR())return;const v=el.value.trim();
+  const dup=lgDigits(v)&&S.staff.find(x=>x.id!==id&&lgDigits(x.phone)===lgDigits(v));if(dup){toast(`${dup.name}님과 번호가 같아요`);el.value=(S.staff.find(x=>x.id===id)||{}).phone||'';return}
+  commit('휴대폰 번호를 저장했어요',()=>{const x=S.staff.find(y=>y.id===id);if(x)x.phone=v})});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='lgPh')A.lgGo()});
+/* 직원·권한 화면: 번호·직급 + 직급별 권한 상한 */
+{const _vs=vStaff;vStaff=function(){let h=_vs();const sup=IS_SUPER(),ranks=S.ranks||[];
+  S.staff.forEach(st=>{const lock=st.id===1||(st.role==='super'&&!sup);const re=new RegExp(`(data-act="stAs" data-id="${st.id}">이 직원으로 보기</button>(?:<button class="btn sm gray" data-act="delStaff" data-id="${st.id}">삭제</button>)?</div>)`);
+    const extra=`<div class="row stlg" style="gap:6px;width:100%"><input class="stPh grow" type="tel" inputmode="numeric" data-id="${st.id}" value="${esc(st.phone||'')}" placeholder="휴대폰(로그인 번호)" ${lock?'disabled':''}>${st.role==='super'?'<span class="tag gray">총괄</span>':`<select data-act="stRank" data-id="${st.id}" style="width:auto" ${lock?'disabled':''}><option value="">직급 없음</option>${ranks.map(r=>`<option value="${r.id}" ${st.rank===r.id?'selected':''}>${esc(r.n)}</option>`).join('')}</select>`}</div>`;
+    h=h.replace(re,`$1${extra.replace(/\$/g,'$$$$')}`)});
+  const rk=`<div class="card"><h3 style="margin:0 0 4px">직급별 권한 상한</h3><p class="mute" style="font-size:12px;margin:0 0 8px">직급이 허용한 권한만 쓸 수 있어요(역할·직원별로 더해도 이 위로는 안 올라가요). 총괄은 늘 모든 권한.</p>
+   <div class="list">${ranks.map(r=>`<div style="flex-direction:column;align-items:stretch;gap:6px"><div class="row"><b class="grow">${esc(r.n)}</b><span class="mute" style="font-size:12px">${S.staff.filter(x=>x.rank===r.id).length}명</span><button class="btn sm ${r.cap==='*'?'':'line'}" data-act="rkAll" data-id="${r.id}">${r.cap==='*'?'모든 권한':'모두 열기'}</button><button class="btn sm gray" data-act="rkDel" data-id="${r.id}">삭제</button></div>
+    ${r.cap==='*'?'':`<div class="chips" style="flex-wrap:wrap">${Object.entries(PERMS).filter(([p])=>p!=='cfg').map(([p,n])=>`<button class="chip ${r.cap.includes(p)?'on':''}" data-act="rkCap" data-id="${r.id}" data-p="${p}">${r.cap.includes(p)?'✓ ':''}${n}</button>`).join('')}</div>`}</div>`).join('')}</div>
+   <div class="row" style="margin-top:8px;gap:6px"><input id="rkName" placeholder="새 직급 이름(예: 주임)" class="grow"><button class="btn sm" data-act="rkAdd">더하기</button></div></div>`;
+  h=h.replace(/(<div class="chips" style="flex-wrap:wrap">(?:<button class="chip[^"]*"[^>]*data-act="stPerm"[\s\S]*?<\/button>)+<\/div>)/g,'<details class="stpd"><summary>권한 보기·바꾸기</summary>$1</details>');
+  h=h.replace('<div class="card"><h3 style="margin:0 0 6px">역할별 기본 권한</h3>',rk+'<div class="card"><h3 style="margin:0 0 6px">역할별 기본 권한</h3>');
+  return h.replace('지금은 「이 직원으로 보기」나 위쪽 역할 선택으로 화면을 바꿔 볼 수 있어요. 서버 연결 뒤 실제 로그인으로 바뀌어요.','직원은 휴대폰 번호로 로그인해요(서버 연결 뒤 문자 인증). 「이 직원으로 보기」는 총괄·관리자만 쓰는 미리보기예요.')}}
+
 /* =========================================================
    예약 · 회원 · 접수 (v2026.12.02b, 서브 작업 A)
    데이터: S.members · S.bookings · S.cfg.book (메시지·정산 모듈 B가 읽음)
@@ -5205,16 +5278,16 @@ Object.assign(A,{lkCfg:()=>lkCfgOpen(),lkGo:e=>{const no=+e.dataset.no,l=S.locke
  * ③ 지난 홀 스코어 [확인](빈 칸·다른 값 알림)  ④ 핀 바뀌면 [확인]  ⑦ 라운드 끝 마무리 [확인]
  * ⑤⑥(독촉·안전·낙뢰·클럽 요청·주문)은 이미 큰 창+확인 — 서버 받기는 캐디 창 몫. 캐디 화면은 관제·캐디 앱 똑같이(약속/캐디화면_맞춤). */
 const CA={key:()=>KEY+'-meCad',ban:null,banT:0};
-function caMe(){try{return localStorage.getItem(CA.key())||''}catch(x){return''}}
+function caMe(){const st=typeof lgStaff==='function'&&LG_ON()&&lgStaff();if(st&&st.role==='caddie')return st.name;if(S.asStaff){const a=S.staff.find(x=>x.id===S.asStaff&&x.role==='caddie');if(a)return a.name}try{return localStorage.getItem(CA.key())||''}catch(x){return''}}
 function caSetMe(v){try{v?localStorage.setItem(CA.key(),v):localStorage.removeItem(CA.key())}catch(x){}}
 function caMyAssigned(){const me=caMe();if(!me)return null;const c=(S.caddies||[]).find(x=>x.name===me&&x.team);const t=c&&teamById(c.team);return t&&prog(t).state!=='done'?t:null}
 const caUnit=t=>/조$/.test(t.name||'')?'조':'팀';
 /* ① 라운드 시작 확인 — 「오늘 내 카트」 위에 */
 {const _vp=vPick;vPick=function(){const html=_vp(),me=caMe(),cs=(S.caddies||[]).filter(c=>c.team&&teamById(c.team));let top='';
   if(!me&&cs.length)top=`<div class="card caask"><h3 style="margin:0 0 4px">${ic('caddie',20,'gold')} 나는 누구인가요?</h3><p class="mute" style="margin:0 0 8px">한 번만 고르면 배정표대로 오늘 맡을 팀이 자동으로 정해져요. 이 기기에 기억해요.</p><div class="chips" style="flex-wrap:wrap">${cs.map(c=>`<button class="chip" data-act="caMe" data-v="${esc(c.name)}">${esc(c.name)}</button>`).join('')}</div></div>`;
-  else if(me){const t=caMyAssigned();
+  else if(me&&!view.caHide){const t=caMyAssigned();
     top=t?`<div class="card caask"><div class="mute">${esc(me)} 캐디님, 오늘 맡은 ${caUnit(t)}</div><div class="cabig">${t.id.slice(1)}${caUnit(t)} · ${hm(t.tee)} 출발</div><div class="mute" style="margin:2px 0 10px">${t.players.length}명 · ${t.players.map((n,i)=>esc(pvOf(t,i)==='d'?'선수 '+(i+1):n)).join(', ')}</div>
-      <div class="row" style="gap:8px"><button class="btn line" style="flex:1" data-act="caNotMe">다른 사람이에요</button><button class="btn" style="flex:1.6;min-height:50px" data-act="pickTeam" data-id="${t.id}">${ic('check',18)} 맞아요, 시작</button></div></div>`
+      <div class="row" style="gap:8px">${typeof lgStaff==="function"&&LG_ON()&&lgStaff()?'<button class="btn line" style="flex:1" data-act="caOther">다른 팀 고르기</button>':'<button class="btn line" style="flex:1" data-act="caNotMe">다른 사람이에요</button>'}<button class="btn" style="flex:1.6;min-height:50px" data-act="pickTeam" data-id="${t.id}">${ic('check',18)} 맞아요, 시작</button></div></div>`
      :`<div class="card mute">${esc(me)} 캐디님에게 배정된 팀이 아직 없어요. 아래에서 고르거나 관제실에 배정을 부탁하세요. <button class="btn sm line" data-act="caNotMe">다른 사람이에요</button></div>`}
   return top?html.replace('<div class="card"><div class="list">',top+'<div class="card"><div class="list">'):html}}
 /* 띠(아래쪽, 확인 단추) */
@@ -5250,7 +5323,7 @@ function caEnd(t){const H=S.cfg.holes,empty=[];for(let h=1;h<=H;h++){if(t.player
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ca2]');if(!b)return;$('#modal').classList.remove('on');
   if(b.dataset.ca2==='send'){S.tab='score';render();setTimeout(()=>{const x=document.querySelector('[data-act=scSendOpen]');if(x)x.click()},80)}else{S.tab='more';view.more='note';render()}});
 MODS.tick.push(caTick);
-Object.assign(A,{caMe:e=>{caSetMe(e.dataset.v);render()},caNotMe:()=>{caSetMe('');render()}});
+Object.assign(A,{caOther:()=>{view.caHide=true;render()},caMe:e=>{caSetMe(e.dataset.v);render()},caNotMe:()=>{caSetMe('');render()}});
 {const _h=A.half;if(_h)A.half=e=>{view.halfManual=true;_h(e)}}
 setInterval(()=>{try{caTick()}catch(x){}},5000);
 
