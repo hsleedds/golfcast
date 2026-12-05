@@ -6408,7 +6408,15 @@ function awEvents(t){
   const cfg=base.filter(a=>!AW_NOT[a.kind]).map(a=>{const b=Object.assign({},a);if(AW_FORCE[b.id]||AW_FORCE[b.kind])b.on=true;if(b.kind==='birdrun')b.n=Math.min(+b.n||3,3);return b});
   AWARD_DEF.forEach(d=>{if((AW_FORCE[d.id])&&!cfg.some(a=>a.kind===d.kind)){const b=Object.assign({},d);b.on=true;if(b.kind==='birdrun')b.n=3;cfg.push(b)}});
   let out=[];const allT=S.teams;S.cfg.awards=cfg;S.teams=[t];try{out=computeAwards()}finally{S.cfg.awards=saved;S.teams=allT}   /* 내 팀만 계산(빠르게) */
-  return out.filter(w=>w.t.id===t.id&&!AW_NOT[w.a.kind]).map(w=>({key:w.key,kind:w.a.kind,label:w.a.name,rec:w.rec,i:w.i,hole:AW_ROUND[w.a.kind]?null:(w.hs[0]||null),holes:w.hs}))}
+  return out.filter(w=>w.t.id===t.id&&!AW_NOT[w.a.kind]).map(w=>({key:w.key,kind:w.a.kind,label:w.a.name,rec:w.rec,i:w.i,hole:AW_ROUND[w.a.kind]?null:(w.hs[0]||null),holes:w.hs})).concat(awSingles(t))}
+/* 싱글 자동 판정 (HS 12-05 12:00): 18홀 다 넣은 뒤 합계 79타 이하 = 싱글, 80·81타는 「싱글로 판정할까요?」 먼저 묻기.
+   적용 스코어(srApplied — 멀리건·일파만파 반영)가 있으면 그걸로 셈. */
+const AW_SINGLE_MAX=79, AW_SINGLE_ASK=81;
+function awSingles(t){const H=S.cfg.holes;if(H<18)return[];const ap=typeof srApplied==='function'?srApplied(t):null,out=[];
+  t.players.forEach((_,i)=>{if(typeof pvOf==='function'&&pvOf(t,i)==='d')return;let tot=0;
+    for(let h=1;h<=H;h++){const v=ap&&ap[h]?ap[h][i]:scoreOf(t.id,h)[i];if(v==null)return;tot+=HI(h).par+v}
+    if(tot<=AW_SINGLE_ASK)out.push({key:`single:${t.id}:${i}`,kind:'single',label:'싱글',rec:`${tot}타`,i,hole:null,holes:null,confirm:tot>AW_SINGLE_MAX,tot})});
+  return out}
 function awScan(){
   if(S.role!=='caddie')return;const t=myTeam();if(!t)return;
   S.awAsked=S.awAsked||{};const ev=awEvents(t),now=new Set(ev.map(e=>e.key));
@@ -6420,6 +6428,9 @@ function awNext(){
   if(!AW.q.length||(typeof CEL!=='undefined'&&(CEL.cur||CEL.q.length))||$('#modal').classList.contains('on'))return;
   const e=AW.q.shift(),t=teamById(e.tid);if(!t||S.awAsked[e.key])return awNext();
   S.awAsked[e.key]='ask';DB.save(S);                                     /* 한 번만 묻기 */
+  if(e.confirm){modal(`<div style="text-align:center">${ic('trophy',40,'gold')}</div><h3 style="margin:6px 0">${esc(pName(t,e.i))} 님 ${e.tot}타 — 싱글로 판정할까요?</h3><p class="mute">싱글은 79타까지예요. 80·81타는 구장·동반자 기준에 따라 싱글로 치기도 해서 여쭤봐요.</p>`,
+      ()=>{closeModal();AW.q.unshift(Object.assign({},e,{confirm:false}));S.awAsked[e.key]=0;DB.save(S);setTimeout(awNext,300);return false},'싱글로');
+    const c=$('#mCancel');if(c){c.textContent='아니요';c.onclick=()=>{S.awAsked[e.key]='notsingle';DB.save(S);closeModal();setTimeout(awNext,400)}}return}
   modal(`<div style="text-align:center">${ic('trophy',40,'gold')}</div><h3 style="margin:6px 0">이 이벤트를 시상하도록 관제실로 전달할까요?</h3>
     <div class="awev"><b>${esc(e.label)}</b> · ${esc(pName(t,e.i))} 님<br><span class="mute">${e.hole?e.hole+'번 홀 · ':''}${esc(e.rec||'')}</span></div>
     <p class="mute">다음 화면에서 이름을 넣을지 정해요. 이름은 본인이 동의한 경우에만 보내요.</p>`,
