@@ -496,6 +496,11 @@ table.evr th{color:var(--mute);font-weight:600;font-size:11.5px}table.evr tr.win
 
 .lk.hi{box-shadow:0 0 0 3px var(--gold);animation:lkhi 1s ease-in-out 3}@keyframes lkhi{50%{box-shadow:0 0 0 6px #c9a86a55}}
 
+/* 캐디 자동 진행 + 확인 */
+.caask{border-color:var(--brass)}.caask .cabig{font-size:24px;font-weight:800;color:var(--gold);margin:2px 0}
+#caBan{position:fixed;left:8px;right:8px;bottom:calc(66px + var(--safe-b,0px));z-index:40;display:flex;align-items:center;gap:6px;background:rgba(12,28,20,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--brass);border-radius:12px;padding:9px 10px;font-size:14px;line-height:1.35;box-shadow:0 6px 18px #0008}
+#caBan .btn{white-space:nowrap}.cawarn{color:#ebb767;font-weight:700}
+
 .stlow{background:rgba(229,112,95,.08)}.stlow .stq{color:#ff7a6a}
 .stq{min-width:34px;text-align:right;font-size:17px}
 .adsub{position:sticky;top:0}
@@ -587,6 +592,7 @@ body.yfs-on{overflow:hidden}
 #yfs.port.ya .ybl{bottom:calc(158px + var(--safe-b))}#yfs.port.ya .ytc{bottom:calc(214px + var(--safe-b))}
 .foot-logo{display:inline-flex;align-items:center;gap:6px}.foot-logo img{width:18px;height:24px}
 .rolewrap{display:none!important}
+.oe{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}.oe .oek{flex:0 0 auto;min-width:auto;padding:0 10px;white-space:nowrap;height:34px}.oe .oek.auto{opacity:.85;border-style:dashed}.oe .oek:disabled:not(.on){opacity:.35}
 </style>
 </head>
 <body>
@@ -615,7 +621,7 @@ body.yfs-on{overflow:hidden}
    - 서버(Supabase) 연결 시 DB 객체만 교체
    ========================================================= */
 const VERSION='v2026.12.02b';
-const CADDIE_VER='v2026.12.05b-test';
+const CADDIE_VER='v2026.12.05c-test';
 const SHARE=null;   /* 공유용 복사본이면 {exp,label}, 아니면 null */
 if(SHARE&&Date.now()>new Date(SHARE.exp).getTime()){
   document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;color:#eef0e8;background:#0c1a14;font-family:sans-serif"><div><div style="font-size:20px;font-weight:800;color:#c9a86a;margin-bottom:10px">Roundcast Control</div><div style="font-size:16px;line-height:1.6">이 시연 링크는 기간이 끝났어요.<br>라운드캐스트에 새 링크를 요청해 주세요.</div><div style="margin-top:14px;font-size:13px;color:#9fb1a6">teamroundcast@gmail.com</div></div></div>';
@@ -1373,7 +1379,7 @@ function vScore(){
   const grp=groupOf(t);
   if(grp&&view.sv==='grp')return`${S.role==='caddie'?myHead(t):''}<h2>${S.role==='caddie'?'':back('scoreBack')}<span>단체 순위</span></h2>${svChips(t,grp)}${vGroupBoard(grp,t)}`;
   const nConf=Object.values(S.gconf[t.id]||{}).reduce((a,r)=>a+(r||[]).filter(v=>v!=null).length,0);
-  return`${S.role==='caddie'?myHead(t):''}<h2>${S.role==='caddie'?'':back('scoreBack')}<span>${t.id.slice(1)}${unitOf(t)} 스코어</span><span class="sp"></span><span class="mute">칸을 누르면 숫자 패드</span></h2>
+  return`${S.role==='caddie'?myHead(t):''}<h2>${S.role==='caddie'?'':back('scoreBack')}<span>${t.id.slice(1)}${unitOf(t)} 스코어</span><span class="sp"></span><button class="btn sm ${oeOf(t.id)&&oeOf(t.id).on?'':'gray'}" data-act="oeSet" title="OECD 벌칙">OECD${oeOf(t.id)&&oeOf(t.id).on?' 켜짐':''}</button></h2>
   ${grp?svChips(t,grp):''}
   <div class="sbar"><span>팀 코드 <b>${t.code}</b></span><span>경기 <b>${p.state==='wait'?'-':dur((p.e1||0)+(p.e2||0))}</b></span><span class="${p.hole<=HALF()?'on':''}">${esc(c1)} ${dur(p.e1)}</span><span class="${p.hole>HALF()?'on':''}">${esc(c2)} ${dur(p.e2)}</span>${view.sentAt?`<span class="ok">${ic('check',14)} 관제실에 전달됨 ${hm(view.sentAt)}</span>`:''}</div>
   ${S.role==='caddie'&&roundDone(t)&&typeof A.scSendOpen==='function'?`<button class="btn" style="width:100%;margin:0 0 8px" data-act="scSendOpen">${ic('score',18)} 라운드 끝 · 스코어카드 보내기${t.scSent?' (보냄)':''}</button>`:''}
@@ -1404,6 +1410,7 @@ function padHtml(t,pd){
    ${g!=null?`<div class="padconf"><span class="mute">골퍼가 폰으로 다른 값을 넣었어요</span><div class="row" style="gap:6px;margin-top:4px"><button class="btn grow ${v==null?'gray':''}" data-act="padPick" data-w="c" ${v==null?'disabled':''}>캐디 ${v==null?'-':(hi.par+v)+'타'}</button><button class="btn grow amber" data-act="padPick" data-w="g">골퍼 ${hi.par+g}타</button></div></div>`:''}
    <div class="padg">${opts.map(x=>`<button class="${x<0?'bd':''} ${v===x?'on':''}" data-act="padV" data-v="${x}"><b>${x>0?'+'+x:x}</b><small>${lab(x)}</small></button>`).join('')}</div>
    ${S.cfg.putts?`<div class="row" style="gap:4px;margin-top:6px"><span class="mute" style="width:34px">퍼트</span>${[0,1,2,3,4].map(n=>`<button class="pp ${pt===n?'on':''}" data-act="padP" data-v="${n}">${n}</button>`).join('')}</div>`:''}
+   ${oeRow(t,pd)}
    <div class="row" style="gap:6px;margin-top:6px"><button class="btn sm gray" data-act="padMove" data-d="-1">◀ 이전</button><button class="btn sm gray" data-act="padX" ${v==null?'disabled':''}>지우기</button><span class="mute grow" style="text-align:center;font-size:11.5px">${sr?(sr.w==='g'?'골퍼 폰 입력':'캐디 입력')+' '+hm(sr.t):''}</span><button class="btn sm gray" data-act="padMove" data-d="1">다음 ▶</button></div></div>`;
 }
 function padNext(t,pd,d){
@@ -5164,6 +5171,61 @@ function lkCfgOpen(){const Z=S.cfg.lkZones.map(z=>({id:z.id,name:z.name,count:S.
   $('#lkZs').onclick=e=>{const b=e.target.closest('[data-lzdel]');if(!b)return;sync();Z.splice(+b.dataset.lzdel,1);draw()}}
 Object.assign(A,{lkCfg:()=>lkCfgOpen(),lkGo:e=>{const no=+e.dataset.no,l=S.lockers.find(x=>x.no===no);if(!l)return;view.lkZ=l.zone;view.lkHi=no;render();setTimeout(()=>{const b=$('#lk'+no);if(b)b.scrollIntoView({block:'center',behavior:'smooth'})},50);setTimeout(()=>{if(view.lkHi===no){view.lkHi=null}},4000)}});
 
+/* ===== 캐디 자동 진행 + 확인 (HS 12-05 09:06·09:23) =====
+ * 「캐디가 신경 안 써도 진행은 자동, 하지만 확인은 하도록」
+ * ① 라운드 시작: 배정표로 내 팀 자동 → 「맞나요?」[맞아요]  ② 홀 자동 넘김(띠 + 되돌리기)
+ * ③ 지난 홀 스코어 [확인](빈 칸·다른 값 알림)  ④ 핀 바뀌면 [확인]  ⑦ 라운드 끝 마무리 [확인]
+ * ⑤⑥(독촉·안전·낙뢰·클럽 요청·주문)은 이미 큰 창+확인 — 서버 받기는 캐디 창 몫. 캐디 화면은 관제·캐디 앱 똑같이(약속/캐디화면_맞춤). */
+const CA={key:()=>KEY+'-meCad',ban:null,banT:0};
+function caMe(){try{return localStorage.getItem(CA.key())||''}catch(x){return''}}
+function caSetMe(v){try{v?localStorage.setItem(CA.key(),v):localStorage.removeItem(CA.key())}catch(x){}}
+function caMyAssigned(){const me=caMe();if(!me)return null;const c=(S.caddies||[]).find(x=>x.name===me&&x.team);const t=c&&teamById(c.team);return t&&prog(t).state!=='done'?t:null}
+const caUnit=t=>/조$/.test(t.name||'')?'조':'팀';
+/* ① 라운드 시작 확인 — 「오늘 내 카트」 위에 */
+{const _vp=vPick;vPick=function(){const html=_vp(),me=caMe(),cs=(S.caddies||[]).filter(c=>c.team&&teamById(c.team));let top='';
+  if(!me&&cs.length)top=`<div class="card caask"><h3 style="margin:0 0 4px">${ic('caddie',20,'gold')} 나는 누구인가요?</h3><p class="mute" style="margin:0 0 8px">한 번만 고르면 배정표대로 오늘 맡을 팀이 자동으로 정해져요. 이 기기에 기억해요.</p><div class="chips" style="flex-wrap:wrap">${cs.map(c=>`<button class="chip" data-act="caMe" data-v="${esc(c.name)}">${esc(c.name)}</button>`).join('')}</div></div>`;
+  else if(me){const t=caMyAssigned();
+    top=t?`<div class="card caask"><div class="mute">${esc(me)} 캐디님, 오늘 맡은 ${caUnit(t)}</div><div class="cabig">${t.id.slice(1)}${caUnit(t)} · ${hm(t.tee)} 출발</div><div class="mute" style="margin:2px 0 10px">${t.players.length}명 · ${t.players.map((n,i)=>esc(pvOf(t,i)==='d'?'선수 '+(i+1):n)).join(', ')}</div>
+      <div class="row" style="gap:8px"><button class="btn line" style="flex:1" data-act="caNotMe">다른 사람이에요</button><button class="btn" style="flex:1.6;min-height:50px" data-act="pickTeam" data-id="${t.id}">${ic('check',18)} 맞아요, 시작</button></div></div>`
+     :`<div class="card mute">${esc(me)} 캐디님에게 배정된 팀이 아직 없어요. 아래에서 고르거나 관제실에 배정을 부탁하세요. <button class="btn sm line" data-act="caNotMe">다른 사람이에요</button></div>`}
+  return top?html.replace('<div class="card"><div class="list">',top+'<div class="card"><div class="list">'):html}}
+/* 띠(아래쪽, 확인 단추) */
+function caBanner(html,acts,ms){CA.ban={html,acts};clearTimeout(CA.banT);caBanDraw();if(ms)CA.banT=setTimeout(()=>{CA.ban=null;caBanDraw()},ms)}
+function caBanDraw(){let b=$('#caBan');if(!CA.ban||S.role!=='caddie'){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='caBan';document.body.appendChild(b)}
+  b.innerHTML=`<div class="grow">${CA.ban.html}</div>${CA.ban.acts.map(a=>`<button class="btn sm ${a.cls||''}" data-ca="${a.k}">${a.n}</button>`).join('')}`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(!b)return;const a=CA.ban&&CA.ban.acts.find(x=>x.k===b.dataset.ca);CA.ban=null;caBanDraw();if(a&&a.fn)a.fn()});
+/* ② 홀 자동 넘김 + ③ 지난 홀 스코어 확인 + ④ 핀 바뀜 + ⑦ 라운드 끝 */
+function caScoreNote(t,h){const sc=scoreOf(t.id,h),n=t.players.length,miss=t.players.filter((_,i)=>sc[i]==null).length,gc=t.players.filter((_,i)=>gcOf(t.id,h,i)!=null).length;
+  return{miss,gc,txt:miss?`${h}번 홀 스코어 ${miss}칸 비었어요`:gc?`${h}번 홀 골퍼 값이 다른 칸 ${gc}개`:`${h}번 홀 ${t.players.map((_,i)=>sc[i]).join('·')}`}}
+function caConfirmed(t,h){return!!(((S.hconf||{})[t.id]||{})[h])}
+function caConfirm(t,h){S.hconf=S.hconf||{};(S.hconf[t.id]=S.hconf[t.id]||{})[h]=NOW();DB.save(S)}
+function caTick(){if(S.role!=="caddie")return;const t=myTeam();if(!t){CA.last=null;return}const p=prog(t);
+  const st=CA.st&&CA.st.t===t.id?CA.st:(CA.st={t:t.id,hole:p.state==='play'?p.hole:null,done:p.state==='done',pin:{}});
+  if(p.state==='play'&&st.hole!=null&&p.hole!==st.hole){const prev=st.hole;st.hole=p.hole;
+    const half=Math.floor((p.hole-1)/9);if(view.half!==half&&!view.halfManual)view.half=half;
+    const sn=caScoreNote(t,prev);try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}
+    caBanner(`<b>${p.hole}번 홀</b>로 넘어갔어요<br><span class="${sn.miss||sn.gc?'cawarn':'mute'}">${sn.txt}</span>`,
+      sn.miss||sn.gc?[{k:'go',n:'입력하기',fn:()=>{view.half=Math.floor((prev-1)/9);S.tab='score';render()}},{k:'undo',n:'되돌리기',cls:'line',fn:()=>{view.yAuto=false;view.yHole=prev;view.half=Math.floor((prev-1)/9);view.halfManual=true;render()}}]
+      :[{k:'ok',n:'확인',fn:()=>{caConfirm(t,prev);toast(`${prev}번 홀 스코어 확인`)}},{k:'undo',n:'되돌리기',cls:'line',fn:()=>{view.yAuto=false;view.yHole=prev;view.half=Math.floor((prev-1)/9);view.halfManual=true;render()}}],15000);render(true)}
+  else if(p.state==='play'&&st.hole==null)st.hole=p.hole;
+  if(p.state==='play'){const h=p.hole,pin=(S.pins[h]||[]).slice(-1)[0],k=pin?String(pin.t||'')+pin.x+pin.y:'';
+    if(st.pin[h]===undefined)st.pin[h]=k;else if(k&&st.pin[h]!==k){st.pin[h]=k;caBanner(`<b>${h}번 홀 핀이 바뀌었어요</b><br><span class="mute">${pin.by?esc(pin.by)+' · ':''}앞에서 ${Math.round((1-pin.y)*S.cfg.greenDepth)}m</span>`,[{k:'ok',n:'확인'},{k:'see',n:'야디지',cls:'line',fn:()=>{S.tab='yard';view.yAuto=true;render()}}],0)}}
+  if(p.state==='done'&&!st.done){st.done=true;caEnd(t)}}
+function caEnd(t){const H=S.cfg.holes,empty=[];for(let h=1;h<=H;h++){if(t.players.some((_,i)=>scoreOf(t.id,h)[i]==null))empty.push(h)}
+  modal(`<h3 style="margin:0 0 6px">${ic('check',20,'gold')} 라운드 끝 · 마무리</h3>
+   <div class="list">
+    <div><span class="grow">스코어 ${H}홀</span>${empty.length?`<b class="cawarn">${empty.join('·')}번 비었어요</b>`:'<b style="color:#7fd39a">다 들어갔어요</b>'}</div>
+    <div><span class="grow">스코어카드 보내기</span><button class="btn sm line" data-ca2="send">보내기</button></div>
+    ${F('note')?`<div><span class="grow">클럽 개수·끝 사진</span><button class="btn sm line" data-ca2="note">캐디수첩</button></div>`:''}
+    <div><span class="grow">오늘 근무</span><span class="mute">${(S.teams||[]).filter(x=>(S.caddies||[]).some(c=>c.team===x.id&&c.name===caMe())).length||1}팀 · ${hm(t.tee)} 출발</span></div></div>
+   <p class="mute" style="font-size:12px;margin:8px 0 0">[확인]을 누르면 관제실에 「마무리 확인」이 가요.</p>`,()=>{commit(`${t.id.slice(1)}${caUnit(t)} 라운드 마무리 확인`,()=>{S.hconf=S.hconf||{};(S.hconf[t.id]=S.hconf[t.id]||{}).end=NOW()})},'확인')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ca2]');if(!b)return;$('#modal').classList.remove('on');
+  if(b.dataset.ca2==='send'){S.tab='score';render();setTimeout(()=>{const x=document.querySelector('[data-act=scSendOpen]');if(x)x.click()},80)}else{S.tab='more';view.more='note';render()}});
+MODS.tick.push(caTick);
+Object.assign(A,{caMe:e=>{caSetMe(e.dataset.v);render()},caNotMe:()=>{caSetMe('');render()}});
+{const _h=A.half;if(_h)A.half=e=>{view.halfManual=true;_h(e)}}
+setInterval(()=>{try{caTick()}catch(x){}},5000);
+
 /* =========================================================
    서브 작업 I — 사무 업무 (v2026.12.02b)
    재고·발주 · 근무표(출퇴근·휴가·캐디 순번·캐디피) · 사고·안전 · 고객 소리 · 시설 고장 · 세금계산서·현금영수증 발행 기록
@@ -6134,6 +6196,74 @@ if(SHARE&&SIM()){S.sim.running=true;S.sim.last=Date.now()}
 if(S.isDemo&&!SIM()){fixDemoOrders(S);DB.save(S)}
 render();
 setInterval(()=>{if(SIM())return;autoRender()},60000);
+</script>
+<script>/* 내 귀에 캐디: OECD 벌칙 */
+/* ---------- OECD 벌칙 (HS 12-05, 허브 약속/자동화_지도_v0.md 1-7 · OECD_캐디_v1) ----------
+   캐디는 「누가 어떤 벌칙」만 기록. 정산 계산은 Roundcast 게임 정산 쪽. 3퍼트·트리플↑은 스코어로 자동. */
+const OE_KEYS=[['bunker','벙커'],['hazard','해저드'],['ob','OB'],['putt3','3퍼트'],['triple','트리플↑']];
+const OE_AUTO={putt3:1,triple:1};
+function oeOf(tid){S.oecd=S.oecd||{};return S.oecd[tid]}
+function oeAuto(t,h,i){const o=oeOf(t.id);if(!o||!o.on)return[];const r=[];const v=scoreOf(t.id,h)[i];const pt=((S.putts[t.id]||{})[h]||[])[i];
+  if(o.rules.triple&&v!=null&&v>=3)r.push('triple');if(o.rules.putt3&&pt!=null&&pt>=3)r.push('putt3');return r}
+function oeMarks(t,h,i){const o=oeOf(t.id);if(!o)return[];return((o.marks[h]||{})[i]||[]).slice()}
+function oeAll(t,h,i){return[...oeAuto(t,h,i),...oeMarks(t,h,i)]}
+function oeName(o,k){if(k.startsWith('c:'))return k.slice(2);const f=OE_KEYS.find(x=>x[0]===k);return f?f[1]:k}
+function oeCount(t,h,i){const o=oeOf(t.id);return o?oeAll(t,h,i).length*o.per:0}
+function oeRow(t,pd){const o=oeOf(t.id);if(!o||!o.on||o.out&&o.out[pd.i])return o&&o.on&&o.out&&o.out[pd.i]?`<div class="mute" style="margin-top:6px">OECD · ${esc(pName(t,pd.i))}님은 빠졌어요</div>`:'';
+  const auto=oeAuto(t,pd.h,pd.i),mk=oeMarks(t,pd.h,pd.i),full=oeCount(t,pd.h,pd.i)>=o.maxHole;
+  const keys=[...OE_KEYS.filter(k=>o.rules[k[0]]).map(k=>k[0]),...(o.custom||[]).map(c=>'c:'+c)];
+  return`<div class="oe"><span class="mute" style="width:42px">OECD</span>${keys.map(k=>{const a=auto.includes(k),on=a||mk.includes(k);const dis=OE_AUTO[k]||(!on&&full);
+    return`<button class="pp oek ${on?'on':''} ${a?'auto':''}" data-act="oeTap" data-k="${esc(k)}" ${dis?'disabled':''} title="${OE_AUTO[k]?'스코어로 자동':''}">${esc(oeName(o,k))}${a?' ✓':''}</button>`}).join('')}
+   <span class="mute" style="font-size:11px">${oeCount(t,pd.h,pd.i)}/${o.maxHole}</span></div>`}
+function oeSetup(t){const o=oeOf(t.id)||{on:false,rules:{bunker:1,hazard:1,ob:1,putt3:1,triple:1},custom:[],per:1,maxHole:2,marks:{},out:{}};
+  const cb=(k,l)=>`<label class="row" style="gap:6px"><input type="checkbox" class="oeR" data-k="${k}" ${o.rules[k]?'checked':''}> ${l}${OE_AUTO[k]?' <span class="mute">(자동)</span>':''}</label>`;
+  modal(`<h3>OECD 벌칙 (이 팀 · 오늘만)</h3><p class="mute">캐디는 누가 어떤 벌칙인지만 눌러요. 정산은 Roundcast 「라운드 게임 정산」이 해요. 3퍼트는 「퍼트 수 입력」을 켜야 자동으로 잡혀요.</p>
+   <label class="row" style="gap:6px;margin:6px 0"><input type="checkbox" id="oeOn" ${o.on?'checked':''}> <b>OECD 켜기</b></label>
+   ${OE_KEYS.map(k=>cb(k[0],k[1])).join('')}
+   <div class="mute" style="margin-top:8px">직접 추가한 벌칙 (쉼표로 나눠 쓰기)</div><input type="text" id="oeCus" value="${esc((o.custom||[]).join(', '))}" maxlength="60" placeholder="예: 그린 밖 칩인 실패">
+   <div class="row" style="gap:8px;margin-top:8px"><span class="mute grow">벌칙 1번에</span><input type="number" id="oePer" value="${o.per}" min="1" max="5" style="width:60px"><span class="mute">개</span></div>
+   <div class="row" style="gap:8px;margin-top:4px"><span class="mute grow">홀당 최대</span><input type="number" id="oeMax" value="${o.maxHole}" min="1" max="10" style="width:60px"><span class="mute">개</span></div>
+   <div class="mute" style="margin-top:8px">빠진 사람(가입 기준에 안 맞거나 탈퇴)</div>${t.players.map((pl,i)=>`<label class="row" style="gap:6px"><input type="checkbox" class="oeOut" data-i="${i}" ${o.out&&o.out[i]?'checked':''}> ${esc(pName(t,i))}</label>`).join('')}`,
+   ()=>{const n={...o,rules:{},out:{}};n.on=$('#oeOn').checked;document.querySelectorAll('.oeR').forEach(x=>{if(x.checked)n.rules[x.dataset.k]=1});
+     n.custom=$('#oeCus').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);n.per=Math.max(1,Math.min(5,+$('#oePer').value||1));n.maxHole=Math.max(1,Math.min(10,+$('#oeMax').value||2));
+     document.querySelectorAll('.oeOut').forEach(x=>{if(x.checked)n.out[+x.dataset.i]=1});
+     commit(n.on?'OECD 설정을 저장했어요':'OECD를 껐어요',()=>{S.oecd=S.oecd||{};S.oecd[t.id]=n})},'저장')}
+/* Roundcast 게임 정산으로 보낼 모양: [{hole, player, keys:[...], n}] — 자동 판정 포함 */
+function oeExport(t){const o=oeOf(t.id);if(!o||!o.on)return[];const out=[];for(let h=1;h<=S.cfg.holes;h++)t.players.forEach((pl,i)=>{if(o.out&&o.out[i])return;const k=oeAll(t,h,i);if(k.length)out.push({hole:h,player:i,keys:k.map(x=>x.startsWith('c:')?{custom:x.slice(2)}:x),n:Math.min(k.length*o.per,o.maxHole)})});return out}
+
+Object.assign(A,{
+oeSet:()=>{const t=teamById(view.scoreTeam);if(t)oeSetup(t)},
+ oeTap:e=>{const t=teamById(view.scoreTeam),pd=view.pad;if(!t||!pd)return;const k=e.dataset.k,o=oeOf(t.id);if(!o||OE_AUTO[k])return;
+   const mk=oeMarks(t,pd.h,pd.i),on=mk.includes(k);if(!on&&oeCount(t,pd.h,pd.i)>=o.maxHole)return;
+   commit(`${pd.h}번 홀 ${pName(t,pd.i)} ${oeName(o,k)} ${on?'취소':'벌칙'}`,()=>{const x=oeOf(t.id);x.marks[pd.h]=x.marks[pd.h]||{};x.marks[pd.h][pd.i]=on?mk.filter(y=>y!==k):[...mk,k]})}
+});
+
+/* 그날만: 날짜 바뀌면 지움 */
+try{const _d=new Date().toLocaleDateString("sv");if(S.oecdDay!==_d){S.oecd={};S.oecdDay=_d;DB.save(S)}}catch(x){}
+</script>
+<script>/* 내 귀에 캐디: 관제 독촉·채팅 받기 */
+/* ====== 관제실 → 캐디 진행 독촉·채팅 서버로 받기 (⑤, HS 12-05 관제 창 지시 · 캐디 창 몫) ======
+   서버 무전(VCS)이 켜진 캐디 폰: 3초마다 ctl_msg_poll(p_me:'caddie') →
+   pace = 기존 「빠른 진행 부탁드립니다」 큰 창(pacePop) → [확인]이면 ctl_msg_send kind 'ack'(p_ref=받은 id)
+   chat = 채팅(관제실 ↔ 내 카트)에 들어옴. 캐디가 관제실에 쓴 채팅은 ctl_msg_send kind 'chat'(to hq)로도 보냄.
+   팀 맞추기: 내 카트 id 또는 가상 시험 팀(주소 ?who=t1.caddie / 더보기 카드에서 고름) — 둘 다 없으면 시험판에선 모두 받음. */
+const CMSG={since:null,seen:{},busy:false,vt:(new URLSearchParams(location.search).get('who')||'').split('.')[0]||''};
+try{const v=localStorage.getItem(KEY+'-cmsg-vt');if(!CMSG.vt&&v)CMSG.vt=v}catch(x){}
+function cmsgOn(){return S.role==='caddie'&&typeof VCS!=='undefined'&&VCS.on&&VCS.room&&VCS.room.length>=12}
+function cmsgMine(m){const t=myTeam();if(t&&m.team===t.id)return true;if(CMSG.vt)return m.team===CMSG.vt;return true}
+async function cmsgPoll(){if(!cmsgOn()||CMSG.busy)return;CMSG.busy=true;
+  try{const rows=await vcsRpc('ctl_msg_poll',{p_room:VCS.room,p_me:'caddie',p_since:CMSG.since||new Date(Date.now()-10*60e3).toISOString()});
+    let ch=false;(rows||[]).forEach(m=>{CMSG.since=m.created_at;if(CMSG.seen[m.id]||!cmsgMine(m))return;CMSG.seen[m.id]=1;const t=myTeam();if(!t)return;
+      if(m.kind==='pace'){if(!S.notices.some(n=>n.srv===m.id)){S.notices.push({id:nid(),to:t.id,text:m.body||'빠른 진행 부탁드립니다.',lvl:'amber',t:NOW(),recalled:false,k:'pace',srv:m.id});ch=true}}
+      else if(m.kind==='chat'){if(!S.msgs.some(x=>x.srv===m.id)){postMsg('hq','c'+t.id,m.body||'',{srv:m.id});ch=true;try{navigator.vibrate&&navigator.vibrate(120)}catch(x){}}}});
+    if(ch){DB.save(S);pacePop();render(true)}}catch(e){}finally{CMSG.busy=false}}
+setInterval(()=>{try{cmsgPoll()}catch(x){}},3000);
+/* 확인 → 서버에 ack */
+(function(){const old=A.paceAck;A.paceAck=e=>{const n=S.notices.find(x=>x.id==e.dataset.id);old(e);
+  if(n&&n.srv&&cmsgOn()){const t=myTeam();vcsRpc('ctl_msg_send',{p_room:VCS.room,p_from:'caddie',p_to:'hq',p_team:(CMSG.vt||(t&&t.id)||''),p_kind:'ack',p_body:'확인함',p_ref:n.srv}).catch(()=>{})}}})();
+/* 캐디 → 관제실 채팅도 서버로 */
+(function(){const old=postMsg;postMsg=function(from,to,text,extra){old(from,to,text,extra);
+  if(cmsgOn()&&to==='hq'&&/^c/.test(from)&&!(extra&&(extra.srv||extra.auto))){const t=myTeam();vcsRpc('ctl_msg_send',{p_room:VCS.room,p_from:'caddie',p_to:'hq',p_team:(CMSG.vt||(t&&t.id)||''),p_kind:'chat',p_body:String(text).slice(0,500)}).catch(()=>{})}}})();
 </script>
 </body>
 </html>
