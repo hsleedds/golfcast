@@ -496,6 +496,11 @@ table.evr th{color:var(--mute);font-weight:600;font-size:11.5px}table.evr tr.win
 
 .lk.hi{box-shadow:0 0 0 3px var(--gold);animation:lkhi 1s ease-in-out 3}@keyframes lkhi{50%{box-shadow:0 0 0 6px #c9a86a55}}
 
+/* 캐디 자동 진행 + 확인 */
+.caask{border-color:var(--brass)}.caask .cabig{font-size:24px;font-weight:800;color:var(--gold);margin:2px 0}
+#caBan{position:fixed;left:8px;right:8px;bottom:calc(66px + var(--safe-b,0px));z-index:40;display:flex;align-items:center;gap:6px;background:rgba(12,28,20,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--brass);border-radius:12px;padding:9px 10px;font-size:14px;line-height:1.35;box-shadow:0 6px 18px #0008}
+#caBan .btn{white-space:nowrap}.cawarn{color:#ebb767;font-weight:700}
+
 .stlow{background:rgba(229,112,95,.08)}.stlow .stq{color:#ff7a6a}
 .stq{min-width:34px;text-align:right;font-size:17px}
 .adsub{position:sticky;top:0}
@@ -5161,6 +5166,61 @@ function lkCfgOpen(){const Z=S.cfg.lkZones.map(z=>({id:z.id,name:z.name,count:S.
   $('#lzAdd').onclick=()=>{sync();Z.push({id:'z'+Date.now().toString(36),name:'새 구역',count:10,cur:0});draw()};
   $('#lkZs').onclick=e=>{const b=e.target.closest('[data-lzdel]');if(!b)return;sync();Z.splice(+b.dataset.lzdel,1);draw()}}
 Object.assign(A,{lkCfg:()=>lkCfgOpen(),lkGo:e=>{const no=+e.dataset.no,l=S.lockers.find(x=>x.no===no);if(!l)return;view.lkZ=l.zone;view.lkHi=no;render();setTimeout(()=>{const b=$('#lk'+no);if(b)b.scrollIntoView({block:'center',behavior:'smooth'})},50);setTimeout(()=>{if(view.lkHi===no){view.lkHi=null}},4000)}});
+
+/* ===== 캐디 자동 진행 + 확인 (HS 12-05 09:06·09:23) =====
+ * 「캐디가 신경 안 써도 진행은 자동, 하지만 확인은 하도록」
+ * ① 라운드 시작: 배정표로 내 팀 자동 → 「맞나요?」[맞아요]  ② 홀 자동 넘김(띠 + 되돌리기)
+ * ③ 지난 홀 스코어 [확인](빈 칸·다른 값 알림)  ④ 핀 바뀌면 [확인]  ⑦ 라운드 끝 마무리 [확인]
+ * ⑤⑥(독촉·안전·낙뢰·클럽 요청·주문)은 이미 큰 창+확인 — 서버 받기는 캐디 창 몫. 캐디 화면은 관제·캐디 앱 똑같이(약속/캐디화면_맞춤). */
+const CA={key:()=>KEY+'-meCad',ban:null,banT:0};
+function caMe(){try{return localStorage.getItem(CA.key())||''}catch(x){return''}}
+function caSetMe(v){try{v?localStorage.setItem(CA.key(),v):localStorage.removeItem(CA.key())}catch(x){}}
+function caMyAssigned(){const me=caMe();if(!me)return null;const c=(S.caddies||[]).find(x=>x.name===me&&x.team);const t=c&&teamById(c.team);return t&&prog(t).state!=='done'?t:null}
+const caUnit=t=>/조$/.test(t.name||'')?'조':'팀';
+/* ① 라운드 시작 확인 — 「오늘 내 카트」 위에 */
+{const _vp=vPick;vPick=function(){const html=_vp(),me=caMe(),cs=(S.caddies||[]).filter(c=>c.team&&teamById(c.team));let top='';
+  if(!me&&cs.length)top=`<div class="card caask"><h3 style="margin:0 0 4px">${ic('caddie',20,'gold')} 나는 누구인가요?</h3><p class="mute" style="margin:0 0 8px">한 번만 고르면 배정표대로 오늘 맡을 팀이 자동으로 정해져요. 이 기기에 기억해요.</p><div class="chips" style="flex-wrap:wrap">${cs.map(c=>`<button class="chip" data-act="caMe" data-v="${esc(c.name)}">${esc(c.name)}</button>`).join('')}</div></div>`;
+  else if(me){const t=caMyAssigned();
+    top=t?`<div class="card caask"><div class="mute">${esc(me)} 캐디님, 오늘 맡은 ${caUnit(t)}</div><div class="cabig">${t.id.slice(1)}${caUnit(t)} · ${hm(t.tee)} 출발</div><div class="mute" style="margin:2px 0 10px">${t.players.length}명 · ${t.players.map((n,i)=>esc(pvOf(t,i)==='d'?'선수 '+(i+1):n)).join(', ')}</div>
+      <div class="row" style="gap:8px"><button class="btn line" style="flex:1" data-act="caNotMe">다른 사람이에요</button><button class="btn" style="flex:1.6;min-height:50px" data-act="pickTeam" data-id="${t.id}">${ic('check',18)} 맞아요, 시작</button></div></div>`
+     :`<div class="card mute">${esc(me)} 캐디님에게 배정된 팀이 아직 없어요. 아래에서 고르거나 관제실에 배정을 부탁하세요. <button class="btn sm line" data-act="caNotMe">다른 사람이에요</button></div>`}
+  return top?html.replace('<div class="card"><div class="list">',top+'<div class="card"><div class="list">'):html}}
+/* 띠(아래쪽, 확인 단추) */
+function caBanner(html,acts,ms){CA.ban={html,acts};clearTimeout(CA.banT);caBanDraw();if(ms)CA.banT=setTimeout(()=>{CA.ban=null;caBanDraw()},ms)}
+function caBanDraw(){let b=$('#caBan');if(!CA.ban||S.role!=='caddie'){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='caBan';document.body.appendChild(b)}
+  b.innerHTML=`<div class="grow">${CA.ban.html}</div>${CA.ban.acts.map(a=>`<button class="btn sm ${a.cls||''}" data-ca="${a.k}">${a.n}</button>`).join('')}`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(!b)return;const a=CA.ban&&CA.ban.acts.find(x=>x.k===b.dataset.ca);CA.ban=null;caBanDraw();if(a&&a.fn)a.fn()});
+/* ② 홀 자동 넘김 + ③ 지난 홀 스코어 확인 + ④ 핀 바뀜 + ⑦ 라운드 끝 */
+function caScoreNote(t,h){const sc=scoreOf(t.id,h),n=t.players.length,miss=t.players.filter((_,i)=>sc[i]==null).length,gc=t.players.filter((_,i)=>gcOf(t.id,h,i)!=null).length;
+  return{miss,gc,txt:miss?`${h}번 홀 스코어 ${miss}칸 비었어요`:gc?`${h}번 홀 골퍼 값이 다른 칸 ${gc}개`:`${h}번 홀 ${t.players.map((_,i)=>sc[i]).join('·')}`}}
+function caConfirmed(t,h){return!!(((S.hconf||{})[t.id]||{})[h])}
+function caConfirm(t,h){S.hconf=S.hconf||{};(S.hconf[t.id]=S.hconf[t.id]||{})[h]=NOW();DB.save(S)}
+function caTick(){if(S.role!=="caddie")return;const t=myTeam();if(!t){CA.last=null;return}const p=prog(t);
+  const st=CA.st&&CA.st.t===t.id?CA.st:(CA.st={t:t.id,hole:p.state==='play'?p.hole:null,done:p.state==='done',pin:{}});
+  if(p.state==='play'&&st.hole!=null&&p.hole!==st.hole){const prev=st.hole;st.hole=p.hole;
+    const half=Math.floor((p.hole-1)/9);if(view.half!==half&&!view.halfManual)view.half=half;
+    const sn=caScoreNote(t,prev);try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}
+    caBanner(`<b>${p.hole}번 홀</b>로 넘어갔어요<br><span class="${sn.miss||sn.gc?'cawarn':'mute'}">${sn.txt}</span>`,
+      sn.miss||sn.gc?[{k:'go',n:'입력하기',fn:()=>{view.half=Math.floor((prev-1)/9);S.tab='score';render()}},{k:'undo',n:'되돌리기',cls:'line',fn:()=>{view.yAuto=false;view.yHole=prev;view.half=Math.floor((prev-1)/9);view.halfManual=true;render()}}]
+      :[{k:'ok',n:'확인',fn:()=>{caConfirm(t,prev);toast(`${prev}번 홀 스코어 확인`)}},{k:'undo',n:'되돌리기',cls:'line',fn:()=>{view.yAuto=false;view.yHole=prev;view.half=Math.floor((prev-1)/9);view.halfManual=true;render()}}],15000);render(true)}
+  else if(p.state==='play'&&st.hole==null)st.hole=p.hole;
+  if(p.state==='play'){const h=p.hole,pin=(S.pins[h]||[]).slice(-1)[0],k=pin?String(pin.t||'')+pin.x+pin.y:'';
+    if(st.pin[h]===undefined)st.pin[h]=k;else if(k&&st.pin[h]!==k){st.pin[h]=k;caBanner(`<b>${h}번 홀 핀이 바뀌었어요</b><br><span class="mute">${pin.by?esc(pin.by)+' · ':''}앞에서 ${Math.round((1-pin.y)*S.cfg.greenDepth)}m</span>`,[{k:'ok',n:'확인'},{k:'see',n:'야디지',cls:'line',fn:()=>{S.tab='yard';view.yAuto=true;render()}}],0)}}
+  if(p.state==='done'&&!st.done){st.done=true;caEnd(t)}}
+function caEnd(t){const H=S.cfg.holes,empty=[];for(let h=1;h<=H;h++){if(t.players.some((_,i)=>scoreOf(t.id,h)[i]==null))empty.push(h)}
+  modal(`<h3 style="margin:0 0 6px">${ic('check',20,'gold')} 라운드 끝 · 마무리</h3>
+   <div class="list">
+    <div><span class="grow">스코어 ${H}홀</span>${empty.length?`<b class="cawarn">${empty.join('·')}번 비었어요</b>`:'<b style="color:#7fd39a">다 들어갔어요</b>'}</div>
+    <div><span class="grow">스코어카드 보내기</span><button class="btn sm line" data-ca2="send">보내기</button></div>
+    ${F('note')?`<div><span class="grow">클럽 개수·끝 사진</span><button class="btn sm line" data-ca2="note">캐디수첩</button></div>`:''}
+    <div><span class="grow">오늘 근무</span><span class="mute">${(S.teams||[]).filter(x=>(S.caddies||[]).some(c=>c.team===x.id&&c.name===caMe())).length||1}팀 · ${hm(t.tee)} 출발</span></div></div>
+   <p class="mute" style="font-size:12px;margin:8px 0 0">[확인]을 누르면 관제실에 「마무리 확인」이 가요.</p>`,()=>{commit(`${t.id.slice(1)}${caUnit(t)} 라운드 마무리 확인`,()=>{S.hconf=S.hconf||{};(S.hconf[t.id]=S.hconf[t.id]||{}).end=NOW()})},'확인')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ca2]');if(!b)return;$('#modal').classList.remove('on');
+  if(b.dataset.ca2==='send'){S.tab='score';render();setTimeout(()=>{const x=document.querySelector('[data-act=scSendOpen]');if(x)x.click()},80)}else{S.tab='more';view.more='note';render()}});
+MODS.tick.push(caTick);
+Object.assign(A,{caMe:e=>{caSetMe(e.dataset.v);render()},caNotMe:()=>{caSetMe('');render()}});
+{const _h=A.half;if(_h)A.half=e=>{view.halfManual=true;_h(e)}}
+setInterval(()=>{try{caTick()}catch(x){}},5000);
 
 /* =========================================================
    서브 작업 I — 사무 업무 (v2026.12.02b)
