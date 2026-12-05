@@ -661,7 +661,7 @@ body.yfs-on{overflow:hidden}
    - 서버(Supabase) 연결 시 DB 객체만 교체
    ========================================================= */
 const VERSION='v2026.12.02b';
-const CADDIE_VER='v2026.12.05i-test';
+const CADDIE_VER='v2026.12.05j-test';
 const SHARE=null;   /* 공유용 복사본이면 {exp,label}, 아니면 null */
 if(SHARE&&Date.now()>new Date(SHARE.exp).getTime()){
   document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;color:#eef0e8;background:#0c1a14;font-family:sans-serif"><div><div style="font-size:20px;font-weight:800;color:#c9a86a;margin-bottom:10px">Roundcast Control</div><div style="font-size:16px;line-height:1.6">이 시연 링크는 기간이 끝났어요.<br>라운드캐스트에 새 링크를 요청해 주세요.</div><div style="margin-top:14px;font-size:13px;color:#9fb1a6">teamroundcast@gmail.com</div></div></div>';
@@ -6767,8 +6767,8 @@ function cvTapCard(){const t=myTeam();let el=document.getElementById('cvTap');co
   if(!r){if(el)el.remove();CVT.key='';return}
   const recs=cvRecs(t,r.rem),own=recs.some(x=>x.own);
   if(!el){el=document.createElement('div');el.id='cvTap';document.body.appendChild(el)}
-  el.innerHTML=`<div class="mute">찍은 곳에서 핀까지</div><b>${r.rem}<small>m</small></b><div class="cvr">${own?recs.map(x=>`<span>${esc(pName(t,x.i).slice(0,3))} <b>${esc(x.c)}</b></span>`).join(''):`<span>보통 거리 기준 <b>${esc(cvDefClub(r.rem))}</b></span>`}</div>`;
-  const key=t.id+':'+r.h+':'+r.rem;if(key!==CVT.key){CVT.key=key;if(cvOn(t)&&CV.unlocked){cvSpeak(`찍은 곳에서 핀까지 ${r.rem}미터. `+(own?recs.map(x=>`${pName(t,x.i)} 님 ${cvSay(x.c)}`).join(', '):`보통 거리 기준 ${cvSay(cvDefClub(r.rem))}`)+'.');CV.at=Date.now()}}}
+  el.innerHTML=`<div class="mute">찍은 곳에서 핀까지${CVT.est&&CVT.estTap===NBC.tap?' · 추정':''}</div><b>${r.rem}<small>m</small></b><div class="cvr">${own?recs.map(x=>`<span>${esc(pName(t,x.i).slice(0,3))} <b>${esc(x.c)}</b></span>`).join(''):`<span>보통 거리 기준 <b>${esc(cvDefClub(r.rem))}</b></span>`}</div>`;
+  const key=t.id+':'+r.h+':'+r.rem;if(key!==CVT.key){CVT.key=key;if(cvOn(t)&&CV.unlocked){cvSpeak(`${CVT.est&&CVT.estTap===NBC.tap?'추정, ':''}찍은 곳에서 핀까지 ${r.rem}미터. `+(own?recs.map(x=>`${pName(t,x.i)} 님 ${cvSay(x.c)}`).join(', '):`보통 거리 기준 ${cvSay(cvDefClub(r.rem))}`)+'.');CV.at=Date.now()}}}
 (function(){const old=render;render=function(){const r=old.apply(this,arguments);try{setTimeout(cvTapCard,50)}catch(x){}return r}})();
 setInterval(()=>{try{cvTapCard()}catch(x){}},1500);
 
@@ -6781,32 +6781,32 @@ function cvCross(P,u,poly,T){/* 가로선 P+t·u 와 선(poly) 교차 → t 목�
   const t=((a.x-P.x)*ey-(a.y-P.y)*ex)/den,s=((a.x-P.x)*u.y-(a.y-P.y)*u.x)/den;if(s>=0&&s<=1)out.push(t)}return out}
 function cvFive(){if(!document.querySelector('#nbCv')||typeof NBC==='undefined'||!NBC.data)return{why:'nomap'};
   const h=view.nbH||1,o=nbHole(h),d=o.d;if(!d||!d.tee||!d.c)return{why:'nomap'};
-  /* 경계선: 남부CC 자료는 d.lines(OB·해저드·경계선 geo.o·z·l), 있으면 d.bd(L·R)도 */
-  const lines=(d.lines||[]).slice();if(d.bd){[d.bd.L,d.bd.R].forEach(x=>{const q=nbBdP(x);if(q.length>=2)lines.push(q)})}
-  if(!lines.length)return{why:'nobd'};
+  /* 가운데 점 정하는 순서(약속 카트_클럽추천 v0, HS 12-05 12:23): ① 구장이 그린 경계선(d.bd) ② 우리 야디지 OB·해저드·경계선(d.lines) ③ 홀 중심선. ②③은 「추정」 */
   const cart=NBC.pos&&nzDist(NBC.pos,d.c)<1500?NBC.pos:null;if(!cart)return{why:'nopos'};
   const T=cvXY(d.tee),P=T.to(cart),G=T.to(d.c),len=Math.hypot(G.x,G.y)||1,u={x:-G.y/len,y:G.x/len};   /* u = 홀 방향에 직각 */
-  /* 페어웨이 가운데(티 → 겨냥점 → 그린 선)가 가로선과 만나는 곳 t0 — 그 양옆에서 가장 가까운 경계가 좌·우 끝 */
   const route=[d.tee].concat(d.dl&&d.dl.length?d.dl:d.aim?[d.aim]:[]).concat([d.c]);const tc=cvCross(P,u,route,T);
-  const t0=tc.length?tc.reduce((m,x)=>Math.abs(x)<Math.abs(m)?x:m):0;
-  const all=[];lines.forEach(l=>cvCross(P,u,l,T).forEach(t=>all.push(t)));
-  const lo=Math.max(-Infinity,...all.filter(t=>t<t0-2)),hi=Math.min(Infinity,...all.filter(t=>t>t0+2));
-  if(!isFinite(lo)||!isFinite(hi)||hi-lo<20||hi-lo>400)return{why:'nocross'};
-  const mid=(lo+hi)/2,toward=mid>0?-1:1;   /* 카트(t=0) 쪽 */
+  const t0=tc.length?tc.reduce((m,x)=>Math.abs(x)<Math.abs(m)?x:m):null;
+  const bounds=ls=>{if(t0==null)return null;const all=[];ls.forEach(l=>cvCross(P,u,l,T).forEach(t=>all.push(t)));const lo=Math.max(-Infinity,...all.filter(t=>t<t0-2)),hi=Math.min(Infinity,...all.filter(t=>t>t0+2));return isFinite(lo)&&isFinite(hi)&&hi-lo>=20&&hi-lo<=400?{lo,hi}:null};
+  const bdL=d.bd?[nbBdP(d.bd.L),nbBdP(d.bd.R)].filter(q=>q.length>=2):[];
+  let B=bdL.length?bounds(bdL):null,src='bd';
+  if(!B&&(d.lines||[]).length){B=bounds(d.lines);src='lines'}
+  if(!B){if(t0==null)return{why:'nocross'};src='center'}
+  const lo=B?B.lo:-Infinity,hi=B?B.hi:Infinity,mid=B?(lo+hi)/2:t0,toward=mid>0?-1:1;   /* 카트(t=0) 쪽 */
+  const est=src!=='bd';
   const tgt=(typeof nbPinOf==='function'&&nbPinOf(h,o.g))||d.c;
   const pts=[[-30,'카트 쪽 30m'],[-15,'카트 쪽 15m'],[0,'가운데'],[15,'먼 쪽 15m'],[30,'먼 쪽 30m']].map(([off,lab])=>{const tt=mid-toward*off;
     const q={x:P.x+u.x*tt,y:P.y+u.y*tt},ll=T.ll(q),ok=tt>=lo-0.5&&tt<=hi+0.5;return{lab,ll,ok,rem:Math.round(nzDist(ll,tgt))}});
-  return{h,pts,w:Math.round(hi-lo)}}
+  return{h,pts,w:B?Math.round(hi-lo):null,src,est}}
 function cvClubFor(t,m){const r=cvRecs(t,m),own=r.some(x=>x.own);return own?r.map(x=>`${esc(pName(t,x.i).slice(0,3))} ${esc(x.c)}`).join(' · '):`보통 ${esc(cvDefClub(m))}`}
 Object.assign(A,{
   cvRec:()=>{const t=myTeam();if(!t)return;CV.unlocked=true;const f=cvFive();
     const why={nomap:'',nobd:'이 홀은 구장 경계선 자료가 없어서 점 5개를 만들 수 없어요.',nopos:'카트 위치를 아직 몰라요(위치 켜기). 지도에 직접 찍어 주세요.',nocross:'카트와 나란한 선에서 코스 양쪽 경계를 찾지 못했어요(카트가 홀 옆인지 확인). 지도에 직접 찍어 주세요.'}[f.why]||'';
-    const A5=f.pts?`<p class="mute" style="margin:0 0 6px">카트와 나란한 선 위, 공이 있을 법한 점을 고르세요.</p><div class="cv5">${f.pts.map((p,k)=>`<button class="btn ${p.ok?'':'gray'}" data-act="cvPick" data-k="${k}" ${p.ok?'':'disabled'}><span>${p.lab}</span><b>${p.ok?p.rem+'m':'경계 밖'}</b><small>${p.ok?cvClubFor(t,p.rem):''}</small></button>`).join('')}</div>`:(why?`<p class="mute">${why}</p>`:'');
-    CVT.five=f.pts||null;CVT.h=f.h;
+    const A5=f.pts?`<p class="mute" style="margin:0 0 6px">카트와 나란한 선 위, 공이 있을 법한 점을 고르세요.${f.est?` <b style="color:#e0b35a">추정</b> — ${f.src==='lines'?'야디지 OB·해저드 선 기준':'홀 가운데 선 기준'}`:''}</p><div class="cv5">${f.pts.map((p,k)=>`<button class="btn ${p.ok?'':'gray'}" data-act="cvPick" data-k="${k}" ${p.ok?'':'disabled'}><span>${p.lab}</span><b>${p.ok?p.rem+'m':'경계 밖'}</b><small>${p.ok?cvClubFor(t,p.rem):''}</small></button>`).join('')}</div>`:(why?`<p class="mute">${why}</p>`:'');
+    CVT.five=f.pts||null;CVT.h=f.h;CVT.fiveEst=!!f.est;
     modal(`<h3>클럽 추천 — 공이 어디쯤 있나요?</h3>${A5}<button class="btn gray" style="width:100%;margin-top:8px" data-act="cvByTap">지도에 직접 찍기</button><button class="btn gray" style="width:100%;margin-top:6px" data-act="cvCartArm">시험: 가상 카트 위치 찍기</button>`,null)},
   cvCartArm:()=>{closeModal();CV.arm=true;toast('지도에서 카트를 세울 곳을 눌러 주세요');cvFakeChip()},
   cvCartOff:()=>{CV.fake=null;CV.arm=false;cvFakeChip();try{nbPaint()}catch(x){};render()},
-  cvPick:e=>{const p=CVT.five&&CVT.five[+e.dataset.k];if(!p||!p.ok)return;closeModal();NBC.tap=p.ll;render();try{nbPaint()}catch(x){}},
+  cvPick:e=>{const p=CVT.five&&CVT.five[+e.dataset.k];if(!p||!p.ok)return;closeModal();CVT.est=CVT.fiveEst;NBC.tap=p.ll;CVT.estTap=NBC.tap;render();try{nbPaint()}catch(x){}},
   cvByTap:()=>{closeModal();toast('지도에서 공이 있는 곳을 눌러 주세요')}
 });
 /* 야디지 화면 [클럽 추천] 단추 — 모든 팀(캐디·노캐디) */
