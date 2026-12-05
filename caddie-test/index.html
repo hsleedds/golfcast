@@ -593,6 +593,32 @@ body.yfs-on{overflow:hidden}
 .foot-logo{display:inline-flex;align-items:center;gap:6px}.foot-logo img{width:18px;height:24px}
 .rolewrap{display:none!important}
 .oe{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}.oe .oek{flex:0 0 auto;min-width:auto;padding:0 10px;white-space:nowrap;height:34px}.oe .oek.auto{opacity:.85;border-style:dashed}.oe .oek:disabled:not(.on){opacity:.35}
+.srr{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}.srr .srk{flex:0 0 auto;min-width:auto;padding:0 10px;white-space:nowrap;height:34px}.srr .srk small{font-size:10.5px;opacity:.8;margin-left:3px}.srr .srk.out{opacity:.45}
+.srT{display:block;font-style:normal;font-size:9px;line-height:1;color:var(--c,#c9a86a)}.srN{font-size:12px;margin:0 0 6px}
+.srbox{border:1px solid rgba(201,168,106,.3);border-radius:8px;padding:6px 8px}
+/* 내 귀에 캐디: 시상 신청 */
+.awbtn{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.awev{background:var(--card,#142a20);border:1px solid #c9a86a55;border-radius:10px;padding:8px 10px;margin:6px 0;text-align:center;line-height:1.5}
+.awmode{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.awmode label{display:inline-flex;align-items:center;gap:5px;border:1px solid #c9a86a55;border-radius:9px;padding:7px 10px;min-height:38px;cursor:pointer}
+.awp{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #ffffff14;min-height:42px;cursor:pointer}
+.awp input{width:20px;height:20px}.awp.off{opacity:.5}
+.awrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #ffffff14;font-size:13.5px}
+/* 관제실 큰 알림 창 (calert.js) — #pacepop 모양을 따르고, 모달보다 위 */
+#calpop{position:fixed;inset:0;z-index:55;background:#000b;display:none;align-items:center;justify-content:center;padding:20px}
+#calpop.on{display:flex}
+#calpop .box{background:#1d2a20;border:2px solid var(--brass,#c9a86a);border-radius:18px;padding:22px 18px;text-align:center;max-width:360px;width:100%;max-height:calc(100% - 20px);overflow:auto}
+#calpop.red .box{background:#3a1512;border-color:#e0574a;animation:calpulse 1.2s ease-in-out infinite}
+#calpop.green .box{background:#12301f;border-color:#5fbf7f}
+#calpop h3{font-size:24px;margin:8px 0;color:#ffd27a;line-height:1.25}
+#calpop.red h3{color:#ffb3a8}#calpop.red svg{stroke:#ff8a7a}
+#calpop .caltxt{font-size:17px;line-height:1.45;margin:0 0 8px;color:var(--ink,#eef0e8)}
+#calpop .calnote{font-size:15px;margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#c9a86a22;color:#ffd27a;text-align:left}
+#calpop .calacts{display:flex;gap:8px}
+#calpop .calacts .btn{flex:1;height:52px;font-size:18px}
+#calpop .calacts .btn.line{flex:.8;font-size:15px}
+@keyframes calpulse{0%,100%{box-shadow:0 0 0 0 #e0574a66}50%{box-shadow:0 0 0 10px #e0574a00}}
+@media (prefers-reduced-motion:reduce){#calpop.red .box{animation:none}}
 </style>
 </head>
 <body>
@@ -621,7 +647,7 @@ body.yfs-on{overflow:hidden}
    - 서버(Supabase) 연결 시 DB 객체만 교체
    ========================================================= */
 const VERSION='v2026.12.02b';
-const CADDIE_VER='v2026.12.05c-test';
+const CADDIE_VER='v2026.12.05d-test';
 const SHARE=null;   /* 공유용 복사본이면 {exp,label}, 아니면 null */
 if(SHARE&&Date.now()>new Date(SHARE.exp).getTime()){
   document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;color:#eef0e8;background:#0c1a14;font-family:sans-serif"><div><div style="font-size:20px;font-weight:800;color:#c9a86a;margin-bottom:10px">Roundcast Control</div><div style="font-size:16px;line-height:1.6">이 시연 링크는 기간이 끝났어요.<br>라운드캐스트에 새 링크를 요청해 주세요.</div><div style="margin-top:14px;font-size:13px;color:#9fb1a6">teamroundcast@gmail.com</div></div></div>';
@@ -6247,13 +6273,16 @@ try{const _d=new Date().toLocaleDateString("sv");if(S.oecdDay!==_d){S.oecd={};S.
    pace = 기존 「빠른 진행 부탁드립니다」 큰 창(pacePop) → [확인]이면 ctl_msg_send kind 'ack'(p_ref=받은 id)
    chat = 채팅(관제실 ↔ 내 카트)에 들어옴. 캐디가 관제실에 쓴 채팅은 ctl_msg_send kind 'chat'(to hq)로도 보냄.
    팀 맞추기: 내 카트 id 또는 가상 시험 팀(주소 ?who=t1.caddie / 더보기 카드에서 고름) — 둘 다 없으면 시험판에선 모두 받음. */
+window.CMSG_KINDS=window.CMSG_KINDS||{};  /* 다른 종류(alert·club·order·assign …)는 다른 모듈이 여기에 등록: CMSG_KINDS[kind]=(m,t)=>바뀌었으면 true (t는 내 팀, 없으면 null) */
 const CMSG={since:null,seen:{},busy:false,vt:(new URLSearchParams(location.search).get('who')||'').split('.')[0]||''};
 try{const v=localStorage.getItem(KEY+'-cmsg-vt');if(!CMSG.vt&&v)CMSG.vt=v}catch(x){}
 function cmsgOn(){return S.role==='caddie'&&typeof VCS!=='undefined'&&VCS.on&&VCS.room&&VCS.room.length>=12}
 function cmsgMine(m){const t=myTeam();if(t&&m.team===t.id)return true;if(CMSG.vt)return m.team===CMSG.vt;return true}
 async function cmsgPoll(){if(!cmsgOn()||CMSG.busy)return;CMSG.busy=true;
   try{const rows=await vcsRpc('ctl_msg_poll',{p_room:VCS.room,p_me:'caddie',p_since:CMSG.since||new Date(Date.now()-10*60e3).toISOString()});
-    let ch=false;(rows||[]).forEach(m=>{CMSG.since=m.created_at;if(CMSG.seen[m.id]||!cmsgMine(m))return;CMSG.seen[m.id]=1;const t=myTeam();if(!t)return;
+    let ch=false;(rows||[]).forEach(m=>{CMSG.since=m.created_at;if(CMSG.seen[m.id]||!cmsgMine(m))return;CMSG.seen[m.id]=1;const t=myTeam();
+      const H=m.kind!=='pace'&&m.kind!=='chat'&&window.CMSG_KINDS&&CMSG_KINDS[m.kind];if(H){try{if(H(m,t))ch=true}catch(x){}return}
+      if(!t)return;
       if(m.kind==='pace'){if(!S.notices.some(n=>n.srv===m.id)){S.notices.push({id:nid(),to:t.id,text:m.body||'빠른 진행 부탁드립니다.',lvl:'amber',t:NOW(),recalled:false,k:'pace',srv:m.id});ch=true}}
       else if(m.kind==='chat'){if(!S.msgs.some(x=>x.srv===m.id)){postMsg('hq','c'+t.id,m.body||'',{srv:m.id});ch=true;try{navigator.vibrate&&navigator.vibrate(120)}catch(x){}}}});
     if(ch){DB.save(S);pacePop();render(true)}}catch(e){}finally{CMSG.busy=false}}
@@ -6264,6 +6293,329 @@ setInterval(()=>{try{cmsgPoll()}catch(x){}},3000);
 /* 캐디 → 관제실 채팅도 서버로 */
 (function(){const old=postMsg;postMsg=function(from,to,text,extra){old(from,to,text,extra);
   if(cmsgOn()&&to==='hq'&&/^c/.test(from)&&!(extra&&(extra.srv||extra.auto))){const t=myTeam();vcsRpc('ctl_msg_send',{p_room:VCS.room,p_from:'caddie',p_to:'hq',p_team:(CMSG.vt||(t&&t.id)||''),p_kind:'chat',p_body:String(text).slice(0,500)}).catch(()=>{})}}})();
+</script>
+<script>/* 내 귀에 캐디: srule */
+/* ---------- 오늘 게임 규칙: 멀리건 · 일파만파 · 다시 친 샷 (HS 12-05, 허브 약속/스코어_전송_v1 · 샷감지_v1) ----------
+   팀마다 그날만. S.srule[팀 id] = {mg:{on,per,split,f,b}, ilpa:{asked,on}, used:{[홀]:{[선수]:n}}, pen:{[홀]:{[선수]:{ob,hz}}}, prompted}
+   진짜 스코어(S.scores)는 그대로. 적용 스코어(멀리건 첫 샷 0타·일파만파)는 srApplied(t)로만 계산 — 동반자 스코어표·관제·캐디로 보낼 값.
+   화면은 원본 소스를 고치지 않고 vScore()·padHtml()이 만든 글자에 끼워 넣음(oecd.js와 겹치지 않게). */
+function srOf(tid){S.srule=S.srule||{};return S.srule[tid]}
+function srGet(tid){S.srule=S.srule||{};return S.srule[tid]=S.srule[tid]||{mg:null,ilpa:{asked:false,on:false},used:{},pen:{}}}
+/* 멀리건: 이 홀에서 쓸 수 있는 몫(전반·후반 나눔이면 그 반의 몫), 쓴 수, 남은 수 */
+function srHalfOf(h){return h<=HALF()?0:1}
+function srMgCap(r,h){const m=r&&r.mg;if(!m||!m.on)return 0;return m.split?(srHalfOf(h)?m.b:m.f):m.per}
+function srMgUsed(r,i,h){if(!r)return 0;let n=0;Object.keys(r.used||{}).forEach(k=>{const hh=+k;if(r.mg&&r.mg.split&&srHalfOf(hh)!==srHalfOf(h))return;n+=((r.used[k]||{})[i])||0});return n}
+function srMgLeft(r,i,h){return Math.max(0,srMgCap(r,h)-srMgUsed(r,i,h))}
+/* 적용 스코어: {[홀]: [선수별 오버 타수]} — 멀리건은 이미 0타라 그대로, 일파만파면 1번 홀 파보다 나쁜 사람을 파로 */
+function srIlpaHit(t){const r=srOf(t.id);if(!r||!r.ilpa||!r.ilpa.on)return false;const a=scoreOf(t.id,1);return liveIdx(t).some(i=>a[i]!=null&&a[i]<=0)}
+function srApplied(t){const out={};for(let h=1;h<=S.cfg.holes;h++){const a=scoreOf(t.id,h);out[h]=t.players.map((_,i)=>a[i]==null?null:a[i])}
+  if(srIlpaHit(t))out[1]=out[1].map(v=>v!=null&&v>0?0:v);return out}
+/* 보낼 때 붙일 표시: 홀별로 멀리건 수·일파만파 적용 여부 */
+function srExport(t){const r=srOf(t.id),ap=srApplied(t),hit=srIlpaHit(t);const out=[];for(let h=1;h<=S.cfg.holes;h++){const real=scoreOf(t.id,h);
+  out.push({hole:h,applied:ap[h],mulligan:t.players.map((_,i)=>((r&&r.used[h]||{})[i])||0),ilpa:h===1&&hit&&real.some((v,i)=>v!=null&&v!==ap[h][i])})}return out}
+
+/* 게임 전 설정 창(멀리건은 기본값 없음 — 예/아니요를 꼭 고름) */
+function srSetup(t){const r=srOf(t.id)||{},m=r.mg||null;
+  const rd=(n,v,l,on)=>`<label class="row" style="gap:6px"><input type="radio" name="${n}" value="${v}" ${on?'checked':''}> ${l}</label>`;
+  modal(`<h3>오늘 게임 규칙 (이 팀 · 오늘만)</h3>
+   <p class="mute">진짜 스코어는 그대로 두고, 동반자 스코어표·관제실에는 규칙을 적용한 스코어가 가요.</p>
+   <b>멀리건 쓸까요?</b><div class="row" style="gap:14px;margin:4px 0 6px">${rd('srMg','1','예',m&&m.on)}${rd('srMg','0','아니요',m&&!m.on)}</div>
+   <div class="srbox"><div class="row" style="gap:8px"><span class="mute grow">한 사람당 총</span><input type="number" id="srPer" value="${m&&m.on?m.per:2}" min="1" max="18" style="width:60px"><span class="mute">개</span></div>
+    <div class="mute" style="margin-top:6px">나눠 쓰기</div><div class="row" style="gap:14px">${rd('srSp','1','전반·후반 나눔',m&&m.on&&m.split)}${rd('srSp','0','아무 때나',!(m&&m.on&&m.split))}</div>
+    <div class="row" style="gap:6px;margin-top:4px"><span class="mute grow">나눌 때</span><span class="mute">전반</span><input type="number" id="srF" value="${m&&m.split?m.f:''}" min="0" max="9" placeholder="자동" style="width:54px"><span class="mute">후반</span><input type="number" id="srB" value="${m&&m.split?m.b:''}" min="0" max="9" placeholder="자동" style="width:54px"></div></div>
+   <div class="mute" style="margin-top:8px">일파만파는 1번 홀이 끝나면 한 번 물어봐요.${r.ilpa&&r.ilpa.asked?` 지금: <b>${r.ilpa.on?'함':'안 함'}</b> <button class="btn sm gray" data-act="srIlpaAsk">다시 정하기</button>`:''}</div>`,
+   ()=>{const p=document.querySelector('input[name=srMg]:checked');if(!p){toast('멀리건을 쓸지 「예」나 「아니요」를 골라 주세요');return false}
+     let mg={on:false,per:0,split:false,f:0,b:0};
+     if(p.value==='1'){const per=Math.max(1,Math.min(18,+$('#srPer').value||1));const split=(document.querySelector('input[name=srSp]:checked')||{}).value==='1';
+       let f=$('#srF').value===''?Math.ceil(per/2):Math.max(0,Math.min(9,+$('#srF').value)),b=$('#srB').value===''?per-f:Math.max(0,Math.min(9,+$('#srB').value));
+       if(split&&$('#srF').value!==''&&$('#srB').value==='')b=Math.max(0,per-f);
+       mg={on:true,per:split?f+b:per,split,f:split?f:0,b:split?b:0}}
+     commit(mg.on?`멀리건 ${mg.split?`전반 ${mg.f}·후반 ${mg.b}개`:`한 사람 ${mg.per}개`}로 정했어요`:'멀리건 없이 해요',()=>{const x=srGet(t.id);x.mg=mg;x.prompted=1})},'정하기')}
+/* 일파만파: 1번 홀이 모두 끝났을 때 한 번 */
+function srIlpaPrompt(t){modal(`<h3>일파만파 할까요?</h3><p class="mute">1번 홀에서 한 명이라도 파(또는 더 잘) 하면, 1번 홀은 모두 파로 올려요. 각자 진짜 스코어는 그대로 남아요.</p>
+   <div class="row" style="gap:8px;margin-top:8px"><button class="btn grow" id="srIy">예, 해요</button><button class="btn grow gray" id="srIn">아니요</button></div>`,null);
+  const go=on=>{closeModal();commit(on?'일파만파로 해요':'일파만파 안 해요',()=>{const x=srGet(t.id);x.ilpa={asked:true,on}})};
+  $('#srIy').onclick=()=>go(true);$('#srIn').onclick=()=>go(false);
+  /* 「취소」로 닫아도 다시 묻지 않게(설정 창에서 다시 정할 수 있음) */
+  $('#mCancel').onclick=()=>{closeModal();const x=srGet(t.id);if(!x.ilpa.asked){x.ilpa={asked:true,on:false};DB.save(S);render();toast('일파만파 안 해요 · 「규칙」에서 바꿀 수 있어요',false)}}}
+function srHole1Done(t){const a=scoreOf(t.id,1),L=liveIdx(t);return L.length>0&&L.every(i=>a[i]!=null)}
+/* 숫자 패드 아래 「다시 친 샷」 줄 */
+function srRow(t,pd){const r=srOf(t.id),m=r&&r.mg;const pn=(((r&&r.pen||{})[pd.h]||{})[pd.i])||{};const used=(((r&&r.used||{})[pd.h]||{})[pd.i])||0;
+  const left=srMgLeft(r,pd.i,pd.h);
+  return`<div class="srr"><span class="mute" style="font-size:11.5px">다시 친 샷</span>
+   ${m&&m.on?`<button class="pp srk ${left?'':'out'}" data-act="srMul">멀리건 <small>남은 ${left}${m.split?(srHalfOf(pd.h)?' 후반':' 전반'):''}</small></button>`:''}
+   <button class="pp srk" data-act="srPen" data-k="ob">OB +1</button><button class="pp srk" data-act="srPen" data-k="hz">해저드 +1</button>
+   ${used||pn.ob||pn.hz?`<span class="mute" style="font-size:11px">이 홀${used?` 멀리건 ${used}`:''}${pn.ob?` OB ${pn.ob}`:''}${pn.hz?` 해저드 ${pn.hz}`:''}</span>`:''}</div>`}
+function srPenApply(t,pd,k){const hi=HI(pd.h),max=S.cfg.doublePar?hi.par:5;const v=scoreOf(t.id,pd.h)[pd.i];const nv=Math.min(max,(v==null?0:v)+1);
+  commit(`${pd.h}번 홀 ${pName(t,pd.i)} ${k==='ob'?'OB':'해저드'} +1 (${hi.par+nv}타)`,()=>{const tt=teamById(t.id);caddieSet(tt,pd.h,pd.i,nv);const x=srGet(t.id);x.pen[pd.h]=x.pen[pd.h]||{};const o=x.pen[pd.h][pd.i]=x.pen[pd.h][pd.i]||{};o[k]=(o[k]||0)+1});view.sentAt=NOW()}
+function srMulApply(t,pd){commit(`${pd.h}번 홀 ${pName(t,pd.i)} 멀리건 (첫 샷 0타)`,()=>{const x=srGet(t.id);x.used[pd.h]=x.used[pd.h]||{};x.used[pd.h][pd.i]=(x.used[pd.h][pd.i]||0)+1})}
+
+Object.assign(A,{
+ srSet:()=>{const t=teamById(view.scoreTeam);if(t)srSetup(t)},
+ srIlpaAsk:()=>{const t=teamById(view.scoreTeam);if(t)setTimeout(()=>srIlpaPrompt(t),0)},
+ srPen:e=>{const t=teamById(view.scoreTeam),pd=view.pad;if(!t||!pd)return;srPenApply(t,pd,e.dataset.k)},
+ srMul:()=>{const t=teamById(view.scoreTeam),pd=view.pad;if(!t||!pd)return;const r=srOf(t.id);if(!r||!r.mg||!r.mg.on)return;
+   if(srMgLeft(r,pd.i,pd.h)>0){srMulApply(t,pd);return}
+   modal(`<h3>멀리건이 남지 않았어요</h3><p class="mute">${esc(pName(t,pd.i))}님은 ${r.mg.split?(srHalfOf(pd.h)?'후반':'전반')+' 몫을':'멀리건을'} 다 썼어요. 어떻게 기록할까요?</p>
+    <div class="row wrap" style="gap:6px;margin-top:8px"><button class="btn grow" id="srO1">OB +1</button><button class="btn grow" id="srO2">해저드 +1</button><button class="btn grow gray" id="srO3">그래도 멀리건</button></div>`,null);
+   $('#srO1').onclick=()=>{closeModal();srPenApply(t,pd,'ob')};$('#srO2').onclick=()=>{closeModal();srPenApply(t,pd,'hz')};$('#srO3').onclick=()=>{closeModal();srMulApply(t,pd)}}
+});
+
+/* 화면 끼우기: 스코어 머리줄 [규칙] · 1번 홀 「적용」 표시 · 패드 줄 · 처음 열 때/1번 홀 끝날 때 묻기 */
+(function(){const oldV=vScore;vScore=function(){let h=oldV.apply(this,arguments);const t=view.scoreTeam&&teamById(view.scoreTeam);
+  if(!t||view.sv==='grp')return h;const r=srOf(t.id),m=r&&r.mg;
+  const lab=!m?'규칙 ?':(m.on?`멀리건 ${m.split?m.f+'·'+m.b:m.per}`:'규칙')+(r.ilpa&&r.ilpa.on?' · 일파':'');
+  const btn=`<button class="btn sm ${m?'':'gray'}" data-act="srSet" title="오늘 게임 규칙(멀리건·일파만파)">${lab}</button>`;
+  const a=h.indexOf('스코어</span>');if(a>=0){const b=h.indexOf('</h2>',a);if(b>=0)h=h.slice(0,b)+btn+h.slice(b)}
+  if(srIlpaHit(t)){const real=scoreOf(t.id,1),ap=srApplied(t)[1];const ch=liveIdx(t).filter(i=>real[i]!=null&&real[i]!==ap[i]);
+    if(ch.length){h=h.replace('data-act="holeIn" data-h="1">1<small>','data-act="holeIn" data-h="1">1<em class="srT">적용</em><small>');
+      const note=`<div class="note srN">적용 스코어 · 일파만파: 1번 홀 ${ch.map(i=>`${esc(pName(t,i))} ${HI(1).par+real[i]}→${HI(1).par}타`).join(', ')} (진짜 스코어는 그대로)</div>`;
+      const k=h.indexOf('<div class="score-wrap');if(k>=0)h=h.slice(0,k)+note+h.slice(k)}}
+  /* 캐디가 내 팀 스코어를 처음 열 때 한 번 · 1번 홀이 끝나면 일파만파 한 번 */
+  if(S.role==='caddie'&&myTeam()&&myTeam().id===t.id&&!view.priv){
+    const x=srGet(t.id);
+    if(!x.mg&&!x.prompted){x.prompted=1;DB.save(S);setTimeout(()=>{if(!$('#modal').classList.contains('on'))srSetup(t)},60)}
+    else if(!x.ilpa.asked&&srHole1Done(t)&&!SR_ASKING){SR_ASKING=1;setTimeout(()=>{SR_ASKING=0;const y=srGet(t.id);if(y.ilpa.asked||$('#modal').classList.contains('on'))return;srIlpaPrompt(t)},250)}}
+  return h}})();
+var SR_ASKING=0;
+(function(){const oldP=padHtml;padHtml=function(t,pd){const h=oldP.apply(this,arguments);if(!t||!pd)return h;
+  const k=h.lastIndexOf('<div class="row" style="gap:6px;margin-top:6px"><button class="btn sm gray" data-act="padMove"');
+  return k>=0?h.slice(0,k)+srRow(t,pd)+h.slice(k):h.replace(/<\/div>$/,srRow(t,pd)+'</div>')}})();
+
+/* 그날만: 날짜 바뀌면 지움 */
+try{const _d=new Date().toLocaleDateString("sv");if(S.sruleDay!==_d){S.srule={};S.sruleDay=_d;DB.save(S)}}catch(x){}
+</script>
+<script>/* 내 귀에 캐디: award */
+/* ====== 시상 이벤트 → 관제실로 전달 (HS 12-05, 허브 약속/스코어_전송_v1.md 「시상 이벤트」) ======
+   - 판정은 관제 앱의 computeAwards()를 그대로 씀(새로 만들지 않음). 단, HS 결정대로 홀인원·알바트로스·이글·사이클 버디·
+     언더파·이븐파·3연속 버디는 구장 설정과 관계없이 늘 잡고, 롱기스트·니어리스트는 시상이 아니므로 뺌.
+   - 내 팀에 새 이벤트가 생기면(축하 창이 닫힌 뒤) 「관제실로 전달할까요?」 한 번만 묻기 → 이름 넣기(모두/사람마다/이름 없이, 본인 동의만).
+   - 캐디가 직접: 스코어 머리줄 [시상 신청] → 에이지 슈트·생애 첫 싱글·첫 언더파·첫 80대·라이프 베스트.
+   - 기록 S.awards[팀] = [{id,kind,label,hole,players:[i],names,nameOk:[i],rec,sent,t}] — commit이라 되돌리기 가능.
+     보내기는 5초 뒤(그 사이 되돌리면 안 보냄). 서버 무전이 꺼져 있으면 이 기기에만 두고, 켜지면 그때 보냄.
+   - 서버: ctl_msg_send(p_from 'caddie', p_to 'hq', p_kind 'award', p_body JSON). 보낸 뒤 취소하면 {op:'cancel'}을 한 번 더 보냄. */
+const AW={q:[],base:{},cur:null,busy:false};
+const AW_FORCE={hio:1,alb:1,eagle:1,cycle:1,under:1,even:1,brun:1};   /* 늘 잡는 것(HS 12-05) */
+const AW_NOT={long:1,near:1};                                           /* 시상 아님 — 스코어표 표시만 */
+const AW_ROUND={under:1,even:1,nobogey:1,age:1};                        /* 라운드 전체 기록(홀 없음) */
+const AW_MANUAL=[['age','에이지 슈트'],['single1','생애 첫 싱글'],['under1','첫 언더파'],['eighty1','첫 80대'],['best','라이프 베스트']];
+function awList(tid){S.awards=S.awards||{};return S.awards[tid]||(S.awards[tid]=[])}
+function awSrvOn(){return typeof VCS!=='undefined'&&VCS.on&&VCS.room&&VCS.room.length>=12}
+/* 내 팀 이벤트: 관제 computeAwards()를 HS 기준으로 잠깐 바꾼 설정으로 돌림 */
+function awEvents(t){
+  const base=(S.cfg.awards||AWARD_DEF),saved=S.cfg.awards;
+  const cfg=base.filter(a=>!AW_NOT[a.kind]).map(a=>{const b=Object.assign({},a);if(AW_FORCE[b.id]||AW_FORCE[b.kind])b.on=true;if(b.kind==='birdrun')b.n=Math.min(+b.n||3,3);return b});
+  AWARD_DEF.forEach(d=>{if((AW_FORCE[d.id])&&!cfg.some(a=>a.kind===d.kind)){const b=Object.assign({},d);b.on=true;if(b.kind==='birdrun')b.n=3;cfg.push(b)}});
+  let out=[];const allT=S.teams;S.cfg.awards=cfg;S.teams=[t];try{out=computeAwards()}finally{S.cfg.awards=saved;S.teams=allT}   /* 내 팀만 계산(빠르게) */
+  return out.filter(w=>w.t.id===t.id&&!AW_NOT[w.a.kind]).map(w=>({key:w.key,kind:w.a.kind,label:w.a.name,rec:w.rec,i:w.i,hole:AW_ROUND[w.a.kind]?null:(w.hs[0]||null),holes:w.hs}))}
+function awScan(){
+  if(S.role!=='caddie')return;const t=myTeam();if(!t)return;
+  S.awAsked=S.awAsked||{};const ev=awEvents(t),now=new Set(ev.map(e=>e.key));
+  if(!AW.base[t.id]){AW.base[t.id]=1;ev.forEach(e=>{if(!S.awAsked[e.key])S.awAsked[e.key]='base'});return}   /* 열 때 이미 있던 것은 묻지 않음 */
+  AW.q=AW.q.filter(e=>now.has(e.key));                                   /* 스코어를 고쳐 사라진 것은 빼기 */
+  ev.forEach(e=>{if(!S.awAsked[e.key]&&!AW.q.some(x=>x.key===e.key))AW.q.push(Object.assign({tid:t.id},e))});
+  awNext()}
+function awNext(){
+  if(!AW.q.length||(typeof CEL!=='undefined'&&(CEL.cur||CEL.q.length))||$('#modal').classList.contains('on'))return;
+  const e=AW.q.shift(),t=teamById(e.tid);if(!t||S.awAsked[e.key])return awNext();
+  S.awAsked[e.key]='ask';DB.save(S);                                     /* 한 번만 묻기 */
+  modal(`<div style="text-align:center">${ic('trophy',40,'gold')}</div><h3 style="margin:6px 0">이 이벤트를 시상하도록 관제실로 전달할까요?</h3>
+    <div class="awev"><b>${esc(e.label)}</b> · ${esc(pName(t,e.i))} 님<br><span class="mute">${e.hole?e.hole+'번 홀 · ':''}${esc(e.rec||'')}</span></div>
+    <p class="mute">다음 화면에서 이름을 넣을지 정해요. 이름은 본인이 동의한 경우에만 보내요.</p>`,
+    ()=>{awNames(t,{kind:e.kind,label:e.label,hole:e.hole,holes:e.holes,rec:e.rec,players:[e.i],key:e.key,auto:true});return false},'전달');
+  const c=$('#mCancel');if(c){c.textContent='안 함';c.onclick=()=>{S.awAsked[e.key]='skip';DB.save(S);closeModal();toast('전달하지 않았어요. 필요하면 스코어 위 「시상 신청」으로 보낼 수 있어요');setTimeout(awNext,400)}}}
+/* 이름 넣기: 모두 넣기 / 사람마다 넣고 빼기 / 이름 없이(기본) */
+function awNames(t,d){
+  const row=i=>{const hid=pvOf(t,i)==='h',me=d.players.includes(i);
+    return`<label class="awp ${hid?'off':''}"><input type="checkbox" class="awOk" data-i="${i}" ${hid?'disabled':''}><span class="grow"><b>${esc(pName(t,i))}</b>${me?' <span class="own">기록</span>':' <span class="mute">동반자</span>'}</span><span class="mute">${hid?'이름 가리기 중':'본인이 동의했어요'}</span></label>`};
+  const ids=t.players.map((_,i)=>i).filter(i=>pvOf(t,i)!=='d').sort((a,b)=>(d.players.includes(b)?1:0)-(d.players.includes(a)?1:0));
+  modal(`<h3 style="margin:0 0 4px">이름을 넣을까요?</h3><p class="mute" style="margin:0 0 8px">${esc(d.label)}${d.hole?' · '+d.hole+'번 홀':''}${d.rec?' · '+esc(d.rec):''}<br>이름은 <b>본인이 동의한 경우에만</b> 보내요.</p>
+    <div class="awmode">${[['none','이름 없이'],['all','모두 넣기'],['each','사람마다 넣고 빼기']].map(([v,l],k)=>`<label><input type="radio" name="awM" value="${v}" ${k===0?'checked':''} onchange="awMode(this.value)"> ${l}</label>`).join('')}</div>
+    <div id="awAll" style="display:none"><label class="awp"><input type="checkbox" id="awAllOk"><span class="grow">모두 본인이 동의했어요</span></label><div class="mute">이름 가리기 중인 분은 빠져요.</div></div>
+    <div id="awEach" style="display:none">${ids.map(row).join('')}</div>`,
+    ()=>{const m=(document.querySelector('input[name=awM]:checked')||{}).value||'none';let ok=[];
+      if(m==='all'){if(!$('#awAllOk').checked){toast('모두 동의했는지 확인해 주세요');return false}ok=ids.filter(i=>pvOf(t,i)!=='h')}
+      if(m==='each'){document.querySelectorAll('.awOk').forEach(x=>{if(x.checked)ok.push(+x.dataset.i)});if(!ok.length){toast('동의한 분이 없으면 「이름 없이」를 골라 주세요');return false}}
+      const r={id:nid(),kind:d.kind,label:d.label,hole:d.hole||null,holes:d.holes||null,rec:d.rec||'',players:d.players.slice(),names:ok.length>0,nameOk:ok,sent:false,qt:Date.now(),t:NOW(),auto:!!d.auto,key:d.key||''};
+      commit(`${d.label} 시상 신청 · 5초 뒤 관제실로 가요`,()=>{awList(t.id).push(r);if(d.key){S.awAsked=S.awAsked||{};S.awAsked[d.key]='sent'}});
+      setTimeout(awFlush,5300);setTimeout(awNext,600)},'보내기');
+  const c=$('#mCancel');if(c){c.textContent='뒤로';c.onclick=()=>{closeModal();if(d.auto){S.awAsked[d.key]='';DB.save(S);AW.q.unshift({tid:t.id,key:d.key,kind:d.kind,label:d.label,rec:d.rec,i:d.players[0],hole:d.hole,holes:d.holes});setTimeout(awNext,200)}else awManual()}}}
+function awMode(v){const a=$('#awAll'),e=$('#awEach');if(a)a.style.display=v==='all'?'':'none';if(e)e.style.display=v==='each'?'':'none'}
+/* 서버로 보내기(5초 지나고, 되돌리기로 사라지지 않은 것만) */
+async function awFlush(){
+  if(AW.busy||!S.awards)return;const todo=[];
+  Object.keys(S.awards).forEach(tid=>(S.awards[tid]||[]).forEach(r=>{
+    if(r.cancel&&r.sent&&!r.cSent)todo.push([tid,r,'cancel']);
+    else if(!r.cancel&&!r.sent&&Date.now()-(r.qt||0)>=5000)todo.push([tid,r,'send'])}));
+  if(!todo.length)return;
+  if(!awSrvOn()){const w=todo.filter(x=>x[2]==='send'&&!x[1].warned);if(w.length){w.forEach(x=>x[1].warned=1);DB.save(S);toast('서버 무전을 켜면 관제실로 가요')}return}
+  AW.busy=true;
+  try{for(const [tid,r,op] of todo){const t=teamById(tid);
+      const nm=i=>r.nameOk.includes(i)&&t?(t.players[i]||null):null;
+      const body=op==='cancel'?{v:1,op:'cancel',id:r.id}:{v:1,op:'award',id:r.id,kind:r.kind,label:r.label,hole:r.hole,holes:r.holes,rec:r.rec,
+        players:r.players.map(i=>({i,name:nm(i)})),companions:t?t.players.map((_,i)=>i).filter(i=>!r.players.includes(i)&&r.nameOk.includes(i)).map(i=>({i,name:nm(i)})):[],names:r.names,auto:r.auto,t:r.t};
+      await vcsRpc('ctl_msg_send',{p_room:VCS.room,p_from:'caddie',p_to:'hq',p_team:((typeof CMSG!=='undefined'&&CMSG.vt)||tid),p_kind:'award',p_body:JSON.stringify(body)});
+      if(op==='cancel')r.cSent=true;else{r.sent=true;r.sentAt=NOW()}
+      DB.save(S);toast(op==='cancel'?`${r.label} 시상 신청 취소를 관제실에 알렸어요`:`${r.label} 시상 신청을 관제실로 보냈어요`)}}
+  catch(e){toast('관제실로 못 보냈어요. 잠시 뒤 다시 보내요')}finally{AW.busy=false;render(true)}}
+setInterval(()=>{try{awFlush()}catch(x){}},4000);
+/* 캐디가 직접 신청 */
+function awManual(){const t=myTeam();if(!t){toast('먼저 「오늘 내 카트」를 골라 주세요');return}
+  const ids=t.players.map((_,i)=>i).filter(i=>pvOf(t,i)!=='d');
+  const recOf=i=>{let ov=0,st=0,n=0;for(let h=1;h<=S.cfg.holes;h++){const x=scoreOf(t.id,h)[i];if(x==null)continue;n++;ov+=x;st+=HI(h).par+x}return n?`${st}타 (${typeof ovTxt==='function'?ovTxt(ov):ov})${n<S.cfg.holes?' · '+n+'홀까지':''}`:''};
+  const L=awList(t.id);
+  const past=L.length?`<div class="mute" style="margin-top:10px">오늘 보낸 신청</div>${L.map(r=>`<div class="awrow"><span class="grow"><b>${esc(r.label)}</b> · ${esc(r.players.map(i=>pName(t,i)).join('·'))}${r.hole?' · '+r.hole+'번 홀':''}<br><span class="mute">${r.cancel?'취소함':r.sent?'관제실로 보냄':'보내기 대기'} · 이름 ${r.names?'넣음':'없이'}</span></span>${r.cancel?'':`<button class="btn sm gray" data-act="awCancel" data-id="${r.id}">취소</button>`}</div>`).join('')}`:'';
+  modal(`<h3 style="margin:0 0 4px">${ic('trophy',20,'gold')} 본부로 시상 신청</h3><p class="mute" style="margin:0 0 8px">동반자가 말한 기록을 관제실(본부)로 보내요. 롱기스트·니어리스트는 시상이 아니라 스코어표에만 표시돼요.</p>
+    <div class="awmode">${AW_MANUAL.map(([k,l],n)=>`<label><input type="radio" name="awK" value="${k}" ${n===0?'checked':''}> ${l}</label>`).join('')}</div>
+    <div class="mute" style="margin-top:8px">누구의 기록인가요?</div>
+    <div class="awmode">${ids.map((i,n)=>`<label><input type="radio" name="awP" value="${i}" ${n===0?'checked':''} onchange="var r=document.getElementById('awRec');if(r&&!r.dataset.ed)r.value=this.dataset.rec" data-rec="${esc(recOf(i))}"> ${esc(pName(t,i))}</label>`).join('')}</div>
+    <div class="mute" style="margin-top:8px">기록 (선택)</div><input type="text" id="awRec" maxlength="40" value="${esc(ids.length?recOf(ids[0]):'')}" placeholder="예: 나이 72세 · 71타" oninput="this.dataset.ed=1">${past}`,
+    ()=>{const k=(document.querySelector('input[name=awK]:checked')||{}).value,p=(document.querySelector('input[name=awP]:checked')||{}).value;
+      if(!k||p==null){toast('기록과 사람을 골라 주세요');return false}
+      const lab=(AW_MANUAL.find(x=>x[0]===k)||[])[1];awNames(t,{kind:k,label:lab,hole:null,rec:$('#awRec').value.trim(),players:[+p],auto:false});return false},'다음')}
+Object.assign(A,{
+  awReq:()=>awManual(),
+  awCancel:e=>{const t=myTeam();if(!t)return;const r=awList(t.id).find(x=>String(x.id)===String(e.dataset.id));if(!r)return;closeModal();
+    modal(`<h3 style="margin:0 0 6px">${esc(r.label)} 시상 신청을 취소할까요?</h3><p class="mute">${r.sent?'관제실에 취소했다고 알려요.':'아직 보내지 않아서 보내지 않아요.'} 되돌리기로 다시 살릴 수 있어요.</p>`,
+      ()=>commit(`${r.label} 시상 신청을 취소했어요`,()=>{const x=awList(t.id).find(y=>y.id===r.id);if(x){x.cancel=true;x.qt=Date.now()}}),'신청 취소','red')}
+});
+/* 화면 고리: render 끝과 autoRender에서 부르는 celebScan을 감싸서 — 묻기 + 스코어 머리줄 단추 */
+function awBtn(){if(S.role!=='caddie'||!myTeam())return;
+  document.querySelectorAll('#main h2').forEach(h=>{if(h.querySelector('[data-act=awReq]'))return;const s=h.querySelector('span');if(!s||!/ 스코어$/.test(s.textContent))return;
+    const hint=h.querySelector(':scope > .mute');if(hint)hint.remove();
+    const b=document.createElement('button');b.className='btn sm gray awbtn';b.dataset.act='awReq';b.title='본부로 시상 신청';b.innerHTML=ic('trophy',15,'gold')+' 시상 신청';
+    const sp=h.querySelector(':scope > .sp');if(sp)sp.after(b);else h.appendChild(b)})}
+(function(){const old=celebScan;celebScan=function(){const r=old.apply(this,arguments);try{awScan();awBtn()}catch(x){}return r}})();
+/* 그날만: 날짜가 바뀌면 지움 */
+try{const _d=new Date().toLocaleDateString('sv');if(S.awDay!==_d){S.awards={};S.awAsked={};S.awDay=_d;DB.save(S)}}catch(x){}
+</script>
+<script>/* 내 귀에 캐디: calert */
+/* ====== 관제실 → 캐디: 큰 알림·클럽 요청·주문 준비·오늘 배정 + 분실물 기록 (캐디 창, HS 12-05) ======
+   「캐디가 신경 안 써도 되게, 하지만 확인은 하도록」 — 모든 창에 [확인] 단추, 누르면 관제실에 ack.
+   서버 받기는 cmsg.js 한 곳(3초마다 ctl_msg_poll)에서 하고, 여기서는 CMSG_KINDS에 종류만 등록한다(두 번째 받기 없음).
+   A. alert  : 낙뢰·우천 중단·안전 → 빨간 큰 창 + 진동·소리 → [확인] → ack(p_ref=받은 id)
+              + 앱 안의 빨간 공지(낙뢰 대피·우천 중단 등 S.notices lvl red)와 경기 재개, 낙뢰 접근(S.weather)도 같은 큰 창
+   B. club   : 손님 클럽 요청 → S.clubReqs에 넣고 큰 창 [가져갈게요] → ack '가져갈게요'
+      order  : 그늘집 미리 주문 준비 알림 → S.orders에 넣거나(가게가 있을 때) 상태 바꾸고 큰 창 [확인] → ack '확인'
+   C. 분실물 기록 : 더보기 「분실물 기록」 → 홀·무엇·(누르면) 지금 위치 → S.lost + 서버 kind 'lost'(body JSON) · 되돌리기
+   D. assign : 오늘 맡을 팀·출발·손님 이름·핀·특이사항 → 확인 카드 [맞아요]/[다른 팀이에요] → ack
+   대기 중인 창은 S.calq에 저장(새로 열어도 다시 뜸), 받은 서버 id는 S.calSeen(다시 받아도 한 번만). */
+const CAL={showing:null,wxOn:false};
+const calKey=x=>String(x==null?'':x);
+function calEnsure(){S.calq=S.calq||[];S.calSeen=S.calSeen||{};S.calAck=S.calAck||{}}
+function calTeamId(id){if(!id)return null;if(teamById(id))return id;const t=(S.teams||[]).find(x=>String(x.id).toLowerCase()===String(id).toLowerCase());return t?t.id:null}
+function calBody(m){const b=m.body;if(b&&typeof b==='object')return b;try{const j=JSON.parse(b);if(j&&typeof j==='object')return j}catch(x){}return{text:String(b||'')}}
+/* 서버로 보내기 (cmsg와 같은 모양) */
+function calSend(kind,body,ref,team){if(typeof cmsgOn!=='function'||!cmsgOn())return;const t=myTeam();
+  vcsRpc('ctl_msg_send',{p_room:VCS.room,p_from:'caddie',p_to:'hq',p_team:(team||(typeof CMSG!=='undefined'&&CMSG.vt)||(t&&t.id)||''),p_kind:kind,p_body:typeof body==='string'?body:JSON.stringify(body),p_ref:ref||null}).catch(()=>{})}
+/* 서버에서 받은 id를 한 번만 */
+function calFirst(id){calEnsure();if(!id)return true;if(S.calSeen[id])return false;S.calSeen[id]=NOW();const k=Object.keys(S.calSeen);if(k.length>200)k.slice(0,k.length-200).forEach(x=>delete S.calSeen[x]);return true}
+function calPush(it){calEnsure();if(S.calq.some(x=>x.key===it.key))return;it.at=it.at||NOW();S.calq.push(it);if(S.calq.length>30)S.calq.splice(0,S.calq.length-30)}
+
+/* ---------- 받은 종류 등록 (cmsg.js의 CMSG_KINDS) ---------- */
+window.CMSG_KINDS=window.CMSG_KINDS||{};
+Object.assign(CMSG_KINDS,{
+  /* A. 큰 알림 — 팀이 없어도(카트 고르기 전) 받는다 */
+  alert:(m,t)=>{if(!calFirst(m.id))return false;const b=calBody(m),text=b.text||b.body||'관제실 알림';
+    const k=b.k||(/낙뢰/.test(text)?'thunder':/비|우천/.test(text)?'rain':/재개/.test(text)?'resume':'alert');
+    const nid2=nid();S.notices.push({id:nid2,to:t?t.id:'all',text,lvl:b.lvl||(k==='resume'?'green':'red'),t:NOW(),recalled:false,k:'alert',sub:k,srv:m.id});
+    calPush({key:'s'+m.id,kind:'alert',sub:k,title:b.title||({thunder:'낙뢰 경보',rain:'우천 중단',resume:'경기 재개'}[k]||'관제실 알림'),text,lvl:k==='resume'?'green':'red',ref:m.id,team:m.team,nt:nid2});return true},
+  /* B. 클럽 요청 */
+  club:(m,t)=>{if(!t||!calFirst(m.id))return false;const b=calBody(m);const club=b.club?(typeof clubNorm==='function'?clubNorm(b.club):b.club):'';
+    const tid=calTeamId(m.team)||t.id,player=b.player||'손님',dist=+b.dist||null;
+    if(!S.clubReqs.some(c=>c.srv===m.id))S.clubReqs.push({id:nid(),team:tid,player,dist:dist||0,club:club||'?',voice:!!b.voice,state:'new',t:NOW(),srv:m.id,memo:b.text||''});
+    calPush({key:'s'+m.id,kind:'club',title:'클럽 요청',text:`${player} · ${club||'클럽'}${dist?` (${dist}m)`:''}${b.hole?` · ${b.hole}번 홀`:''}${b.text&&!club?' · '+b.text:''}`,lvl:'gold',ref:m.id,team:m.team});
+    try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(x){}return true},
+  /* B. 그늘집 미리 주문 준비 알림 */
+  order:(m,t)=>{if(!t||!calFirst(m.id))return false;const b=calBody(m),tid=calTeamId(m.team)||t.id;
+    const st=['new','cook','done'].includes(b.state)?b.state:(b.state==='ready'||b.state==='out'?'done':'cook');
+    const ou=b.outlet!=null&&typeof outletById==='function'?outletById(+b.outlet||b.outlet):null;
+    const its=(b.items||[]).map((x,i)=>Array.isArray(x)?x:[9000+i,+x.qty||1,x.name||'메뉴',+x.price||0]);
+    let o=S.orders.find(x=>(b.order!=null&&x.id==b.order)||(x.srv&&x.srv===(b.ref||m.ref)));
+    if(o)o.state=st;else if(ou&&its.length)S.orders.push({id:nid(),team:tid,outlet:ou.id,items:its,state:st,t:NOW(),by:'pre',memo:b.memo||'',outletName:ou.name,srv:m.id});
+    const name=b.outletName||(ou&&ou.name)||(o&&o.outletName)||'그늘집',list=its.map(x=>`${x[2]}×${x[1]}`).join(', ');
+    calPush({key:'s'+m.id,kind:'order',title:`${name} 주문 ${st==='done'?'준비 끝':'준비 중'}`,text:(list||b.text||'미리 주문한 음식이 준비되고 있어요')+(b.eta?` · ${b.eta}`:''),lvl:'gold',ref:m.id,team:m.team});return true},
+  /* D. 오늘 배정 */
+  assign:(m,t)=>{if(!calFirst(m.id))return false;const b=calBody(m);const raw=b.team||m.team,tid=calTeamId(raw),lt=tid&&teamById(tid);
+    const tee=b.tee!=null?b.tee:(lt?lt.tee:null),teeS=typeof tee==='number'?hm(tee):(tee||'');
+    const players=Array.isArray(b.players)&&b.players.length?b.players:(lt?lt.players:[]);
+    calPush({key:'s'+m.id,kind:'assign',raw:String(raw||''),tid:tid||null,teeS,players,note:b.note||'',pins:b.pins||null,ref:m.id,team:m.team,lvl:'gold'});return true}
+});
+
+/* 받은 뒤 바로 큰 창 (cmsg는 render만 부름) */
+['alert','club','order','assign'].forEach(k=>{const f=CMSG_KINDS[k];CMSG_KINDS[k]=(m,t)=>{const r=f(m,t);if(r)setTimeout(()=>{try{calShow()}catch(x){}},0);return r}});
+
+/* ---------- 앱 안의 알림도 같은 큰 창 (빨간 공지·경기 재개·낙뢰 접근) ---------- */
+function calTick(){if(S.role!=='caddie')return;calEnsure();const t=myTeam();let ch=false;
+  const rec=NOW()-30*60000;
+  (S.notices||[]).forEach(n=>{if(n.srv||n.recalled||n.k==='pace'||n.t<rec||S.calAck['n'+n.id])return;
+    if(!(n.to==='all'||(t&&n.to===t.id)))return;if(!(n.lvl==='red'||n.k==='thunder'||n.k==='rain'||n.k==='resume'))return;
+    S.calAck['n'+n.id]=-1;calPush({key:'n'+n.id,kind:'alert',sub:n.k||'',title:n.k==='resume'?'경기 재개':n.k==='rain'?'우천 중단':n.k==='thunder'?'낙뢰 대피':'관제실 알림',text:n.text,lvl:n.k==='resume'||n.lvl==='green'?'green':'red',nt:n.id,local:1});ch=true});
+  const w=S.weather||{},danger=!!(w.demoAlert||w.lightningKm<=10);
+  if(danger&&!S.calAck.wx){S.calAck.wx=NOW();calPush({key:'wx'+NOW(),kind:'alert',sub:'thunder',title:'낙뢰 접근',text:`낙뢰가 ${w.lightningKm}km까지 왔어요. 손님을 카트 가까이 모으고 관제실 안내를 기다려 주세요.`,lvl:'red',local:1});ch=true}
+  else if(!danger&&S.calAck.wx){delete S.calAck.wx;S.calq=S.calq.filter(x=>!/^wx/.test(x.key));ch=true}
+  if(ch)DB.save(S);calShow()}
+
+/* ---------- 큰 창 ---------- */
+function calShow(){let el=document.getElementById('calpop');calEnsure();
+  const q=S.role==='caddie'?S.calq.filter(x=>x.kind==='alert'||myTeam()||x.kind==='assign'):[];
+  /* 빨간 알림 먼저 */
+  const it=q.find(x=>x.kind==='alert')||q[0];
+  if(!it){if(el)el.classList.remove('on');CAL.showing=null;return}
+  if(!el){el=document.createElement('div');el.id='calpop';document.body.appendChild(el)}
+  if(CAL.showing!==it.key){CAL.showing=it.key;el.className='on '+(it.lvl||'gold');el.innerHTML=calHtml(it);
+    try{navigator.vibrate&&navigator.vibrate(it.lvl==='red'?[500,200,500,200,500]:[200,100,200])}catch(x){}
+    if(it.lvl==='red'){beep(880,250);setTimeout(()=>beep(660,250),320);setTimeout(()=>beep(880,250),640)}else beep(740,180)}
+  el.classList.add('on')}
+function calHtml(it){const who=`<p class="mute" style="margin:0 0 14px">${it.local?'관제실':'관제실 · 서버'} · ${hm(it.at||NOW())}</p>`;
+  const B=(k,n,cls)=>`<button class="btn ${cls||''}" data-cal="${k}" data-key="${esc(it.key)}">${n}</button>`;
+  if(it.kind==='alert')return`<div class="box">${ic(it.sub==='rain'?'rain':it.sub==='resume'?'check':'bolt',44,it.lvl==='green'?'gold':'')}<h3>${esc(it.title)}</h3><p class="caltxt">${esc(it.text)}</p>${who}<div class="calacts">${B('ok','확인')}</div></div>`;
+  if(it.kind==='club')return`<div class="box">${ic('club',40,'gold')}<h3>${esc(it.title)}</h3><p class="caltxt">${esc(it.text)}</p>${who}<div class="calacts">${B('ok','가져갈게요')}</div></div>`;
+  if(it.kind==='order')return`<div class="box">${ic('order',40,'gold')}<h3>${esc(it.title)}</h3><p class="caltxt">${esc(it.text)}</p>${who}<div class="calacts">${B('ok','확인')}</div></div>`;
+  if(it.kind==='assign'){const lt=it.tid&&teamById(it.tid),unit=lt&&typeof caUnit==='function'?caUnit(lt):'팀',no=lt?String(lt.id).slice(1):String(it.raw).replace(/^[a-zA-Z]+/,'');
+    return`<div class="box">${ic('caddie',40,'gold')}<div class="mute" style="margin-top:6px">오늘 맡은 ${unit}</div><h3>${esc(no)}${unit}${it.teeS?` · ${esc(it.teeS)} 출발`:''}</h3>
+     <p class="caltxt">${it.players.length}명 · ${it.players.map(esc).join(', ')||'이름 없음'}</p>${it.note?`<p class="calnote">특이사항: ${esc(it.note)}</p>`:''}${it.pins?`<p class="mute" style="margin:0 0 6px">오늘 핀 위치도 같이 왔어요</p>`:''}${lt?'':`<p class="mute" style="margin:0 0 6px">이 기기에 아직 없는 팀이에요 — 확인만 관제실에 보내요</p>`}${who}
+     <div class="calacts">${B('no','다른 팀이에요','line')}${B('ok','맞아요','')}</div></div>`}
+  return''}
+function calDone(key,ans){calEnsure();const i=S.calq.findIndex(x=>x.key===key);if(i<0)return;const it=S.calq[i];S.calq.splice(i,1);CAL.showing=null;
+  if(it.kind==='alert'){if(it.nt!=null){const n=S.notices.find(x=>x.id==it.nt);if(n&&!n.ack)n.ack=NOW();S.calAck['n'+it.nt]=NOW()}
+    if(it.ref)calSend('ack','확인함',it.ref,it.team);toast('확인했어요')}
+  else if(it.kind==='club'){const c=S.clubReqs.find(x=>x.srv===it.ref);if(c)c.ok=NOW();calSend('ack','가져갈게요',it.ref,it.team);toast('「가져갈게요」를 보냈어요')}
+  else if(it.kind==='order'){calSend('ack','확인',it.ref,it.team);toast('확인했어요')}
+  else if(it.kind==='assign'){if(ans==='no'){calSend('ack','다른 팀이에요',it.ref,it.team);toast('관제실에 「다른 팀이에요」를 보냈어요');DB.save(S);calShow();render(true);return}
+    calSend('ack','맞아요',it.ref,it.team);const lt=it.tid&&teamById(it.tid);
+    if(lt){const send=()=>{(it.players||[]).forEach((nm,j)=>{if(j<lt.players.length&&nm&&lt.players[j]!==nm)lt.players[j]=String(nm)});
+        if(it.note){lt.calNote=it.note;if(typeof postMsg==='function')postMsg('hq','c'+lt.id,'[오늘 특이사항] '+it.note,{srv:'n'+it.ref})}
+        if(it.pins){const P=Array.isArray(it.pins)?it.pins:Object.keys(it.pins).map(h=>({h:+h,...it.pins[h]}));P.forEach(p=>{if(p&&p.h&&p.x!=null&&p.y!=null)(S.pins[p.h]=S.pins[p.h]||[]).push({x:+p.x,y:+p.y,t:NOW(),by:'관제실'})})}};
+      commit(`${String(lt.id).slice(1)}팀 배정을 확인했어요`,send);
+      if(S.myTeam!==lt.id&&A.pickTeam)A.pickTeam({dataset:{id:lt.id}})}
+    else toast('관제실에 「맞아요」를 보냈어요')}
+  DB.save(S);calShow();render(true)}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cal]');if(!b)return;e.stopPropagation();calDone(b.dataset.key,b.dataset.cal)},true);
+
+/* ---------- C. 분실물 기록 (더보기 타일 → 창) ---------- */
+let CAL_GPS=null;
+function calLostOpen(){const t=myTeam();if(!t){toast('먼저 「오늘 내 카트」를 골라 주세요');return}CAL_GPS=null;
+  const p=prog(t),H=S.cfg.holes,cur=view.yHole||(p.state==='play'?p.hole:1);
+  modal(`<h3 style="margin:0 0 6px">${ic('box',20,'gold')} 분실물 기록</h3>
+   <p class="mute" style="margin:0 0 6px">${String(t.id).slice(1)}팀 · 기록은 관제실 분실물 목록에 바로 들어가요.</p>
+   <label class="f">몇 번 홀?</label><select id="calLH">${Array.from({length:H},(_,i)=>`<option value="${i+1}" ${i+1===cur?'selected':''}>${i+1}번 홀${i+1===cur?' (지금)':''}</option>`).join('')}</select>
+   <label class="f">무엇인가요?</label><input type="text" id="calLW" placeholder="예: 검정 골프 장갑, 우산">
+   <label class="f">어디쯤 (선택)</label><input type="text" id="calLP" placeholder="예: 티 옆 벤치, 그린 뒤">
+   <button class="btn line" style="margin-top:8px;width:100%" id="calLG">${ic('pin',16)} 지금 위치 넣기</button><div id="calLGs" class="mute" style="font-size:12px;margin-top:4px">누를 때만 위치를 한 번 읽어요.</div>`,
+   ()=>{const w=$('#calLW').value.trim();if(!w){toast('무엇인지 적어 주세요');return false}const h=+$('#calLH').value||cur,pl=$('#calLP').value.trim(),g=CAL_GPS;
+     const sendGps=g&&typeof LBS_OK!=='undefined'&&LBS_OK;
+     let rec=null;
+     commit('분실물을 기록했어요',()=>{S.lost=S.lost||[];rec={id:(typeof opNid==='function'?opNid(S.lost,'L'):'L'+nid()),date:(typeof OPS_TODAY==='function'?OPS_TODAY():new Date(NOW()).toISOString().slice(0,10)),where:`${h}번 홀${pl?' '+pl:''}`,what:w,memo:`캐디 기록 · ${String(t.id).slice(1)}팀`,photo:'',by:'캐디',state:'keep',owner:'',ownerPhone:'',backAt:0,hole:h,team:t.id,at:NOW(),gps:g||null};S.lost.unshift(rec)});
+     calSend('lost',{id:rec.id,hole:h,what:w,where:pl,team:t.id,t:rec.at,gps:sendGps?g:null},null,t.id)},'기록하기');
+  $('#calLG').onclick=()=>{const s=$('#calLGs');if(!navigator.geolocation){s.textContent='이 기기는 위치를 읽을 수 없어요';return}s.textContent='위치 읽는 중…';
+    navigator.geolocation.getCurrentPosition(p=>{CAL_GPS={lat:+p.coords.latitude.toFixed(6),lon:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)};s.textContent=`위치 넣었어요 (오차 약 ${CAL_GPS.acc}m)`+(typeof LBS_OK!=='undefined'&&!LBS_OK?' · 위치 신고 전이라 이 기기에만 저장':'')},
+      ()=>{s.textContent='위치를 못 읽었어요(허용 안 됨). 홀 번호만 기록돼요.'},{enableHighAccuracy:true,timeout:10000,maximumAge:10000})}}
+A.calLost=()=>calLostOpen();
+{const _vm=vMore;vMore=function(){let h=_vm();if(S.role==='caddie'&&!view.more&&myTeam()&&/<div class="grid3">/.test(h))h=h.replace(/<\/div>\s*$/,`<button class="tile" data-act="calLost"><i>${ic('box',30)}</i>분실물 기록</button></div>`);return h}}
+
+MODS.tick.push(calTick);
+setInterval(()=>{try{calTick()}catch(x){}},4000);
 </script>
 </body>
 </html>
