@@ -619,6 +619,7 @@ body.yfs-on{overflow:hidden}
 #calpop .calacts .btn.line{flex:.8;font-size:15px}
 @keyframes calpulse{0%,100%{box-shadow:0 0 0 0 #e0574a66}50%{box-shadow:0 0 0 10px #e0574a00}}
 @media (prefers-reduced-motion:reduce){#calpop.red .box{animation:none}}
+#cvBtn{position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:45;height:44px;padding:0 14px;border-radius:22px;box-shadow:0 4px 14px #0008;display:flex;align-items:center;gap:6px;font-weight:700}
 </style>
 </head>
 <body>
@@ -647,7 +648,7 @@ body.yfs-on{overflow:hidden}
    - 서버(Supabase) 연결 시 DB 객체만 교체
    ========================================================= */
 const VERSION='v2026.12.02b';
-const CADDIE_VER='v2026.12.05d-test';
+const CADDIE_VER='v2026.12.05e-test';
 const SHARE=null;   /* 공유용 복사본이면 {exp,label}, 아니면 null */
 if(SHARE&&Date.now()>new Date(SHARE.exp).getTime()){
   document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;color:#eef0e8;background:#0c1a14;font-family:sans-serif"><div><div style="font-size:20px;font-weight:800;color:#c9a86a;margin-bottom:10px">Roundcast Control</div><div style="font-size:16px;line-height:1.6">이 시연 링크는 기간이 끝났어요.<br>라운드캐스트에 새 링크를 요청해 주세요.</div><div style="margin-top:14px;font-size:13px;color:#9fb1a6">teamroundcast@gmail.com</div></div></div>';
@@ -6616,6 +6617,49 @@ A.calLost=()=>calLostOpen();
 
 MODS.tick.push(calTick);
 setInterval(()=>{try{calTick()}catch(x){}},4000);
+</script>
+<script>/* 내 귀에 캐디: cvoice */
+/* ====== 노캐디 플레이 · 클럽 추천 음성 (HS 12-05 11:58) ======
+   팀마다 「노캐디 플레이」를 켜면(스코어 머리줄 [노캐디] 단추) 야디지 화면에 [클럽 추천 듣기] 단추가 생기고,
+   홀이 바뀌면 한 번 자동으로 읽어 줌: 「3번 홀, 파4. 핀까지 152미터. 김민 님 7번 아이언, …」
+   거리 = 야디지 화면에 보이는 큰 숫자(남부CC·가상 구장 모두). 클럽 = 손님 클럽·비거리(S.bags, 라이트)가 있으면 recClub, 없으면 보통 거리표.
+   캐디가 있는 플레이에서는 꺼져 있음. 화면·홍보에 「AI 캐디」라고 쓰지 않음 — 이름은 「클럽 추천 음성」. 그날만. */
+const CV={last:'',unlocked:false,on:true,at:0};
+/* 지금 보는 홀·파: 남부CC 야디지(view.nbH·NBC.data.pars) 또는 가상 구장 야디지(view.yHole·HI) */
+function cvHole(){if(document.querySelector('#nbNums')&&view.nbH){const par=(typeof NBC!=='undefined'&&NBC.data&&NBC.data.pars)?NBC.data.pars[view.nbH-1]:null;return{h:view.nbH,par:par||HI(view.nbH).par}}const h=view.yHole||1;return{h,par:HI(h).par}}
+try{const _d=new Date().toLocaleDateString('sv');if(S.nocadDay!==_d){S.nocad={};S.nocadDay=_d;DB.save(S)}}catch(x){}
+function cvOn(t){return!!(t&&S.nocad&&S.nocad[t.id])}
+const CV_DEF=[['1W',210],['3W',190],['5W',175],['UT',165],['5I',155],['6I',145],['7I',135],['8I',125],['9I',115],['PW',105],['AW',90],['SW',75],['LW',60]];
+function cvDefClub(m){if(!m)return null;if(m<=CV_DEF[CV_DEF.length-1][1]+5)return CV_DEF[CV_DEF.length-1][0];let best=CV_DEF[0][0];for(const[id,d] of CV_DEF.slice().reverse())if(d>=m-4){best=id;break}return best}
+function cvSay(id){const m={'1W':'드라이버','3W':'3번 우드','5W':'5번 우드','4U':'4번 유틸','UT':'유틸','PW':'피칭','AW':'어프로치','SW':'샌드','LW':'로브','PT':'퍼터'};
+  if(m[id])return m[id];const k=/^(\d)I$/i.exec(id);if(k)return k[1]+'번 아이언';try{return clubName(id)}catch(x){return id}}
+function cvDist(){const el=document.querySelector('#nbNums .nbbig')||document.querySelector('.ybl .ybig')||document.querySelector('#nbBL .ybig');if(!el)return null;const n=parseInt(el.textContent,10);return n>0&&n<700?n:null}
+function cvText(t){const{h,par}=cvHole(),m=cvDist();if(!m)return null;
+  const L=(typeof liveIdx==='function'?liveIdx(t):t.players.map((_,i)=>i)).slice(0,5);
+  const parts=L.map(i=>{const bag=typeof bagOf==='function'?bagOf(t,i):null;const c=(bag&&typeof recClub==='function'&&recClub(bag,m))||cvDefClub(m);return c?`${pName(t,i)} 님 ${cvSay(c)}`:''}).filter(Boolean);
+  const same=parts.length>1&&!L.some(i=>typeof bagOf==='function'&&bagOf(t,i));
+  return`${h}번 홀, 파${par}. 핀까지 ${m}미터. `+(same?`보통 거리 기준 ${cvSay(cvDefClub(m))}.`:parts.join(', ')+'.')}
+function cvSpeak(txt){if(!txt)return;try{if(!('speechSynthesis' in window)){toast(txt);return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='ko-KR';u.rate=1;
+  const v=speechSynthesis.getVoices().find(x=>/ko/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(x){toast(txt)}}
+function cvYardScreen(){return S.tab==='yard'||view.yFull||!!document.querySelector('#nbNums,.ybl')}
+function cvBtn(){const t=myTeam();let b=document.getElementById('cvBtn');
+  if(!t||!cvOn(t)||!cvYardScreen()){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.id='cvBtn';b.className='btn';b.setAttribute('data-act','cvPlay');document.body.appendChild(b)}
+  b.innerHTML=`${ic('voice',18)} 클럽 추천 듣기`;}
+function cvAuto(){const t=myTeam();if(!t||!cvOn(t)||!cvYardScreen()||!CV.unlocked)return;const key=t.id+':'+cvHole().h;if(CV.last===key||Date.now()-CV.at<8000)return;
+  const txt=cvText(t);if(!txt)return;CV.last=key;CV.at=Date.now();cvSpeak(txt)}
+Object.assign(A,{
+  cvPlay:()=>{const t=myTeam();if(!t)return;CV.unlocked=true;const txt=cvText(t);if(!txt){toast('야디지 화면에서 거리를 먼저 보여 줘야 해요');return}CV.last=t.id+':'+cvHole().h;CV.at=Date.now();cvSpeak(txt);toast(txt)},
+  cvSet:()=>{const t=teamById(view.scoreTeam)||myTeam();if(!t)return;const on=cvOn(t);
+    modal(`<h3>노캐디 플레이</h3><p>캐디 없이 치는 팀이면 켜 주세요. 야디지 화면에 <b>클럽 추천 듣기</b> 단추가 생기고, 홀이 바뀔 때 한 번 「핀까지 거리 · 사람별 추천 클럽」을 소리로 읽어 줘요.</p><p class="mute">손님이 라이트에서 클럽 비거리를 넣었으면 그걸로, 없으면 보통 거리표로 골라요. 캐디가 있는 팀에서는 꺼 두세요. 오늘만 기억해요.</p>`,
+      ()=>{commit(on?'노캐디 플레이를 껐어요':'노캐디 플레이를 켰어요',()=>{S.nocad=S.nocad||{};if(on)delete S.nocad[t.id];else S.nocad[t.id]=1});CV.unlocked=true},on?'끄기':'켜기',on?'gray':'')}
+});
+/* 스코어 머리줄에 [노캐디] 단추 */
+function cvHdr(){const t=teamById(view.scoreTeam);if(!t||S.tab!=='score')return;const h=[...document.querySelectorAll('h2')].find(x=>/ 스코어$/.test((x.querySelector('span')||{}).textContent||''));if(!h||h.querySelector('[data-act=cvSet]'))return;
+  const b=document.createElement('button');b.className='btn sm '+(cvOn(t)?'':'gray');b.setAttribute('data-act','cvSet');b.textContent=cvOn(t)?'노캐디 켜짐':'노캐디';
+  const sp=h.querySelector('.sp');if(sp&&sp.nextSibling)h.insertBefore(b,sp.nextSibling);else h.appendChild(b)}
+(function(){const old=render;render=function(){const r=old.apply(this,arguments);try{cvHdr();cvBtn();setTimeout(cvAuto,400)}catch(x){}return r}})();
+setInterval(()=>{try{cvBtn();cvAuto()}catch(x){}},3000);
 </script>
 </body>
 </html>
