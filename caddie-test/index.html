@@ -529,6 +529,17 @@ table.evr th{color:var(--mute);font-weight:600;font-size:11.5px}table.evr tr.win
 .incpaper{color:#111;font-family:system-ui,sans-serif}.incpaper h1{font-size:22px;margin:0 0 4px}.incpaper table{width:100%;border-collapse:collapse;margin:10px 0}
 .incpaper th,.incpaper td{border:1px solid #999;padding:6px 8px;text-align:left;vertical-align:top;font-size:13px}.incpaper th{width:90px;background:#f2f2f2}.incpaper img{width:45%;margin:4px}
 
+/* 셀프 서비스 */
+.sfgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.sftile{background:var(--card,#142a20);border:1px solid #c9a86a33;border-radius:12px;padding:12px;text-align:left;color:inherit;display:flex;flex-direction:column;gap:2px}
+.sftile b{font-size:24px;color:var(--gold)}.sftile span{font-weight:700}.sftile small{color:var(--mute,#9aa69e);font-size:12px}
+.sfbd{background:#b8433a;color:#fff;border-radius:8px;padding:0 5px;font-size:11px}
+.sfholes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.sfh{background:transparent;border:1px solid #c9a86a44;border-radius:10px;padding:6px 2px;color:inherit;display:flex;flex-direction:column;align-items:center}
+.sfh b{font-size:16px}.sfh small{font-size:10px;color:var(--mute,#9aa69e)}
+.sfh.ok{background:#c9a86a22;border-color:var(--gold)}.sfh.ok b{color:var(--gold)}.sfh.old{border-color:#ebb767}.sfh.old small{color:#ebb767}
+.sfprev{margin-top:8px;border:1px dashed #c9a86a55;border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.5;color:#cfd6cf}
+
 /* 가상 시험 · 코스 전체 관제 화면 */
 #vtw{position:fixed;inset:0;z-index:45;background:#0c1a14;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0}
 #vtw .vthd{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #c9a86a44}
@@ -661,7 +672,7 @@ body.yfs-on{overflow:hidden}
    - 서버(Supabase) 연결 시 DB 객체만 교체
    ========================================================= */
 const VERSION='v2026.12.02b';
-const CADDIE_VER='v2026.12.05j-test';
+const CADDIE_VER='v2026.12.05k-test';
 const SHARE=null;   /* 공유용 복사본이면 {exp,label}, 아니면 null */
 if(SHARE&&Date.now()>new Date(SHARE.exp).getTime()){
   document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;color:#eef0e8;background:#0c1a14;font-family:sans-serif"><div><div style="font-size:20px;font-weight:800;color:#c9a86a;margin-bottom:10px">Roundcast Control</div><div style="font-size:16px;line-height:1.6">이 시연 링크는 기간이 끝났어요.<br>라운드캐스트에 새 링크를 요청해 주세요.</div><div style="margin-top:14px;font-size:13px;color:#9fb1a6">teamroundcast@gmail.com</div></div></div>';
@@ -5622,6 +5633,140 @@ Object.assign(A,{
       if(ex&&c>0){try{expenseAdd({date:adDs(),cat:'repair',amt:c,memo:a.name+' '+AS_LOG[k]+': '+m,ref:'asset:'+a.id})}catch(x){}}});const a=S.assets.find(x=>x.id===id);if(a)asView(a)},
 });
 
+/* ===== 셀프 서비스 · 자동화 1절 (HS 12-05 08:16~09:45 · 14:13 「지금까지 말한 거 다 만들어」) — 관제(구장) 쪽 =====
+ * 1-1 무인 프로샵 · 1-2 셀프 체크인·락커 · 1-3 동반자·차 · 1-4 식당 미리 주문(전날 가주문 → 당일 확정) · 1-5 미결제 귀가 · 1-6 예약 문자 링크·동반자 초대
+ * + 그린·코스 스캔(협약 구장, 아이폰 프로 — HS 13:56).  약속/자동화_지도_v0.md
+ * 원칙: 우리 앱은 돈을 받지 않음(체크아웃 계정에 모아 구장이 결제, 또는 구장이 켠 페이 앱으로 연결만). 장비(RFID·스마트 락)는 HS 확인 전 — QR·번호+1회용 비밀번호 방식.
+ * 손님 화면은 Roundcast 창 몫 → 여기선 [시험] 단추로 손님 행동을 흉내. 서버 연결 지점: selfIn()(손님 → 구장), msgSend(구장 → 손님). */
+const SF_PAY={naver:'네이버페이',kakao:'카카오페이',toss:'토스페이',payco:'페이코',samsung:'삼성페이',card:'카드사 앱',alipay:'알리페이',wechat:'위챗페이',paypal:'페이팔',apple:'애플페이',google:'구글페이',line:'라인페이'};
+const SF_DEF={on:{checkin:true,shop:true,meal:true,out:true,link:true,car:true},lock:'code',radius:500,ckMsgOn:true,ckMsg:'[{구장}] 체크인 됐어요. 락커 {락커}번 · 비밀번호 {비번}\n자동차 키는 꼭 들고 가세요. 오늘 그린 스피드 {스피드}',
+  unpaidH:2,pays:{naver:true,kakao:true,toss:true,card:true},mealAsk:'18:00',mealFix:'07:00',mealCut:30,shadeCut:7,afterAsk:16,linkDays:7,shopSafe:true};
+MODS.ensure.push(s=>{const c=s.cfg;if(!c.self)c.self=JSON.parse(JSON.stringify(SF_DEF));Object.keys(SF_DEF).forEach(k=>{if(c.self[k]==null)c.self[k]=JSON.parse(JSON.stringify(SF_DEF[k]))});
+  if(!s.self)s.self={ck:{},shopIn:[],alarms:[],meals:[],left:{},scans:{},log:[]};['ck','left','scans'].forEach(k=>{if(!s.self[k])s.self[k]={}});['shopIn','alarms','meals','log'].forEach(k=>{if(!s.self[k])s.self[k]=[]})});
+const sfC=()=>S.cfg.self,sfHm=t=>hm(t),sfLog=x=>{S.self.log.unshift({t:NOW(),x});if(S.self.log.length>80)S.self.log.length=80};
+const sfCode=()=>String(1000+Math.floor(Math.random()*9000));
+const sfBooks=()=>(S.bookings||[]).filter(b=>b.date===todayS()).sort((a,b)=>a.time.localeCompare(b.time));
+const sfLink=b=>'https://roundcast.kr/r/'+String(b.id).toLowerCase()+(b.rk||(b.rk=Math.random().toString(36).slice(2,8)));
+/* 1-6 예약 문자·알림톡에 전용 링크·짧은 안내·동반자 초대 (confirm·change·remind) */
+{const _ms=msgSend;msgSend=function(o){try{if(sfC().on.link&&['confirm','change','remind'].includes(o.kind)&&String(o.ref||'')[0]==='b'){const b=(S.bookings||[]).find(x=>'b'+x.id===o.ref);
+      if(b&&!o._sf){o=Object.assign({},o,{_sf:1,text:o.text+'\n\n▶ 내 예약 열기(설치 없이): '+sfLink(b)+'\n식사 미리 주문 · 셀프 체크인 · 스코어 자동\n▶ 동반자 초대하기: '+sfLink(b)+'/i\n(라운드 끝나고 '+sfC().linkDays+'일까지 열려요)'})}}}catch(x){}return _ms(o)}}
+/* ---------- 손님 → 구장 (지금은 시험 단추, 서버 연결 때 이 함수로 들어옴) ---------- */
+function sfFreeLocker(){const z=(S.cfg.lkZones[0]||{}).id;return(S.lockers||[]).find(l=>l.state==='free'&&l.zone===z&&!Object.values(S.self.ck).some(c=>c.lk===l.no))||(S.lockers||[]).find(l=>l.state==='free')}
+function selfIn(kind,p){
+  if(kind==='checkin'){const b=S.bookings.find(x=>x.id===p.b);if(!b||b.state!=='ok')return;const lk=sfFreeLocker(),code=sfCode();
+    bkCheckin(b.id);const bb=S.bookings.find(x=>x.id===b.id),t=teamById(bb.team);
+    S.self.ck[b.id]={at:NOW(),lk:lk?lk.no:null,code:sfC().lock==='code'?code:'',car:p.car||'',withIdx:p.withIdx||[],self:true,team:bb.team};
+    if(t&&p.car){t.cars=t.cars||[];t.cars[0]=p.car;(p.withIdx||[]).forEach(i=>t.cars[i]=p.car)}
+    if(sfC().ckMsgOn){const to=bkTo(bb);if(to.length)msgSend({kind:'self',text:sfC().ckMsg,vars:{구장:S.cfg.name,락커:lk?lk.no:'-',비번:code,스피드:(S.nbDay&&S.nbDay.speed)||S.cfg.greenSpeed||'보통'},to,ref:'k'+b.id})}
+    sfLog(`${bkNames(bb)[0]} 님 셀프 체크인 · 락커 ${lk?lk.no:'없음'}${p.car?' · 차 '+p.car:''}`);DB.save(S)}
+  if(kind==='shopIn'){S.self.shopIn.push({id:nid(),t:NOW(),team:p.team,pi:p.pi,name:p.name,out:null,items:[]});sfLog(`프로샵 입장: ${p.name}`)}
+  if(kind==='shopScan'){const v=S.self.shopIn.find(x=>x.id===p.v),it=S.shop.items.find(x=>x.id===p.item);if(!v||!it)return;v.items.push(it.id);
+    S.shopSales.push({id:nid(),date:todayS(),items:[[it.id,1,it.name,it.price]],way:'team',team:v.team,pi:v.pi,m:null,t:NOW(),by:'무인(손님 스캔)',ref:false,self:true});sfLog(`${v.name} 님이 ${it.name} 담음 → 체크아웃 계정`)}
+  if(kind==='shopOut'){const v=S.self.shopIn.find(x=>x.id===p.v);if(!v)return;v.out=NOW();
+    if(p.unpaid){const it=S.shop.items.find(x=>x.id===p.unpaid);if(!it)return;const al={id:nid(),t:NOW(),name:v.name,team:v.team,pi:v.pi,item:it.name,price:it.price,state:'new',sale:null};
+      if(sfC().shopSafe){const sid=nid();S.shopSales.push({id:sid,date:todayS(),items:[[it.id,1,it.name,it.price]],way:'team',team:v.team,pi:v.pi,m:null,t:NOW(),by:'무인(자동 올림)',ref:false,self:true});al.state='auto';al.sale=sid}
+      S.self.alarms.unshift(al);sfLog(`경보: ${v.name} 님이 ${it.name}을(를) 담지 않고 나감${al.state==='auto'?' → 체크아웃 계정에 자동으로 올림':''}`)}}
+  if(kind==='meal'){S.self.meals.unshift({id:nid(),t:NOW(),b:p.b,name:p.name,team:p.team||null,eta:p.eta,items:p.items,coffee:!!p.coffee,state:'tent',asked:null,ok:null});sfLog(`식사 가주문: ${p.name} · ${p.eta} 도착`)}
+  if(kind==='mealAns'){const m=S.self.meals.find(x=>x.id===p.id);if(!m)return;if(p.cancel){m.state='cancel'}else{if(p.eta)m.eta=p.eta;m.state='fixed'}sfLog(`식사 ${p.cancel?'취소':'확정'}: ${m.name}${p.eta?' · '+p.eta:''}`)}
+  if(kind==='left'){S.self.left[p.team]={at:NOW(),ping:[],paid:false};sfLog(`${p.team.slice(1)}팀 결제 안 하고 구장을 떠남`)}
+  if(kind==='paid'){const t=teamById(p.team);if(!t)return;const c=billCalc(t);const b=S.bills[t.id]=S.bills[t.id]||{split:'team',pays:[]};if(c.due>0)b.pays.push({id:nid(),amt:c.due,m:'card',pi:null,t:NOW(),by:'손님(페이 앱 연결)',self:true});if(S.self.left[p.team])S.self.left[p.team].paid=true;sfLog(`${p.team.slice(1)}팀 손님이 앱에서 결제 완료`)}
+}
+/* 식사 주문 금액 → 팀 정산서(확정·팀 있을 때만) */
+MODS.billItems=MODS.billItems||[];
+MODS.billItems.push(t=>(S.self.meals||[]).filter(m=>m.team===t.id&&['fixed','ready'].includes(m.state)).flatMap(m=>m.items.map(x=>({k:'fnb',name:`미리 주문 · ${x.n}×${x.q}`,amt:x.p*x.q,pi:null}))));
+/* 미결제: 떠났는데 남은 금액 */
+function sfUnpaid(){return Object.keys(S.self.left).map(tid=>{const t=teamById(tid),L=S.self.left[tid];if(!t)return null;const c=billCalc(t),due=c.due!=null?c.due:c.tot-c.paid;return{t,L,due,min:Math.round((NOW()-L.at)/60000)}}).filter(x=>x&&x.due>0)}
+/* ---------- 화면 ---------- */
+const SF_TABS=[['home','한눈에'],['ck','체크인·락커'],['shop','무인 프로샵'],['meal','식사 주문'],['out','미결제'],['scan','그린 스캔'],['cfg','설정']];
+function vSelf(){const tab=view.sfTab||'home',c=sfC();
+  const tabs=`<div class="chips" style="flex-wrap:wrap;margin-bottom:8px">${SF_TABS.map(([k,n])=>{const bd=k==='out'?sfUnpaid().filter(u=>u.min>=c.unpaidH*60||true).length:k==='shop'?S.self.alarms.filter(a=>a.state==='new').length:k==='meal'?S.self.meals.filter(m=>m.state==='fixed').length:0;return`<button class="chip ${tab===k?'on':''}" data-act="sfTab" data-v="${k}">${n}${bd?` <b class="sfbd">${bd}</b>`:''}</button>`}).join('')}</div>`;
+  const body={home:sfHome,ck:sfCk,shop:sfShop,meal:sfMeal,out:sfOut,scan:sfScan,cfg:sfCfg}[tab]();
+  return moreHead(ic('door',22,'gold')+' 셀프 서비스')+`<p class="mute" style="margin:-4px 2px 8px">손님이 데스크에 들르지 않고 오고 가요. 구장은 확인만 해요. <span class="tag gray">시험</span> 단추는 손님 폰(Roundcast)이 할 일을 흉내 내요.</p>${tabs}${body}`}
+function sfHome(){const ck=Object.values(S.self.ck),inShop=S.self.shopIn.filter(v=>!v.out).length,up=sfUnpaid();
+  const tile=(k,n,v,s)=>`<button class="sftile" data-act="sfTab" data-v="${k}"><b>${v}</b><span>${n}</span><small>${s}</small></button>`;
+  return`<div class="sfgrid">${tile('ck','셀프 체크인',ck.length,'오늘 예약 '+sfBooks().length+'팀')}${tile('shop','프로샵 안',inShop+'명','경보 '+S.self.alarms.filter(a=>a.state!=='done').length)}${tile('meal','식사 주문',S.self.meals.filter(m=>['tent','fixed','ready'].includes(m.state)).length,'확정 '+S.self.meals.filter(m=>m.state==='fixed').length)}${tile('out','미결제 손님',up.length,up.length?won(up.reduce((a,u)=>a+u.due,0)):'없음')}</div>
+  <div class="card"><h3 style="margin:0 0 6px">방금 일어난 일</h3><div class="list" style="font-size:13px">${S.self.log.slice(0,12).map(l=>`<div><span class="mute" style="width:44px;flex:none">${sfHm(l.t)}</span><span class="grow">${esc(l.x)}</span></div>`).join('')||'<div class="mute">아직 없어요</div>'}</div></div>`}
+function sfCk(){const c=sfC(),bs=sfBooks(),wait=bs.filter(b=>b.state==='ok'),done=bs.filter(b=>S.self.ck[b.id]);
+  return`<div class="card"><h3 style="margin:0 0 6px">셀프 체크인 한 팀 <span class="mute" style="font-size:12px;font-weight:400">${done.length}팀</span></h3><div class="list">${done.map(b=>{const k=S.self.ck[b.id],t=teamById(k.team);return`<div><span class="mute" style="width:44px;flex:none">${b.time}</span><span class="grow"><b>${esc(bkNames(b)[0])}</b> 외 ${b.size-1}명 · ${sfHm(k.at)} 체크인<br><span class="mute">락커 ${k.lk||'-'}${k.code?' · 비밀번호 '+k.code:c.lock==='smart'?' · 폰으로 열기':''}${k.car?' · 차 '+esc(k.car)+(k.withIdx.length?` (${k.withIdx.length+1}명 같은 차)`:''):''}</span></span>${t?`<button class="btn sm line" data-act="teamCard" data-id="${t.id}">팀</button>`:''}</div>`}).join('')||'<div class="mute">아직 없어요</div>'}</div></div>
+  <div class="card"><h3 style="margin:0 0 6px">아직 안 온 예약 <span class="mute" style="font-size:12px;font-weight:400">${wait.length}팀</span></h3><div class="list">${wait.slice(0,12).map(b=>`<div><span class="mute" style="width:44px;flex:none">${b.time}</span><span class="grow"><b>${esc(bkNames(b)[0])}</b> 외 ${b.size-1}명</span><button class="btn sm line" data-act="sfSimCk" data-id="${b.id}">손님 체크인 <span class="tag gray">시험</span></button></div>`).join('')||'<div class="mute">없어요</div>'}</div>
+   <p class="mute" style="font-size:12px;margin:8px 0 0">손님은 예약 확인 + 구장 ${c.radius}m 안에서만 체크인할 수 있어요. 체크인하면 팀이 만들어지고, 락커가 배정되고, 안내 메시지가 자동으로 가요.</p></div>`}
+function sfShop(){const ins=S.self.shopIn.filter(v=>!v.out),als=S.self.alarms,sales=S.shopSales.filter(x=>x.self&&x.date===todayS()&&!x.ref).slice().reverse();
+  const play=S.teams.filter(t=>prog(t).state!=='done').slice(0,6);
+  return`<div class="card"><div class="row"><h3 class="grow" style="margin:0">지금 매장 안 <span class="mute" style="font-size:12px;font-weight:400">${ins.length}명</span></h3><button class="btn sm line" data-act="sfSimIn">손님 입장 <span class="tag gray">시험</span></button></div>
+   <div class="list" style="margin-top:6px">${ins.map(v=>`<div style="flex-wrap:wrap;row-gap:6px"><span class="grow"><b>${esc(v.name)}</b> · ${v.team.slice(1)}팀 · ${sfHm(v.t)} 입장<br><span class="mute">담은 것 ${v.items.length}개</span></span><button class="btn sm line" data-act="sfSimScan" data-id="${v.id}">상품 찍음</button><button class="btn sm line" data-act="sfSimOut" data-id="${v.id}">나감</button><button class="btn sm amber" data-act="sfSimOut" data-id="${v.id}" data-u="1">안 찍고 나감</button></div>`).join('')||'<div class="mute">아무도 없어요</div>'}</div></div>
+  <div class="card"><h3 style="margin:0 0 6px">경보 <span class="mute" style="font-size:12px;font-weight:400">담지 않고 들고 나간 상품</span></h3><div class="list">${als.slice(0,10).map(a=>`<div style="flex-wrap:wrap;row-gap:6px"><span class="grow"><b class="${a.state==='done'?'':'cawarn'}">${esc(a.name)}</b> · ${esc(a.item)} ${won(a.price)}<br><span class="mute">${sfHm(a.t)} · ${a.state==='auto'?'체크아웃 계정에 자동으로 올렸어요(손님 앱에 알림 · 이의 신청 가능)':a.state==='done'?'처리함':'확인 필요'}</span></span>${a.state!=='done'?`<button class="btn sm" data-act="sfAlOk" data-id="${a.id}">확인</button>`:''}${a.state==='auto'?`<button class="btn sm gray" data-act="sfAlUndo" data-id="${a.id}">잘못 올림(빼기)</button>`:''}</div>`).join('')||'<div class="mute">없어요</div>'}</div></div>
+  <div class="card"><h3 style="margin:0 0 6px">오늘 무인 판매 <span class="mute" style="font-size:12px;font-weight:400">${won(sales.reduce((a,x)=>a+shopAmt(x),0))}</span></h3><div class="list" style="font-size:13px">${sales.slice(0,12).map(x=>{const t=teamById(x.team);return`<div><span class="mute" style="width:44px;flex:none">${sfHm(x.t)}</span><span class="grow">${esc(x.items.map(i=>i[2]).join(', '))} · ${t?t.id.slice(1)+'팀 '+esc(x.pi!=null?t.players[x.pi]:''):''}<br><span class="mute">${esc(x.by)}</span></span><b>${won(shopAmt(x))}</b></div>`}).join('')||'<div class="mute">아직 없어요</div>'}</div>
+   <p class="mute" style="font-size:12px;margin:8px 0 0">손님이 폰으로 상품 바코드를 찍으면 그 손님의 체크아웃 계정에 올라가요(끝나고 한 번에 결제). 문 없는 감지 기둥·꼬리표 같은 장비는 비용 확인 뒤 — 지금은 「안 찍고 나감」을 시험 단추로.</p></div>`}
+function sfMeal(){const c=sfC(),M=S.self.meals,row=m=>{const st={tent:'가주문',fixed:'확정 · 준비 시작 전',ready:'식당 확인함',cancel:'취소'}[m.state];
+    return`<div style="flex-wrap:wrap;row-gap:6px"><span class="grow"><b>${esc(m.name)}</b> · ${esc(m.eta)} 도착 <span class="tag ${m.state==='fixed'?'':'gray'}">${st}</span><br><span class="mute">${esc(m.items.map(x=>x.n+'×'+x.q).join(', '))}${m.coffee?' · 커피':''}${m.asked?' · '+sfHm(m.asked)+' 확인 물음':''}</span></span>
+     ${m.state==='tent'?`<button class="btn sm" data-act="sfMealAsk" data-id="${m.id}">도착 확인 보내기</button>${m.asked?`<button class="btn sm line" data-act="sfMealAns" data-id="${m.id}">맞음 <span class="tag gray">시험</span></button><button class="btn sm line" data-act="sfMealAns" data-id="${m.id}" data-late="1">20분 늦음 <span class="tag gray">시험</span></button>`:''}`:''}
+     ${m.state==='fixed'?`<button class="btn sm" data-act="sfMealOk" data-id="${m.id}">확인 · 준비 시작</button>`:''}</div>`};
+  return`<div class="card"><div class="row"><h3 class="grow" style="margin:0">미리 주문</h3><button class="btn sm line" data-act="sfSimMeal">가주문 들어옴 <span class="tag gray">시험</span></button></div>
+   <div class="list" style="margin-top:6px">${M.filter(m=>m.state!=='cancel').slice(0,14).map(row).join('')||'<div class="mute">아직 없어요</div>'}</div>
+   <p class="mute" style="font-size:12px;margin:8px 0 0">전날 ${c.mealAsk}에 손님에게 「구장에서 식사하세요?」를 묻고, 구장에서 먹는 손님의 주문만 가주문으로 와요(안 먹는 손님 정보는 구장으로 오지 않아요). 당일 ${c.mealFix}부터 「○시 도착 맞으세요?」를 보내고, 맞으면 확정 → 식당이 [확인]을 누르면 손님 앱에 「확인됨」. 식당 주문은 티오프 ${c.mealCut}분 전, 그늘집은 ${c.shadeCut}번 홀까지.</p></div>`}
+function sfOut(){const c=sfC(),U=sfUnpaid(),done=S.teams.filter(t=>prog(t).state==='done'&&!S.self.left[t.id]&&(()=>{const b=billCalc(t);return(b.due!=null?b.due:b.tot-b.paid)>0})()).slice(0,6);
+  return`<div class="card"><h3 style="margin:0 0 6px">미결제 손님 <span class="mute" style="font-size:12px;font-weight:400">결제 안 하고 구장을 떠남</span></h3><div class="list">${U.map(u=>{const t=u.t,ph=(t.phones||[])[0]||'',late=u.min>=c.unpaidH*60;return`<div style="flex-wrap:wrap;row-gap:6px"><span class="grow"><b class="${late?'cawarn':''}">${t.id.slice(1)}팀 ${esc(tName(t))}</b> · <b>${CAN('money')?won(u.due):'금액 숨김'}</b><br><span class="mute">${sfHm(u.L.at)} 떠남 · ${u.min}분 지남${u.L.ping.length?' · 알림 '+u.L.ping.length+'번':''}${late?' · '+c.unpaidH+'시간 넘음':''}</span></span>
+     <button class="btn sm" data-act="sfPing" data-id="${t.id}">알림 다시 보내기</button>${CAN('phone')&&ph?`<a class="btn sm line" href="tel:${esc(ph.replace(/[^0-9+]/g,''))}">전화하기</a>`:`<button class="btn sm line" disabled title="연락처 보기 권한이 필요해요">전화하기</button>`}<button class="btn sm line" data-act="sfSimPaid" data-id="${t.id}">손님이 결제함 <span class="tag gray">시험</span></button></div>`}).join('')||'<div class="mute">없어요</div>'}</div></div>
+  <div class="card"><h3 style="margin:0 0 6px">라운드 끝 · 아직 결제 전</h3><div class="list">${done.map(t=>{const b=billCalc(t);return`<div><span class="grow"><b>${t.id.slice(1)}팀 ${esc(tName(t))}</b> · ${CAN('money')?won(b.due!=null?b.due:b.tot-b.paid):''}</span><button class="btn sm line" data-act="sfSimLeft" data-id="${t.id}">결제 안 하고 떠남 <span class="tag gray">시험</span></button></div>`}).join('')||'<div class="mute">없어요</div>'}</div>
+   <p class="mute" style="font-size:12px;margin:8px 0 0">라운드가 끝나면 손님 앱에 체크아웃 계정이 뜨고, 구장이 켠 결제 앱(${Object.keys(c.pays).filter(k=>c.pays[k]).map(k=>SF_PAY[k]).join('·')||'없음'})으로 연결돼요. 결제 안 하고 구장을 벗어나면 손님 앱에 바로 알림 → ${c.unpaidH}시간 넘으면 여기 노란 글씨. 우리 앱은 돈을 받지 않아요.</p></div>`}
+function sfScan(){const H=S.cfg.holes,on=!!S.cfg.features.slope,sc=S.self.scans,cnt=Object.keys(sc).length,old=d=>Math.round((NOW()-d)/864e5);
+  return`<div class="card"><h3 style="margin:0 0 4px">그린 스캔 <span class="mute" style="font-size:12px;font-weight:400">${cnt}/${H} 그린</span></h3>
+   <p class="mute" style="font-size:12px;margin:0 0 8px">협약 구장의 코스 관리 직원이 <b>아이폰 프로</b>로 그린 둘레를 한 바퀴 걸으며 재요(라이다 + 기울기 센서). 잰 경사는 오늘 핀과 합쳐 손님의 「핀까지 퍼트 라인」이 돼요. 측정은 관제용 아이폰 앱에서 — 앱이 나오기 전엔 [측정 기록]으로 날짜만 적어 둬요. 서버에 쌓기는 법적 검토 뒤.</p>
+   ${on?'':'<div class="card mute" style="margin:0 0 8px">구장 설정 → 추가 기능 「그린 경사 측정」이 꺼져 있어요. 켜면 손님에게 퍼트 라인이 보여요.</div>'}
+   <div class="sfholes">${Array.from({length:H},(_,i)=>{const h=i+1,s=sc[h];return`<button class="sfh ${s?(old(s.t)>180?'old':'ok'):''}" data-act="sfScanH" data-h="${h}"><b>${h}</b><small>${s?(old(s.t)>180?'다시 재기':old(s.t)+'일 전'):'안 잼'}</small></button>`}).join('')}</div>
+   <p class="mute" style="font-size:12px;margin:8px 0 0">금색 = 측정됨 · 노랑 = 6개월 넘음(다시 재 주세요) · 빈 칸 = 아직. 누르면 측정 기록 / 지우기.</p></div>`}
+function sfCfg(){const c=sfC(),mgr=IS_MGR(),dis=mgr?'':'disabled',sw=(k,n,d)=>`<div><span class="grow"><b>${n}</b><br><span class="mute">${d}</span></span><label class="sw"><input type="checkbox" data-act="sfOn" data-k="${k}" ${c.on[k]?'checked':''} ${dis}><span></span></label></div>`;
+  return`<div class="card"><h3 style="margin:0 0 6px">켜고 끄기 ${mgr?'':'<span class="mute" style="font-size:12px;font-weight:400">· 관리자만 바꿀 수 있어요</span>'}</h3><div class="list">
+    ${sw('checkin','셀프 체크인 · 락커','손님이 앱으로 체크인 → 락커 자동 배정')}${sw('car','동반자 · 함께 온 차','체크인 때 「누구랑 같은 차?」 → 주차·출차 안내')}${sw('shop','무인 프로샵','손님이 상품을 찍어 체크아웃 계정에')}${sw('meal','식사 미리 주문','전날 가주문 → 당일 도착 확인 → 확정')}${sw('out','셀프 체크아웃 · 미결제 알림','데스크 없이 결제, 안 하고 떠나면 알림')}${sw('link','예약 문자에 웹 앱 링크','예약 확정·변경·전날 알림에 전용 링크 + 동반자 초대')}</div></div>
+  <div class="card"><h3 style="margin:0 0 6px">체크인</h3>
+   <div class="row" style="gap:8px"><span class="grow">락커 여는 방법</span><select data-act="sfSet" data-k="lock" style="width:auto" ${dis}><option value="code" ${c.lock==='code'?'selected':''}>번호 + 1회용 비밀번호</option><option value="smart" ${c.lock==='smart'?'selected':''}>스마트 락(폰으로 열기 · 장비 필요)</option></select></div>
+   <div class="row" style="gap:8px;margin-top:6px"><span class="grow">체크인 되는 거리(구장에서)</span><select data-act="sfSet" data-k="radius" data-n="1" style="width:auto" ${dis}>${[300,500,1000,2000].map(v=>`<option value="${v}" ${c.radius===v?'selected':''}>${v>=1000?v/1000+'km':v+'m'}</option>`).join('')}</select></div>
+   <div class="row" style="margin-top:8px"><b class="grow">체크인 안내 메시지</b><label class="sw"><input type="checkbox" data-act="sfSet" data-k="ckMsgOn" data-b="1" ${c.ckMsgOn?'checked':''} ${dis}><span></span></label></div>
+   <textarea id="sfCkMsg" rows="3" style="width:100%;margin-top:6px" ${dis}>${esc(c.ckMsg)}</textarea><div class="row" style="margin-top:6px"><span class="mute grow" style="font-size:12px">{구장} {이름} {락커} {비번} {스피드}를 쓸 수 있어요</span>${mgr?'<button class="btn sm" data-act="sfCkMsgSave">저장</button>':''}</div></div>
+  <div class="card"><h3 style="margin:0 0 6px">식사 주문 시각</h3>
+   ${[['mealAsk','전날 묻는 시각',['16:00','18:00','20:00']],['mealFix','당일 도착 확인 시작',['06:00','07:00','08:00']]].map(([k,n,o])=>`<div class="row" style="gap:8px;margin-top:4px"><span class="grow">${n}</span><select data-act="sfSet" data-k="${k}" style="width:auto" ${dis}>${o.map(v=>`<option ${c[k]===v?'selected':''}>${v}</option>`).join('')}</select></div>`).join('')}
+   ${[['mealCut','식당 주문 마감(티오프 전)',[20,30,45,60],'분'],['shadeCut','그늘집 주문 마감',[5,6,7,8],'번 홀까지'],['afterAsk','끝나고 식사 묻기',[14,15,16,17],'번 홀']].map(([k,n,o,u])=>`<div class="row" style="gap:8px;margin-top:4px"><span class="grow">${n}</span><select data-act="sfSet" data-k="${k}" data-n="1" style="width:auto" ${dis}>${o.map(v=>`<option value="${v}" ${c[k]===v?'selected':''}>${v}${u}</option>`).join('')}</select></div>`).join('')}</div>
+  <div class="card"><h3 style="margin:0 0 6px">결제 · 미결제</h3>
+   <div class="row" style="gap:8px"><span class="grow">미결제 손님으로 올리는 시간</span><select data-act="sfSet" data-k="unpaidH" data-n="1" style="width:auto" ${dis}>${[1,2,3,6].map(v=>`<option value="${v}" ${c.unpaidH===v?'selected':''}>${v}시간 뒤</option>`).join('')}</select></div>
+   <div class="row" style="margin-top:6px"><span class="grow">담지 않고 들고 나간 상품은 체크아웃 계정에 자동으로 올리기</span><label class="sw"><input type="checkbox" data-act="sfSet" data-k="shopSafe" data-b="1" ${c.shopSafe?'checked':''} ${dis}><span></span></label></div>
+   <div class="mute" style="font-size:12px;margin:10px 0 4px">우리 구장이 가맹한 결제 앱(켠 것만 손님에게 보여요 — 결제는 그 앱에서 끝나고, 우리 앱은 금액·내역만 넘겨요)</div>
+   <div class="chips" style="flex-wrap:wrap">${Object.entries(SF_PAY).map(([k,n])=>`<button class="chip ${c.pays[k]?'on':''}" data-act="sfPay" data-k="${k}" ${dis}>${c.pays[k]?'✓ ':''}${n}</button>`).join('')}</div></div>
+  <div class="card"><h3 style="margin:0 0 6px">예약 문자 링크</h3><div class="row" style="gap:8px"><span class="grow">링크가 열려 있는 기간(라운드 끝난 뒤)</span><select data-act="sfSet" data-k="linkDays" data-n="1" style="width:auto" ${dis}>${[3,7,14].map(v=>`<option value="${v}" ${c.linkDays===v?'selected':''}>${v}일</option>`).join('')}</select></div>
+   <div class="sfprev">[${esc(S.cfg.name)}] 예약이 확정됐어요 …<br><br>▶ 내 예약 열기(설치 없이): roundcast.kr/r/…<br>식사 미리 주문 · 셀프 체크인 · 스코어 자동<br>▶ 동반자 초대하기: roundcast.kr/r/…/i<br>(라운드 끝나고 ${c.linkDays}일까지 열려요)</div>
+   <p class="mute" style="font-size:12px;margin:6px 0 0">알림톡은 광고 문구가 막혀 「이용 안내」 형식으로 — 템플릿 심사 전 행정 검토.</p></div>`}
+const sfMgr=()=>{if(!IS_MGR()){toast('관리자만 바꿀 수 있어요');return false}return true};
+Object.assign(A,{
+  sfTab:e=>{view.sfTab=e.dataset.v;if(view.more!=='self'){S.tab='more';view.more='self'}render();scrollTo(0,0)},
+  sfOn:e=>{if(!sfMgr()){render();return}const k=e.dataset.k,v=e.target.checked;commit(`셀프 서비스: ${v?'켬':'끔'}`,()=>{S.cfg.self.on[k]=v})},
+  sfSet:e=>{if(!sfMgr()){render();return}const k=e.dataset.k,el=e.target||e,v=e.dataset.b?el.checked:e.dataset.n?+el.value:el.value;commit('설정을 바꿨어요',()=>{S.cfg.self[k]=v})},
+  sfPay:e=>{if(!sfMgr())return;const k=e.dataset.k;commit('결제 앱을 바꿨어요',()=>{S.cfg.self.pays[k]=!S.cfg.self.pays[k]})},
+  sfCkMsgSave:()=>{if(!sfMgr())return;const v=$('#sfCkMsg').value.trim();if(!v)return;commit('체크인 안내 메시지를 저장했어요',()=>{S.cfg.self.ckMsg=v})},
+  sfSimCk:e=>{if(!sfC().on.checkin){toast('셀프 체크인이 꺼져 있어요');return}const b=S.bookings.find(x=>x.id===e.dataset.id);if(!b)return;const car=sfC().on.car?`${10+Math.floor(Math.random()*89)}${'가나다라마'[Math.floor(Math.random()*5)]} ${1000+Math.floor(Math.random()*9000)}`:'';selfIn('checkin',{b:b.id,car,withIdx:car&&b.size>1?[1]:[]});render();toast('손님이 셀프 체크인했어요(시험)')},
+  sfSimIn:()=>{if(!sfC().on.shop){toast('무인 프로샵이 꺼져 있어요');return}const ts=S.teams.filter(t=>prog(t).state!=='done');if(!ts.length){toast('체크인한 팀이 없어요');return}const t=ts[Math.floor(Math.random()*ts.length)],pi=Math.floor(Math.random()*t.players.length);commit('프로샵 입장(시험)',()=>selfIn('shopIn',{team:t.id,pi,name:t.players[pi]}))},
+  sfSimScan:e=>{const it=S.shop.items[Math.floor(Math.random()*S.shop.items.length)];if(!it)return;commit(`${it.name} 담음(시험)`,()=>selfIn('shopScan',{v:+e.dataset.id,item:it.id}))},
+  sfSimOut:e=>{const it=S.shop.items[Math.floor(Math.random()*S.shop.items.length)];commit(e.dataset.u?'담지 않고 나감(시험)':'매장에서 나감(시험)',()=>selfIn('shopOut',{v:+e.dataset.id,unpaid:e.dataset.u&&it?it.id:null}))},
+  sfAlOk:e=>commit('경보를 확인했어요',()=>{const a=S.self.alarms.find(x=>x.id==e.dataset.id);if(a)a.state='done'}),
+  sfAlUndo:e=>commit('자동으로 올린 상품을 뺐어요',()=>{const a=S.self.alarms.find(x=>x.id==e.dataset.id);if(!a)return;const s=S.shopSales.find(x=>x.id===a.sale);if(s){s.ref=true;s.refAt=NOW();s.refBy=ROLES_ALL[S.role]}a.state='done'}),
+  sfSimMeal:()=>{if(!sfC().on.meal){toast('식사 미리 주문이 꺼져 있어요');return}const bs=sfBooks().filter(b=>['ok','in'].includes(b.state));if(!bs.length){toast('오늘 예약이 없어요');return}const b=bs[Math.floor(Math.random()*bs.length)],menu=[['해장국',15000],['비빔밥',14000],['우동',12000],['돈가스',16000]],m=menu[Math.floor(Math.random()*menu.length)],[h,mi]=b.time.split(':').map(Number),e=h*60+mi-70;
+    commit('식사 가주문(시험)',()=>selfIn('meal',{b:b.id,name:bkNames(b)[0],team:b.team,eta:String(Math.floor(e/60)).padStart(2,'0')+':'+String(((e%60)+60)%60).padStart(2,'0'),items:[{n:m[0],p:m[1],q:b.size}],coffee:Math.random()<.5}))},
+  sfMealAsk:e=>{const m=S.self.meals.find(x=>x.id==e.dataset.id);if(!m)return;const b=S.bookings.find(x=>x.id===m.b);commit('도착 확인을 보냈어요',()=>{m.asked=NOW()});if(b){const to=bkTo(b);if(to.length)msgSend({kind:'self',text:'[{구장}] {이름} 님, 오늘 식사 주문이 있어요.\n'+m.eta+' 도착 맞으세요? (맞음 / 시간 바꾸기 / 취소)',vars:{구장:S.cfg.name},to,link:sfLink(b)+'/meal',ref:'f'+m.id})}},
+  sfMealAns:e=>{const m=S.self.meals.find(x=>x.id==e.dataset.id);if(!m)return;let eta=null;if(e.dataset.late){const[h,mi]=m.eta.split(':').map(Number),v=h*60+mi+20;eta=String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}commit('손님이 답했어요(시험)',()=>selfIn('mealAns',{id:m.id,eta}))},
+  sfMealOk:e=>{const m=S.self.meals.find(x=>x.id==e.dataset.id);if(!m)return;commit(`${m.name} 식사 확인 · 준비 시작`,()=>{m.state='ready';m.ok=NOW();sfLog(`식당 확인: ${m.name} · ${m.eta}`)})},
+  sfSimLeft:e=>{if(!sfC().on.out){toast('셀프 체크아웃이 꺼져 있어요');return}commit('결제 안 하고 떠남(시험)',()=>selfIn('left',{team:e.dataset.id}))},
+  sfSimPaid:e=>commit('손님이 앱에서 결제함(시험)',()=>selfIn('paid',{team:e.dataset.id})),
+  sfPing:e=>{const t=teamById(e.dataset.id),L=S.self.left[e.dataset.id];if(!t||!L)return;const c=billCalc(t),due=c.due!=null?c.due:c.tot-c.paid,ph=(t.phones||[])[0]||'';
+    commit('결제 알림을 다시 보냈어요',()=>{L.ping.push(NOW())});msgSend({kind:'self',text:'[{구장}] {이름} 님, 오늘 이용 금액 결제가 남아 있어요.\n아래에서 바로 결제할 수 있어요.',vars:{구장:S.cfg.name},to:[{name:t.players[0],phone:ph,kakao:true,app:'none'}],link:'https://roundcast.kr/pay/'+String(t.code||t.id).toLowerCase(),ref:'u'+t.id})},
+  sfScanH:e=>{const h=+e.dataset.h,s=S.self.scans[h];if(!CAN('turf')&&!IS_MGR()){toast('코스 관리 권한이 필요해요');return}
+    modal(`<h3 style="margin:0 0 6px">${h}번 홀 그린</h3><p class="mute" style="margin:0 0 8px">${s?`${new Date(s.t).toLocaleDateString('ko-KR')} · ${esc(s.by)} · ${s.how==='lidar'?'아이폰 프로 라이다':'기울기 센서'}`:'아직 재지 않았어요.'}</p>
+     <label class="f">잰 방법</label><select id="sfHow"><option value="lidar">아이폰 프로 라이다(둘레 한 바퀴)</option><option value="tilt">폰 기울기 센서(여러 점)</option></select>${s?'<div class="row" style="margin-top:8px"><button class="btn sm gray" data-act="sfScanDel" data-h="'+h+'">기록 지우기</button></div>':''}`,
+     ()=>{const how=$('#sfHow').value;commit(`${h}번 홀 그린 측정 기록`,()=>{S.self.scans[h]={t:NOW(),by:(S.staff.find(x=>x.id===S.asStaff)||{}).name||ROLES_ALL[S.role],how}})},'오늘 쟀어요')},
+  sfScanDel:e=>{closeModal();const h=+e.dataset.h;commit(`${h}번 홀 그린 측정 기록을 지웠어요`,()=>{delete S.self.scans[h]})},
+});
+MODS.views.self=vSelf;
+MODS.tiles.push({k:'self',i:'door',n:'셀프 서비스',p:'front'});
+MODS.cfgCards=MODS.cfgCards||[];
+MODS.cfgCards.push(()=>{const c=sfC(),n=Object.values(c.on).filter(Boolean).length;return`<div class="card"><div class="row"><h3 class="grow">셀프 서비스(자동화)</h3><button class="btn sm line" data-act="sfTab" data-v="cfg">열기</button></div><div class="mute">${n}가지 켜짐 · 체크인·락커 · 무인 프로샵 · 식사 주문 · 미결제 알림 · 예약 문자 링크</div></div>`});
+
 /* ===== 가상 시험 · 코스 전체 관제 화면 (시험판 전용, HS 12-05) =====
  * 총괄: 가상 구장(Roundcast GC 시험 구장, 그림 지도) · 남부CC(위성지도) 둘 다 / 골프장 관리자: 자기 구장(남부CC)만.
  * 시나리오(약속/가상시험 scenario.json 6팀)를 그 구장 18홀에 얹어 실시간처럼 돌림. 배속은 시작 창에서만.
@@ -6720,8 +6865,7 @@ function cvOn(t){return!!(t&&S.nocad&&S.nocad[t.id])}
 const CV_DEF=[['1W',210],['3W',190],['5W',175],['UT',165],['5I',155],['6I',145],['7I',135],['8I',125],['9I',115],['PW',105],['AW',90],['SW',75],['LW',60]];
 function cvDefClub(m){if(!m)return null;if(m<=CV_DEF[CV_DEF.length-1][1]+5)return CV_DEF[CV_DEF.length-1][0];let best=CV_DEF[0][0];for(const[id,d] of CV_DEF.slice().reverse())if(d>=m-4){best=id;break}return best}
 const CV_PAR={3:'파 쓰리',4:'파 포',5:'파 파이브',6:'파 식스'};
-function cvSay(id){const m={'1W':'드라이버','3W':'3번 우드','5W':'5번 우드','4U':'4번 유틸','UT':'유틸','PW':'피칭','AW':'어프로치','SW':'샌드','LW':'로브','PT':'퍼터'};
-  if(m[id])return m[id];const k=/^(\d)I$/i.exec(id);if(k)return k[1]+'번 아이언';try{return clubName(id)}catch(x){return id}}
+function cvSay(id){return ttsClub(String(id))}
 function cvDist(){const el=document.querySelector('#nbNums .nbbig')||document.querySelector('.ybl .ybig')||document.querySelector('#nbBL .ybig');if(!el)return null;const n=parseInt(el.textContent,10);return n>0&&n<700?n:null}
 function cvText(t){const{h,par}=cvHole(),m=cvDist();if(!m)return null;
   const L=(typeof liveIdx==='function'?liveIdx(t):t.players.map((_,i)=>i)).slice(0,5);
@@ -6729,7 +6873,16 @@ function cvText(t){const{h,par}=cvHole(),m=cvDist();if(!m)return null;
   const same=parts.length>1&&!L.some(i=>typeof bagOf==='function'&&bagOf(t,i));
   return`${h}번 홀, 파${par}. 핀까지 ${m}미터. `+(same?`보통 거리 기준 ${cvSay(cvDefClub(m))}.`:parts.join(', ')+'.')}
 /* 음성 읽기 규칙(허브 12-05 12:10, 모든 앱): 「파3/파4/파5」·「PAR 4」 → 「파 쓰리/파 포/파 파이브」. 화면 글자는 그대로. */
-function ttsText(txt){const N={3:'쓰리',4:'포',5:'파이브',6:'식스'};return String(txt).replace(/(?:파|par)\s*([3-6])/gi,(m,n)=>'파 '+N[n])}
+/* 클럽 이름 읽기(허브 약속/클럽_이름표.md 「음성으로 읽는 법」, HS 12-05 13:46): 1W 드라이버 · nW n번 우드 · UT/nUT(nU) 유틸리티 · nI n번 아이언 · PW·AW·SW·LW 웨지 · PT 퍼터 · 52° 오십이도 웨지 */
+const TTS_KO=['영','일','이','삼','사','오','육','칠','팔','구'];
+function ttsDeg(n){n=+n;const t=Math.floor(n/10),o=n%10;return(t?(t>1?TTS_KO[t]:'')+'십':'')+(o?TTS_KO[o]:'')}
+function ttsClub(txt){return String(txt)
+  .replace(/\b1W\b/g,'드라이버').replace(/\b(\d{1,2})W\b/g,'$1번 우드')
+  .replace(/\b(\d)(?:UT|U)\b/g,'$1번 유틸리티').replace(/\bUT\b/g,'유틸리티')
+  .replace(/\b(\d)I\b/g,'$1번 아이언')
+  .replace(/\bPW\b/g,'피칭 웨지').replace(/\bAW\b/g,'어프로치 웨지').replace(/\bSW\b/g,'샌드 웨지').replace(/\bLW\b/g,'로브 웨지').replace(/\bPT\b/g,'퍼터')
+  .replace(/(\d{2})°/g,(m,n)=>ttsDeg(n)+'도 웨지')}
+function ttsText(txt){const N={3:'쓰리',4:'포',5:'파이브',6:'식스'};return ttsClub(String(txt).replace(/(?:파|par)\s*([3-6])/gi,(m,n)=>'파 '+N[n]))}
 function cvSpeak(txt){if(!txt)return;txt=ttsText(txt);try{if(!('speechSynthesis' in window)){toast(txt);return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='ko-KR';u.rate=1;
   const v=speechSynthesis.getVoices().find(x=>/ko/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(x){toast(txt)}}
 function cvYardScreen(){return S.tab==='yard'||view.yFull||!!document.querySelector('#nbCv,.ybl')}
@@ -6756,6 +6909,9 @@ setInterval(()=>{try{cvBtn();cvAuto()}catch(x){}},3000);
    카트를 공 떨어진 곳과 나란한 카트 길에 세우고, 야디지 지도에서 공이 떨어졌을 곳을 누르면
    그 점에서 핀까지 남은 거리와 사람별 추천 클럽을 바로 보여 줌(노캐디 팀이면 소리로도). 두 번 왕복하지 않게. */
 const CVT={key:''};
+/* 낙하 지점 출처(HS 12-05 13:46 — 구장 카메라 자리 미리): 우선순위 camera > shot(샷 감지) > user(지도에 찍기) > estimate(점 5개 추정).
+   구장 카메라가 공 위치를 주면 CVT.camera={lat,lon,h,t}를 넣는 자리 — 있으면 그 위치를 「찍은 곳」보다 먼저 씀(영상은 구장 안에서 처리, 공 위치만). */
+function cvLandSrc(){return CVT.camera?'camera':CVT.est&&CVT.estTap===NBC.tap?'estimate':'user'}
 (function(){if(typeof yardSvg!=='function')return;const old=yardSvg;yardSvg=function(h,t,p,W,H,land){const r=old.apply(this,arguments);
   try{CVT.rgc=(view.yTap&&view.yTap.h===h&&r&&r.pp)?{h,rem:dist2(view.yTap.q,r.pp)}:null}catch(x){}return r}})();
 function cvTapRem(){
