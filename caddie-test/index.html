@@ -629,9 +629,10 @@ body.yfs-on{overflow:hidden}
 @keyframes calpulse{0%,100%{box-shadow:0 0 0 0 #e0574a66}50%{box-shadow:0 0 0 10px #e0574a00}}
 @media (prefers-reduced-motion:reduce){#calpop.red .box{animation:none}}
 #cvBtn{position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:45;height:44px;padding:0 14px;border-radius:22px;box-shadow:0 4px 14px #0008;display:flex;align-items:center;gap:6px;font-weight:700}
-#cvTap{position:fixed;left:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:45;background:#0c1a14e6;border:1px solid #c9a86a;border-radius:12px;padding:8px 12px;max-width:62vw;box-shadow:0 4px 14px #0008}#cvTap>b{font-size:26px;color:#c9a86a}#cvTap small{font-size:13px}#cvTap .cvr{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;margin-top:2px}
+#cvTap{position:fixed;left:12px;bottom:calc(230px + env(safe-area-inset-bottom));z-index:45;background:#0c1a14e6;border:1px solid #c9a86a;border-radius:12px;padding:8px 12px;max-width:62vw;box-shadow:0 4px 14px #0008}#cvTap>b{font-size:26px;color:#c9a86a}#cvTap small{font-size:13px}#cvTap .cvr{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;margin-top:2px}
 #cvRecB{position:fixed;right:12px;bottom:calc(200px + env(safe-area-inset-bottom));z-index:45;height:44px;padding:0 16px;border-radius:22px;box-shadow:0 4px 14px #0008;font-weight:800}
 .cv5{display:grid;gap:6px}.cv5 .btn{display:flex;justify-content:space-between;align-items:center;gap:8px;height:auto;min-height:46px;padding:6px 12px;text-align:left}.cv5 .btn b{font-size:18px}.cv5 .btn small{flex:1;text-align:right;font-size:12px;opacity:.9}
+#cvFake{position:fixed;left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top));z-index:60;background:#e2403a;color:#fff;border:0;border-radius:16px;padding:6px 14px;font-weight:700;box-shadow:0 4px 12px #0008}
 </style>
 </head>
 <body>
@@ -660,7 +661,7 @@ body.yfs-on{overflow:hidden}
    - 서버(Supabase) 연결 시 DB 객체만 교체
    ========================================================= */
 const VERSION='v2026.12.02b';
-const CADDIE_VER='v2026.12.05g-test';
+const CADDIE_VER='v2026.12.05h-test';
 const SHARE=null;   /* 공유용 복사본이면 {exp,label}, 아니면 null */
 if(SHARE&&Date.now()>new Date(SHARE.exp).getTime()){
   document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;color:#eef0e8;background:#0c1a14;font-family:sans-serif"><div><div style="font-size:20px;font-weight:800;color:#c9a86a;margin-bottom:10px">Roundcast Control</div><div style="font-size:16px;line-height:1.6">이 시연 링크는 기간이 끝났어요.<br>라운드캐스트에 새 링크를 요청해 주세요.</div><div style="margin-top:14px;font-size:13px;color:#9fb1a6">teamroundcast@gmail.com</div></div></div>';
@@ -6713,7 +6714,7 @@ setInterval(()=>{try{calTick()}catch(x){}},4000);
    캐디가 있는 플레이에서는 꺼져 있음. 화면·홍보에 「AI 캐디」라고 쓰지 않음 — 이름은 「클럽 추천 음성」. 그날만. */
 const CV={last:'',unlocked:false,on:true,at:0};
 /* 지금 보는 홀·파: 남부CC 야디지(view.nbH·NBC.data.pars) 또는 가상 구장 야디지(view.yHole·HI) */
-function cvHole(){if(document.querySelector('#nbNums')&&view.nbH){const par=(typeof NBC!=='undefined'&&NBC.data&&NBC.data.pars)?NBC.data.pars[view.nbH-1]:null;return{h:view.nbH,par:par||HI(view.nbH).par}}const h=view.yHole||1;return{h,par:HI(h).par}}
+function cvHole(){if(document.querySelector('#nbCv')&&view.nbH){const par=(typeof NBC!=='undefined'&&NBC.data&&NBC.data.pars)?NBC.data.pars[view.nbH-1]:null;return{h:view.nbH,par:par||HI(view.nbH).par}}const h=view.yHole||1;return{h,par:HI(h).par}}
 try{const _d=new Date().toLocaleDateString('sv');if(S.nocadDay!==_d){S.nocad={};S.nocadDay=_d;DB.save(S)}}catch(x){}
 function cvOn(t){return!!(t&&S.nocad&&S.nocad[t.id])}
 const CV_DEF=[['1W',210],['3W',190],['5W',175],['UT',165],['5I',155],['6I',145],['7I',135],['8I',125],['9I',115],['PW',105],['AW',90],['SW',75],['LW',60]];
@@ -6731,7 +6732,7 @@ function cvText(t){const{h,par}=cvHole(),m=cvDist();if(!m)return null;
 function ttsText(txt){const N={3:'쓰리',4:'포',5:'파이브',6:'식스'};return String(txt).replace(/(?:파|par)\s*([3-6])/gi,(m,n)=>'파 '+N[n])}
 function cvSpeak(txt){if(!txt)return;txt=ttsText(txt);try{if(!('speechSynthesis' in window)){toast(txt);return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='ko-KR';u.rate=1;
   const v=speechSynthesis.getVoices().find(x=>/ko/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(x){toast(txt)}}
-function cvYardScreen(){return S.tab==='yard'||view.yFull||!!document.querySelector('#nbNums,.ybl')}
+function cvYardScreen(){return S.tab==='yard'||view.yFull||!!document.querySelector('#nbCv,.ybl')}
 function cvBtn(){const t=myTeam();let b=document.getElementById('cvBtn');
   if(!t||!cvOn(t)||!cvYardScreen()){if(b)b.remove();return}
   if(!b){b=document.createElement('button');b.id='cvBtn';b.className='btn';b.setAttribute('data-act','cvPlay');document.body.appendChild(b)}
@@ -6758,7 +6759,7 @@ const CVT={key:''};
 (function(){if(typeof yardSvg!=='function')return;const old=yardSvg;yardSvg=function(h,t,p,W,H,land){const r=old.apply(this,arguments);
   try{CVT.rgc=(view.yTap&&view.yTap.h===h&&r&&r.pp)?{h,rem:dist2(view.yTap.q,r.pp)}:null}catch(x){}return r}})();
 function cvTapRem(){
-  if(document.querySelector('#nbNums')&&typeof NBC!=='undefined'&&NBC.tap){const h=view.nbH||1,o=nbHole(h);const tgt=(typeof nbPinOf==='function'&&nbPinOf(h,o.g))||(o.d&&o.d.c);if(!tgt)return null;const m=Math.round(nzDist(NBC.tap,tgt));return m>0&&m<700?{h,rem:m}:null}
+  if(document.querySelector('#nbCv')&&typeof NBC!=='undefined'&&NBC.tap){const h=view.nbH||1,o=nbHole(h);const tgt=(typeof nbPinOf==='function'&&nbPinOf(h,o.g))||(o.d&&o.d.c);if(!tgt)return null;const m=Math.round(nzDist(NBC.tap,tgt));return m>0&&m<700?{h,rem:m}:null}
   if(document.querySelector('.ybl')&&CVT.rgc)return CVT.rgc;return null}
 function cvRecs(t,m){const L=(typeof liveIdx==='function'?liveIdx(t):t.players.map((_,i)=>i)).slice(0,5);
   return L.map(i=>{const bag=typeof bagOf==='function'?bagOf(t,i):null;return{i,c:(bag&&typeof recClub==='function'&&recClub(bag,m))||cvDefClub(m),own:!!bag}})}
@@ -6778,7 +6779,7 @@ setInterval(()=>{try{cvTapCard()}catch(x){}},1500);
 function cvXY(o){const D=Math.PI/180,k=111320*Math.cos(o.lat*D);return{to:p=>({x:(p.lon-o.lon)*k,y:(p.lat-o.lat)*111320}),ll:q=>({lat:o.lat+q.y/111320,lon:o.lon+q.x/k})}}
 function cvCross(P,u,poly,T){/* 가로선 P+t·u 와 선(poly) 교차 → t 목록 */const out=[];for(let i=0;i<poly.length-1;i++){const a=T.to(poly[i]),b=T.to(poly[i+1]);const ex=b.x-a.x,ey=b.y-a.y,den=u.x*ey-u.y*ex;if(Math.abs(den)<1e-9)continue;
   const t=((a.x-P.x)*ey-(a.y-P.y)*ex)/den,s=((a.x-P.x)*u.y-(a.y-P.y)*u.x)/den;if(s>=0&&s<=1)out.push(t)}return out}
-function cvFive(){if(!document.querySelector('#nbNums')||typeof NBC==='undefined'||!NBC.data)return{why:'nomap'};
+function cvFive(){if(!document.querySelector('#nbCv')||typeof NBC==='undefined'||!NBC.data)return{why:'nomap'};
   const h=view.nbH||1,o=nbHole(h),d=o.d;if(!d||!d.tee||!d.c)return{why:'nomap'};
   const bd=d.bd?{L:nbBdP(d.bd.L),R:nbBdP(d.bd.R)}:null;if(!bd||bd.L.length<2||bd.R.length<2)return{why:'nobd'};
   const cart=NBC.pos&&nzDist(NBC.pos,d.c)<1500?NBC.pos:null;if(!cart)return{why:'nopos'};
@@ -6796,15 +6797,29 @@ Object.assign(A,{
     const why={nomap:'',nobd:'이 홀은 구장 경계선이 없어서 점 5개를 만들 수 없어요.',nopos:'카트 위치를 아직 몰라요(위치 켜기). 지도에 직접 찍어 주세요.',nocross:'카트가 홀 옆이 아니라서 점 5개를 만들 수 없어요.'}[f.why]||'';
     const A5=f.pts?`<p class="mute" style="margin:0 0 6px">카트와 나란한 선 위, 공이 있을 법한 점을 고르세요.</p><div class="cv5">${f.pts.map((p,k)=>`<button class="btn ${p.ok?'':'gray'}" data-act="cvPick" data-k="${k}" ${p.ok?'':'disabled'}><span>${p.lab}</span><b>${p.ok?p.rem+'m':'경계 밖'}</b><small>${p.ok?cvClubFor(t,p.rem):''}</small></button>`).join('')}</div>`:(why?`<p class="mute">${why}</p>`:'');
     CVT.five=f.pts||null;CVT.h=f.h;
-    modal(`<h3>클럽 추천 — 공이 어디쯤 있나요?</h3>${A5}<button class="btn gray" style="width:100%;margin-top:8px" data-act="cvByTap">지도에 직접 찍기</button>`,null)},
+    modal(`<h3>클럽 추천 — 공이 어디쯤 있나요?</h3>${A5}<button class="btn gray" style="width:100%;margin-top:8px" data-act="cvByTap">지도에 직접 찍기</button><button class="btn gray" style="width:100%;margin-top:6px" data-act="cvCartArm">시험: 가상 카트 위치 찍기</button>`,null)},
+  cvCartArm:()=>{closeModal();CV.arm=true;toast('지도에서 카트를 세울 곳을 눌러 주세요');cvFakeChip()},
+  cvCartOff:()=>{CV.fake=null;CV.arm=false;cvFakeChip();try{nbPaint()}catch(x){};render()},
   cvPick:e=>{const p=CVT.five&&CVT.five[+e.dataset.k];if(!p||!p.ok)return;closeModal();NBC.tap=p.ll;render();try{nbPaint()}catch(x){}},
   cvByTap:()=>{closeModal();toast('지도에서 공이 있는 곳을 눌러 주세요')}
 });
 /* 야디지 화면 [클럽 추천] 단추 — 모든 팀(캐디·노캐디) */
-function cvRecBtn(){let b=document.getElementById('cvRecB');const ok=myTeam()&&document.querySelector('#nbNums,.ybl');if(!ok){if(b)b.remove();return}
+function cvRecBtn(){let b=document.getElementById('cvRecB');const ok=myTeam()&&document.querySelector('#nbCv,.ybl');if(!ok){if(b)b.remove();return}
   if(!b){b=document.createElement('button');b.id='cvRecB';b.className='btn';b.setAttribute('data-act','cvRec');b.textContent='클럽 추천';document.body.appendChild(b)}}
 setInterval(()=>{try{cvRecBtn()}catch(x){}},1500);
 (function(){const old=render;render=function(){const r=old.apply(this,arguments);try{setTimeout(cvRecBtn,60)}catch(x){}return r}})();
+
+/* ====== 시험: 가상 카트 위치 (HS 12-05 13:07) — 시험판 전용 ======
+   [클럽 추천] → 「시험: 가상 카트 위치 찍기」 → 지도를 누른 곳이 카트(내 위치)가 됨. 진짜 GPS 대신 이 점을 씀(거리·점 5개 모두).
+   화면 위 「가상 카트 · 끄기」로 진짜 위치로 돌아감. 저장·전송 없음. */
+(function(){if(typeof NBC==='undefined')return;let real=NBC.pos;try{Object.defineProperty(NBC,'pos',{configurable:true,get(){return CV.fake||real},set(v){real=v}})}catch(x){}})();
+document.addEventListener('click',e=>{if(!CV.arm)return;const cv=e.target.closest&&e.target.closest('#nbCv');if(!cv||!NBC.fromS)return;
+  const r=cv.getBoundingClientRect(),k=cv.clientWidth?r.width/cv.clientWidth:1,q=NBC.fromS((e.clientX-r.left)/k,(e.clientY-r.top)/k);if(!q)return;
+  e.stopImmediatePropagation();e.preventDefault();CV.arm=false;CV.fake={lat:q.lat,lon:q.lon,acc:3,t:Date.now(),fake:1};NBC.tap=null;cvFakeChip();try{nbPaint()}catch(x){};render();toast('가상 카트를 세웠어요. [클럽 추천]을 눌러 보세요')},true);
+function cvFakeChip(){let c=document.getElementById('cvFake');if(!CV.fake&&!CV.arm){if(c)c.remove();return}
+  if(!c){c=document.createElement('button');c.id='cvFake';c.setAttribute('data-act','cvCartOff');document.body.appendChild(c)}
+  c.textContent=CV.arm?'가상 카트: 지도를 눌러 주세요 · 취소':'가상 카트 · 끄기'}
+setInterval(()=>{try{cvFakeChip()}catch(x){}},2000);
 </script>
 </body>
 </html>
