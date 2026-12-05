@@ -380,6 +380,8 @@ body.yfs-on #safebar{left:10px;right:10px;border-radius:12px}
 .crol{margin:0;padding-left:18px;font-size:13px;line-height:1.55}
 details.card summary{cursor:pointer;list-style:none}
 
+.spask{text-align:center;padding:18px 14px}.spask .sptot{font-size:34px;font-weight:800;color:var(--gold);margin:2px 0 10px}.spask .spq{font-size:19px;margin-bottom:4px}
+
 .shlist .qty{display:flex;align-items:center;gap:6px;flex:none}
 .shlist .qty b{min-width:22px;text-align:center;font-size:16px}
 .shlist .qty .btn{min-width:38px;height:38px;padding:0;font-size:18px}
@@ -613,7 +615,7 @@ body.yfs-on{overflow:hidden}
    - 서버(Supabase) 연결 시 DB 객체만 교체
    ========================================================= */
 const VERSION='v2026.12.02b';
-const CADDIE_VER='v2026.12.05a-test';
+const CADDIE_VER='v2026.12.05b-test';
 const SHARE=null;   /* 공유용 복사본이면 {exp,label}, 아니면 null */
 if(SHARE&&Date.now()>new Date(SHARE.exp).getTime()){
   document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;color:#eef0e8;background:#0c1a14;font-family:sans-serif"><div><div style="font-size:20px;font-weight:800;color:#c9a86a;margin-bottom:10px">Roundcast Control</div><div style="font-size:16px;line-height:1.6">이 시연 링크는 기간이 끝났어요.<br>라운드캐스트에 새 링크를 요청해 주세요.</div><div style="margin-top:14px;font-size:13px;color:#9fb1a6">teamroundcast@gmail.com</div></div></div>';
@@ -3421,12 +3423,18 @@ document.addEventListener('input',e=>{const el=e.target;
    bill.mode: 'even' 모두 n분의 1 / 'own' 먹은 건 각자+나머지 n분의 1 / 'one' 한 사람 / 'custom' 직접
    bill.own={[항목키]:[선수번호...]}(없거나 빈 배열 = 나눠 먹음), bill.greenEach(own일 때 그린피 각자 요금), bill.one, bill.custom={i:금액}, bill.restTo(100원 맞추고 남는 돈 받을 사람)
    결제는 카운터 단말기 — 앱은 금액을 크게 보여 주고 받은 것만 체크(VAN 연동 없음) */
-const SP_MODE={even:'모두 n분의 1',own:'먹은 건 각자 + 나머지 n분의 1',one:'한 사람이 전부',custom:'직접 정하기'};
+const SP_MODE={even:'모두 n분의 1',some:'몇 명만 나눠 내기',part:'한 사람이 일부 + 나머지 n분의 1',own:'먹은 건 각자 + 나머지 n분의 1',one:'한 사람이 전부',custom:'직접 금액'};
+/* v2026.12.05 (HS): 먼저 「n분의 1로 낼까요?」 → 아니요면 방식 고르기. some={선수번호...} 고른 사람끼리 / part: pw가 pCats(항목 묶음) 또는 pAmt(금액)를 내고 나머지는 pRest 'all'|'some'(pSome)끼리 */
+const SP_CAT={green:'그린피',cart:'카트비',caddie:'캐디피',fnb:'식사·그늘집',shop:'프로샵',etc:'그 밖'};
+const spCatOf=x=>SP_CAT[x.k]&&x.k!=='etc'?x.k:'etc';
+function spPartAmt(it,b,tot){if(b.pUseAmt)return Math.max(0,Math.min(tot,Math.round(+b.pAmt||0)));const cs=b.pCats||[];return it.filter(x=>cs.includes(spCatOf(x))).reduce((a,x)=>a+x.amt,0)}
 const spKey=x=>x.oid!=null?'o'+x.oid:x.sid!=null?'s'+x.sid:null;
 function spOwners(x,b){const k=spKey(x);if(!k)return null;const o=(b.own||{})[k];if(Array.isArray(o)&&o.length)return o;if(x.k==='shop'&&x.pi!=null)return[x.pi];if(x.oid!=null){const o=S.orders.find(y=>y.id===x.oid);if(o&&Array.isArray(o.who)&&o.who.length)return o.who}return null}
 function spRaw(t,it,b){const n=t.players.length||1,raw=t.players.map(()=>0),tot=it.reduce((a,x)=>a+x.amt,0);
   if(b.mode==='one'){raw[Math.min(n-1,Math.max(0,+b.one||0))]=tot;return raw}
   if(b.mode==='custom'){t.players.forEach((_,i)=>raw[i]=Math.max(0,Math.round(+((b.custom||{})[i])||0)));return raw}
+  if(b.mode==='some'){const sel=(b.some||[]).filter(i=>i<n);const g=sel.length?sel:t.players.map((_,i)=>i);g.forEach(i=>raw[i]=tot/g.length);return raw}
+  if(b.mode==='part'){const w=Math.min(n-1,Math.max(0,+b.pw||0)),A=spPartAmt(it,b,tot);raw[w]+=A;const ps=(b.pSome||[]).filter(i=>i<n),g=b.pRest==='some'&&ps.length?ps:t.players.map((_,i)=>i);g.forEach(i=>raw[i]+=(tot-A)/g.length);return raw}
   if(b.mode==='own'){let shared=0;it.forEach(x=>{const ow=spOwners(x,b);
       if(ow){ow.forEach(i=>{if(i<n)raw[i]+=x.amt/ow.length});return}
       if(x.k==='green'&&b.greenEach!==false&&x.pi!=null){raw[x.pi]+=x.amt;return}
@@ -3442,30 +3450,44 @@ function splitShares(t,it,b,pays,tot){const n=t.players.length;if(!n)return[];
   const raw=spRaw(t,it,b),paidBy=t.players.map((_,i)=>pays.filter(p=>p.pi===i).reduce((a,p)=>a+p.amt,0));
   const scale=tot?T/tot:1,base=raw.map(v=>v*scale);
   const fixed=t.players.map((_,i)=>paidBy[i]>0);   /* 이미 받은 사람은 받은 금액 그대로(끝난 사람), 남은 금액만 나머지에게 */
-  if(!fixed.some(Boolean))return spRound(base,T,b.restTo!=null?+b.restTo:0);
+  if(!fixed.some(Boolean)){let r=b.restTo!=null?+b.restTo:0;if(!(base[r]>0)){const f=base.findIndex(v=>v>0);if(f>=0)r=f}return spRound(base,T,r)}
   const free=t.players.map((_,i)=>i).filter(i=>!fixed[i]);const fixedSum=paidBy.reduce((a,v,i)=>a+(fixed[i]?v:0),0),R=T-fixedSum;
   if(!free.length)return paidBy.map((v,i)=>fixed[i]?v:0);
   const fb=free.reduce((a,i)=>a+base[i],0),part=t.players.map((_,i)=>fixed[i]?0:(fb>0?base[i]/fb*R:R/free.length));
   const rr=free.includes(+b.restTo)?+b.restTo:free[0];const out=part.map(v=>Math.floor(v/100)*100);out[rr]+=R-out.reduce((a,v)=>a+v,0);
   return out.map((v,i)=>fixed[i]?paidBy[i]:v)}
 function spName(t,i){return pvOf(t,i)==='d'?'선수 '+(i+1):t.players[i]}
-function spDraft(t){const b=billOf(t.id);if(!view.sp||view.sp.t!==t.id)view.sp={t:t.id,mode:b.mode||'even',own:JSON.parse(JSON.stringify(b.own||{})),greenEach:b.greenEach!==false,one:b.one||0,custom:{...(b.custom||{})},restTo:b.restTo!=null?b.restTo:0};return view.sp}
+function spDraft(t){const b=billOf(t.id);if(!view.sp||view.sp.t!==t.id)view.sp={t:t.id,step:b.mode?'pick':'ask',mode:b.mode&&b.mode!=='even'?b.mode:(b.mode||'some'),own:JSON.parse(JSON.stringify(b.own||{})),greenEach:b.greenEach!==false,one:b.one||0,custom:{...(b.custom||{})},restTo:b.restTo!=null?b.restTo:0,
+    some:[...(b.some||[])],pw:b.pw||0,pCats:[...(b.pCats||[])],pAmt:b.pAmt!=null?b.pAmt:null,pUseAmt:!!b.pUseAmt,pRest:b.pRest||'all',pSome:[...(b.pSome||[])]};return view.sp}
 function vSplit(t){const c=billCalc(t),d=spDraft(t),b=c.b,pays=b.pays.filter(p=>!p.ref),paidAny=pays.some(p=>p.pi!=null);
   const tmp={...b,...d},shares=d.mode==='custom'?spRaw(t,c.it,tmp):splitShares(t,c.it,tmp,pays,c.tot),sum=shares.reduce((a,v)=>a+v,0);
   const teamPaid=pays.filter(p=>p.pi==null).reduce((a,p)=>a+p.amt,0),target=c.tot-teamPaid;
   const own=c.it.filter(x=>spKey(x));
   const chipP=(act,i,on,extra='')=>`<button class="chip ${on?'on':''}" data-act="${act}" data-i="${i}" ${extra}>${esc(spName(t,i))}</button>`;
+  if(d.step==='ask'){const n=t.players.length||1,each=Math.ceil(target/n/100)*100;
+    return`<h2>${back('spBack')}<span>${t.id.slice(1)}${unitOf(t)} 나눠 내기</span></h2>
+    <div class="card spask"><div class="mute">합계${teamPaid?' (팀으로 받은 돈 빼고)':''}</div><div class="sptot">${won(target)}</div>
+     <div class="spq">${n}명이 <b>n분의 1</b>로 낼까요?</div><div class="mute">1인 약 ${won(each)} · 100원 단위로 맞춰요</div>
+     <div class="row" style="gap:8px;margin-top:14px"><button class="btn line" style="flex:1;min-height:52px" data-act="spAskNo">아니요, 다르게</button><button class="btn" style="flex:1.4;min-height:52px" data-act="spAskYes">${ic('check',18)} 예, n분의 1</button></div></div>
+    <div class="card"><h3 style="margin:0 0 6px">이렇게 나눠요</h3><div class="list">${spPrevHtml(t,splitShares(t,c.it,{...b,mode:'even'},pays,c.tot),pays)}</div></div>`}
   return`<h2>${back('spBack')}<span>${t.id.slice(1)}${unitOf(t)} 나눠 내기</span></h2>
   <div class="card"><div class="row"><span class="grow">합계</span><b>${won(c.tot)}</b></div>${teamPaid?`<div class="row mute" style="font-size:12.5px"><span class="grow">팀으로 이미 받은 돈</span><span>${won(teamPaid)}</span></div>`:''}</div>
-  <div class="card"><h3 style="margin:0 0 6px">방식</h3><div class="spmodes">${Object.entries(SP_MODE).map(([k,n])=>`<button class="spmode ${d.mode===k?'on':''}" data-act="spMode" data-v="${k}">${n}</button>`).join('')}</div>
+  <div class="card"><h3 style="margin:0 0 6px">어떻게 나눌까요?</h3><div class="spmodes">${Object.entries(SP_MODE).map(([k,n])=>`<button class="spmode ${d.mode===k?'on':''}" data-act="spMode" data-v="${k}">${n}</button>`).join('')}</div>
    ${paidAny?'<p class="mute" style="font-size:12px;margin:6px 0 0">이미 받은 사람은 그대로 두고, 남은 금액만 다시 나눠요.</p>':''}</div>
   ${d.mode==='own'?`<div class="card"><h3 style="margin:0 0 6px">그린피</h3><div class="chips"><button class="chip ${d.greenEach?'on':''}" data-act="spGreen" data-v="1">각자 요금대로</button><button class="chip ${!d.greenEach?'on':''}" data-act="spGreen" data-v="0">합쳐서 n분의 1</button></div>
    <h3 style="margin:12px 0 4px">누가 먹었나 <span class="mute" style="font-size:12px;font-weight:400">· 아무도 안 고르면 다 같이 나눠요</span></h3>
    ${own.length?`<div class="list">${own.map(x=>{const k=spKey(x),ow=(d.own[k]&&d.own[k].length?d.own[k]:(x.k==='shop'&&x.pi!=null&&!d.own[k]?[x.pi]:[]));return`<div style="flex-direction:column;align-items:stretch;gap:4px"><div class="row"><span class="grow" style="font-size:13px">${esc(x.name)}</span><b>${won(x.amt)}</b></div><div class="chips" style="flex-wrap:wrap">${t.players.map((_,i)=>chipP('spOwn',i,ow.includes(i),`data-k="${k}"`)).join('')}<button class="chip ${!ow.length?'on':''}" data-act="spOwn" data-k="${k}" data-i="-1">다 같이</button></div></div>`}).join('')}</div>`:'<div class="mute">주문·프로샵 항목이 없어요</div>'}</div>`:''}
+  ${d.mode==='some'?`<div class="card"><h3 style="margin:0 0 6px">누가 낼까요? <span class="mute" style="font-size:12px;font-weight:400">· 고른 사람끼리 n분의 1, 안 고른 사람은 0원</span></h3><div class="chips" style="flex-wrap:wrap">${t.players.map((_,i)=>chipP('spSome',i,d.some.includes(i))).join('')}</div>${d.some.length?'':'<p class="mute" style="font-size:12px;margin:6px 0 0">아직 아무도 안 골랐어요 — 지금은 모두 n분의 1로 보여요</p>'}</div>`:''}
+  ${d.mode==='part'?(()=>{const cats=Object.keys(SP_CAT).map(k=>({k,amt:c.it.filter(x=>spCatOf(x)===k).reduce((a,x)=>a+x.amt,0)})).filter(x=>x.amt>0);
+    return`<div class="card"><h3 style="margin:0 0 6px">누가 일부를 내나요?</h3><div class="chips" style="flex-wrap:wrap">${t.players.map((_,i)=>chipP('spPw',i,+d.pw===i)).join('')}</div>
+    <h3 style="margin:12px 0 6px">무엇을 내나요? <span class="mute" style="font-size:12px;font-weight:400">· 여러 개 고를 수 있어요</span></h3><div class="chips" style="flex-wrap:wrap">${cats.map(x=>`<button class="chip ${!d.pUseAmt&&d.pCats.includes(x.k)?'on':''}" data-act="spPCat" data-k="${x.k}">${SP_CAT[x.k]} ${won(x.amt)}</button>`).join('')}<button class="chip ${d.pUseAmt?'on':''}" data-act="spPAmtOn">금액 직접</button></div>
+    ${d.pUseAmt?`<div class="row" style="margin-top:8px"><span class="grow">낼 금액 · ${esc(spName(t,+d.pw))}</span><input type="number" inputmode="numeric" class="spPAmt" value="${d.pAmt!=null?d.pAmt:''}" placeholder="0" style="width:130px;text-align:right"></div>`:''}
+    <h3 style="margin:12px 0 6px">나머지는</h3><div class="chips"><button class="chip ${d.pRest!=='some'?'on':''}" data-act="spPRest" data-v="all">모두 n분의 1</button><button class="chip ${d.pRest==='some'?'on':''}" data-act="spPRest" data-v="some">고른 사람끼리</button></div>
+    ${d.pRest==='some'?`<div class="chips" style="flex-wrap:wrap;margin-top:6px">${t.players.map((_,i)=>chipP('spPSome',i,d.pSome.includes(i))).join('')}</div>`:''}</div>`})():''}
   ${d.mode==='one'?`<div class="card"><h3 style="margin:0 0 6px">누가 낼까요?</h3><div class="chips" style="flex-wrap:wrap">${t.players.map((_,i)=>chipP('spOne',i,+d.one===i)).join('')}</div></div>`:''}
   ${d.mode==='custom'?`<div class="card"><h3 style="margin:0 0 6px">사람마다 금액</h3><div class="list">${t.players.map((_,i)=>`<div><span class="grow">${esc(spName(t,i))}</span><input type="number" inputmode="numeric" class="spIn" data-i="${i}" value="${(d.custom[i]!=null?d.custom[i]:'')}" placeholder="0" style="width:120px;text-align:right"></div>`).join('')}</div>
    <div id="spLeft" class="spleft">${spLeftTxt(target,sum)}</div></div>`:''}
-  ${d.mode!=='custom'&&d.mode!=='one'?`<div class="card"><h3 style="margin:0 0 6px">100원 단위로 맞추고 남는 돈 받을 사람</h3><div class="chips" style="flex-wrap:wrap">${t.players.map((_,i)=>chipP('spRest',i,+d.restTo===i)).join('')}</div></div>`:''}
+  ${d.mode!=='custom'&&d.mode!=='one'?`<div class="card"><h3 style="margin:0 0 6px">100원 단위로 맞추고 남는 돈 받을 사람</h3><div class="chips" style="flex-wrap:wrap">${(()=>{const er=shares[+d.restTo]>0?+d.restTo:Math.max(0,shares.findIndex(v=>v>0));return t.players.map((_,i)=>shares[i]>0?chipP('spRest',i,er===i):'').join('')})()}</div></div>`:''}
   <div class="card"><h3 style="margin:0 0 6px">이렇게 나눠요</h3><div class="list" id="spPrev">${spPrevHtml(t,shares,pays)}</div></div>
   <div class="row" style="gap:8px"><button class="btn line" style="flex:1" data-act="spBack">취소</button><button class="btn" style="flex:2" data-act="spOk" ${d.mode==='custom'&&sum!==target?'disabled':''}>${ic('check',18)} 이대로 정하기</button></div>`}
 function spLeftTxt(target,sum){const l=target-sum;return l===0?`<b style="color:#7fd39a">딱 맞아요 · 합계 ${won(target)}</b>`:l>0?`남은 금액 <b style="color:#ff7a6a">${won(l)}</b>`:`<b style="color:#ebb767">${won(-l)} 더 많아요</b>`}
@@ -3483,6 +3505,14 @@ Object.assign(A,{
   spOpen:e=>{const t=teamById(e.dataset.id);if(!t||payClosed(payDate(t)))return;view.sp=null;view.spT=t.id;render();scrollTo(0,0)},
   spBack:()=>{view.sp=null;view.spT=null;render()},
   spMode:e=>{view.sp.mode=e.dataset.v;render()},
+  spAskYes:()=>{const d=view.sp;d.mode='even';A.spOk()},
+  spAskNo:()=>{const d=view.sp;d.step='pick';if(d.mode==='even')d.mode='some';render();scrollTo(0,0)},
+  spSome:e=>{const d=view.sp,i=+e.dataset.i;d.some=d.some.includes(i)?d.some.filter(v=>v!==i):d.some.concat(i).sort((a,b)=>a-b);render()},
+  spPw:e=>{view.sp.pw=+e.dataset.i;render()},
+  spPCat:e=>{const d=view.sp,k=e.dataset.k;d.pUseAmt=false;d.pCats=d.pCats.includes(k)?d.pCats.filter(v=>v!==k):d.pCats.concat(k);render()},
+  spPAmtOn:()=>{const d=view.sp;d.pUseAmt=!d.pUseAmt;render();setTimeout(()=>{const i=document.querySelector('.spPAmt');if(i)i.focus()},50)},
+  spPRest:e=>{view.sp.pRest=e.dataset.v;render()},
+  spPSome:e=>{const d=view.sp,i=+e.dataset.i;d.pSome=d.pSome.includes(i)?d.pSome.filter(v=>v!==i):d.pSome.concat(i).sort((a,b)=>a-b);render()},
   spGreen:e=>{view.sp.greenEach=e.dataset.v==='1';render()},
   spOne:e=>{view.sp.one=+e.dataset.i;render()},
   spRest:e=>{view.sp.restTo=+e.dataset.i;render()},
@@ -3490,11 +3520,16 @@ Object.assign(A,{
     d.own[k]=i<0?[]:(cur.includes(i)?cur.filter(v=>v!==i):cur.concat(i).sort((a,b)=>a-b));render()},
   spOk:()=>{const d=view.sp,t=teamById(d.t);if(!t)return;const c=billCalc(t);
     if(d.mode==='custom'){const teamPaid=c.b.pays.filter(p=>!p.ref&&p.pi==null).reduce((a,p)=>a+p.amt,0),sum=t.players.reduce((a,_,i)=>a+Math.max(0,Math.round(+d.custom[i]||0)),0);if(sum!==c.tot-teamPaid){toast('사람별 금액의 합이 합계와 맞아야 해요');return}}
-    commit(`나눠 내기: ${SP_MODE[d.mode]}`,()=>{const b=S.bills[t.id]=S.bills[t.id]||{split:'team',pays:[]};Object.assign(b,{mode:d.mode,own:d.own,greenEach:d.greenEach,one:d.one,custom:d.custom,restTo:d.restTo,split:'player'})});
+    if(d.mode==='part'&&spPartAmt(c.it,d,c.tot)<=0){toast('일부 낼 항목이나 금액을 골라 주세요');return}
+    if(d.mode==='part'&&d.pRest==='some'&&!d.pSome.length){toast('나머지를 나눌 사람을 골라 주세요');return}
+    commit(`나눠 내기: ${SP_MODE[d.mode]}`,()=>{const b=S.bills[t.id]=S.bills[t.id]||{split:'team',pays:[]};Object.assign(b,{mode:d.mode,own:d.own,greenEach:d.greenEach,one:d.one,custom:d.custom,restTo:d.restTo,some:d.some,pw:d.pw,pCats:d.pCats,pAmt:d.pAmt,pUseAmt:d.pUseAmt,pRest:d.pRest,pSome:d.pSome,split:'player'})});
     view.sp=null;view.spT=null;view.payTeam=t.id;render();scrollTo(0,0)},
   spPay:e=>{const t=teamById(e.dataset.id);if(!t||payClosed(payDate(t)))return;spPayModal(t,+e.dataset.i)},
   payNoop:()=>{},
 });
+document.addEventListener('input',e=>{const el=e.target;if(!el.classList||!el.classList.contains('spPAmt')||!view.sp)return;
+  const d=view.sp;d.pAmt=el.value===''?null:Math.max(0,Math.round(+el.value||0));const t=teamById(d.t);if(!t)return;const c=billCalc(t),pays=c.b.pays.filter(p=>!p.ref);
+  const pv=$('#spPrev');if(pv)pv.innerHTML=spPrevHtml(t,splitShares(t,c.it,{...c.b,...d},pays,c.tot),pays)});
 document.addEventListener('input',e=>{const el=e.target;if(!el.classList||!el.classList.contains('spIn')||!view.sp)return;
   const v=el.value===''?null:Math.max(0,Math.round(+el.value||0));if(v==null)delete view.sp.custom[el.dataset.i];else view.sp.custom[el.dataset.i]=v;
   const t=teamById(view.sp.t);if(!t)return;const c=billCalc(t),pays=c.b.pays.filter(p=>!p.ref),teamPaid=pays.filter(p=>p.pi==null).reduce((a,p)=>a+p.amt,0),sh=t.players.map((_,i)=>Math.max(0,Math.round(+view.sp.custom[i]||0))),sum=sh.reduce((a,b)=>a+b,0);
