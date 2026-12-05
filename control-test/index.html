@@ -604,6 +604,25 @@ body.nbpin #nbBL,body.nbpin #yfs .ytc,body.nbpin #ptt,body.nbpin .nbzr,body.nbpi
 .nbseq{grid-column:1/-1;display:grid;grid-template-columns:repeat(9,1fr);gap:3px}.nbseq span{text-align:center;border:1px solid var(--line);border-radius:6px;padding:2px 0;font-size:12px;font-weight:800;color:var(--ink)}.nbseq small{display:block;font-size:9.5px;color:var(--mute);font-weight:400}
 #yfs .nbrule{font-size:12.5px;margin:2px 0}#yfs .nbrule b{color:var(--c)}
 
+/* 카메라로 보기(AR 핀) — 잠금 기능, ?ar=hs 기기만 */
+#arBtn{position:fixed;right:12px;bottom:calc(250px + env(safe-area-inset-bottom));z-index:45;height:44px;padding:0 14px;border-radius:22px;box-shadow:0 4px 14px #0008;display:flex;align-items:center;gap:6px;font-weight:800}
+#arOv{position:fixed;inset:0;z-index:300;background:#0c1a14;color:#eef0e8;overflow:hidden;touch-action:none}
+#arOv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0c1a14}
+#arOv .arTop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:linear-gradient(#0c1a14d9,#0c1a1400)}
+#arOv .arHole{font-weight:800;font-size:17px;text-shadow:0 1px 4px #000}
+#arOv .arMid{position:absolute;left:0;right:0;top:30%;height:120px}
+#arOv .arCross{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border:1.5px solid #eef0e899;border-radius:50%}
+#arOv .arMk{position:absolute;top:0;transform:translateX(-4px);filter:drop-shadow(0 2px 4px #000c);transition:left .15s linear}
+#arOv .arAw{position:absolute;top:10px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#c9a86a;filter:drop-shadow(0 2px 4px #000c)}
+#arOv .arAw.l{left:14px}#arOv .arAw.r{right:14px}
+#arOv .arAw b{color:#eef0e8;font-size:16px;background:#0c1a14cc;border-radius:12px;padding:3px 10px}
+#arOv .arBot{position:absolute;left:0;right:0;bottom:0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(#0c1a1400,#0c1a14e6 40%)}
+#arOv .arLab{font-size:14px;opacity:.85}
+#arOv .arBig{font-size:64px;font-weight:900;line-height:1;color:#c9a86a;text-shadow:0 2px 8px #000}
+#arOv .arBig small{font-size:22px;margin-left:2px}
+#arOv .arFB{font-size:17px;font-weight:700;margin-top:4px;min-height:20px}
+#arOv .arNote{font-size:14px;color:#e0b35a;margin-top:6px;min-height:18px}
+
 .chip.del.on{background:var(--red);border-color:var(--red);color:#fff}
 body.yfs-on{overflow:hidden}
 #yfs .yad{position:absolute;z-index:2}#yfs .yad .ad{margin:0;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-radius:12px;font-size:12px}
@@ -5605,14 +5624,19 @@ Object.assign(A,{
  * 손님 화면은 Roundcast 창 몫 → 여기선 [시험] 단추로 손님 행동을 흉내. 서버 연결 지점: selfIn()(손님 → 구장), msgSend(구장 → 손님). */
 const SF_PAY={naver:'네이버페이',kakao:'카카오페이',toss:'토스페이',payco:'페이코',samsung:'삼성페이',card:'카드사 앱',alipay:'알리페이',wechat:'위챗페이',paypal:'페이팔',apple:'애플페이',google:'구글페이',line:'라인페이'};
 const SF_DEF={on:{checkin:true,shop:true,meal:true,out:true,link:true,car:true},lock:'code',radius:500,ckMsgOn:true,ckMsg:'[{구장}] 체크인 됐어요. 락커 {락커}번 · 비밀번호 {비번}\n자동차 키는 꼭 들고 가세요. 오늘 그린 스피드 {스피드}',
-  unpaidH:2,pays:{naver:true,kakao:true,toss:true,card:true},mealAsk:'18:00',mealFix:'07:00',mealCut:30,shadeCut:7,afterAsk:16,linkDays:7,shopSafe:true};
+  unpaidH:2,pays:{naver:true,kakao:true,toss:true,card:true},mealAsk:'18:00',mealFix:'07:00',mealOpen:'07:00',bizOpen:'06:00',bizClose:'20:00',mealNoAns:'gps',mealCut:30,shadeCut:7,afterAsk:16,linkDays:7,shopSafe:true};
 MODS.ensure.push(s=>{const c=s.cfg;if(!c.self)c.self=JSON.parse(JSON.stringify(SF_DEF));Object.keys(SF_DEF).forEach(k=>{if(c.self[k]==null)c.self[k]=JSON.parse(JSON.stringify(SF_DEF[k]))});
   if(!s.self)s.self={ck:{},shopIn:[],alarms:[],meals:[],left:{},scans:{},log:[]};['ck','left','scans'].forEach(k=>{if(!s.self[k])s.self[k]={}});['shopIn','alarms','meals','log'].forEach(k=>{if(!s.self[k])s.self[k]=[]})});
 const SF_VIA={gps:'자동(GPS)',touch:'터치',voice:'음성'};
+const SF_AW={hole_in_one:'홀인원',albatross:'알바트로스',eagle:'이글',cycle_birdie:'사이클 버디',birdie3:'3연속 버디',single:'싱글',under_par:'언더파',even_par:'이븐파'};
 const sfC=()=>S.cfg.self,sfHm=t=>hm(t),sfLog=x=>{S.self.log.unshift({t:NOW(),x});if(S.self.log.length>80)S.self.log.length=80};
 const sfCode=()=>String(1000+Math.floor(Math.random()*9000));
 const sfBooks=()=>(S.bookings||[]).filter(b=>b.date===todayS()).sort((a,b)=>a.time.localeCompare(b.time));
-const sfLink=b=>'https://roundcast.kr/r/'+String(b.id).toLowerCase()+(b.rk||(b.rk=Math.random().toString(36).slice(2,8)));
+const sfTok=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('')};
+const sfLink=b=>'https://roundcast.kr/r/'+(b.rk&&b.rk.length>=24?b.rk:(b.rk=sfTok(24)));
+const sfPayLink=t=>'https://roundcast.kr/pay/'+(t.pk||(t.pk=sfTok(24)));
+const sfBkName=id=>{const b=(S.bookings||[]).find(x=>x.id===id);return b?bkNames(b)[0]:'손님'};
+const sfBiz=t=>{const c=sfC(),d=new Date(t),m=d.getHours()*60+d.getMinutes(),f=x=>{const[h,mi]=x.split(':').map(Number);return h*60+mi};return m>=f(c.bizOpen)&&m<f(c.bizClose)};
 /* 1-6 예약 문자·알림톡에 전용 링크·짧은 안내·동반자 초대 (confirm·change·remind) */
 {const _ms=msgSend;msgSend=function(o){try{if(sfC().on.link&&['confirm','change','remind'].includes(o.kind)&&String(o.ref||'')[0]==='b'){const b=(S.bookings||[]).find(x=>'b'+x.id===o.ref);
       if(b&&!o._sf){o=Object.assign({},o,{_sf:1,text:o.text+'\n\n▶ 내 예약 열기(설치 없이): '+sfLink(b)+'\n식사 미리 주문 · 셀프 체크인 · 스코어 자동\n▶ 동반자 초대하기: '+sfLink(b)+'/i\n(라운드 끝나고 '+sfC().linkDays+'일까지 열려요)'})}}}catch(x){}return _ms(o)}}
@@ -5621,33 +5645,46 @@ function sfFreeLocker(){const z=(S.cfg.lkZones[0]||{}).id;return(S.lockers||[]).
 function selfIn(kind,p){
   if(kind==='checkin'){const b=S.bookings.find(x=>x.id===p.b);if(!b||b.state!=='ok')return;const lk=sfFreeLocker(),code=sfCode();
     bkCheckin(b.id);const bb=S.bookings.find(x=>x.id===b.id),t=teamById(bb.team);
-    S.self.ck[b.id]={at:NOW(),lk:lk?lk.no:null,code:sfC().lock==='code'?code:'',car:p.car||'',withIdx:p.withIdx||[],self:true,team:bb.team};
+    S.self.ck[b.id]={how:p.how||'app',at:NOW(),lk:lk?lk.no:null,code:sfC().lock==='code'?code:'',car:p.car||'',withIdx:p.withIdx||[],self:true,team:bb.team};
     if(t&&p.car){t.cars=t.cars||[];t.cars[0]=p.car;(p.withIdx||[]).forEach(i=>t.cars[i]=p.car)}
     if(sfC().ckMsgOn){const to=bkTo(bb);if(to.length)msgSend({kind:'self',text:sfC().ckMsg,vars:{구장:S.cfg.name,락커:lk?lk.no:'-',비번:code,스피드:(S.nbDay&&S.nbDay.speed)||S.cfg.greenSpeed||'보통'},to,ref:'k'+b.id})}
     sfLog(`${bkNames(bb)[0]} 님 셀프 체크인 · 락커 ${lk?lk.no:'없음'}${p.car?' · 차 '+p.car:''}`);DB.save(S)}
-  if(kind==='shopIn'){S.self.shopIn.push({id:nid(),t:NOW(),team:p.team,pi:p.pi,name:p.name,out:null,items:[]});sfLog(`프로샵 입장: ${p.name}`)}
+  if(kind==='checkinCancel'){const k=S.self.ck[p.b],b=S.bookings.find(x=>x.id===p.b);if(!k||!b)return;const t=teamById(k.team);if(t&&prog(t).state==='wait'){S.teams=S.teams.filter(x=>x.id!==t.id);b.team=null;b.state='ok';delete b.inAt}delete S.self.ck[p.b];sfLog(`${bkNames(b)[0]} 님 셀프 체크인 취소`)}
+  if(kind==='carSet'){const k=S.self.ck[p.b];if(!k)return;k.car=p.car||'';k.withIdx=p.withIdx||[];const t=teamById(k.team);if(t){t.cars=[];if(k.car){t.cars[0]=k.car;k.withIdx.forEach(i=>t.cars[i]=k.car)}}sfLog(`차 정보 바뀜: ${sfBkName(p.b)}`)}
+  if(kind==='shopIn'){const t=teamById(p.team),name=t&&p.pi!=null?t.players[p.pi]:'손님';S.self.shopIn.push({id:nid(),t:NOW(),team:p.team,pi:p.pi,name,out:null,items:[]});sfLog(`프로샵 입장: ${name}`)}
+  if(kind==='shopUnscan'){const v=S.self.shopIn.find(x=>x.id===p.v);if(!v)return;const s2=S.shopSales.slice().reverse().find(x=>x.self&&!x.ref&&x.team===v.team&&x.pi===v.pi&&x.items[0][0]===p.item);if(s2){s2.ref=true;s2.refAt=NOW();s2.refBy='손님(담기 취소)'}const i=v.items.indexOf(p.item);if(i>=0)v.items.splice(i,1);sfLog(`${v.name} 님이 담은 것 하나 뺌`)}
+  if(kind==='shopUnsend'){const v=S.self.shopIn.find(x=>x.id===p.v);if(!v)return;S.shopSales.filter(x=>x.self&&!x.ref&&x.team===v.team&&x.pi===v.pi&&x.t>=v.t).forEach(x=>{x.ref=true;x.refAt=NOW();x.refBy='손님(보내기 취소)'});v.items=[];sfLog(`${v.name} 님이 담은 것 모두 취소`)}
+  if(kind==='dispute'){const a=S.self.alarms.find(x=>x.sale===p.line||x.id===p.line);if(a){a.dispute={t:NOW(),why:String(p.why||'').slice(0,200)};a.state='new'}sfLog(`이의 신청: ${a?a.name+' · '+a.item:''}`)}
   if(kind==='shopScan'){const v=S.self.shopIn.find(x=>x.id===p.v),it=S.shop.items.find(x=>x.id===p.item);if(!v||!it)return;v.items.push(it.id);
     S.shopSales.push({id:nid(),date:todayS(),items:[[it.id,1,it.name,it.price]],way:'team',team:v.team,pi:v.pi,m:null,t:NOW(),by:'무인(손님 스캔)',ref:false,self:true});sfLog(`${v.name} 님이 ${it.name} 담음 → 체크아웃 계정`)}
   if(kind==='shopOut'){const v=S.self.shopIn.find(x=>x.id===p.v);if(!v)return;v.out=NOW();
     if(p.unpaid){const it=S.shop.items.find(x=>x.id===p.unpaid);if(!it)return;const al={id:nid(),t:NOW(),name:v.name,team:v.team,pi:v.pi,item:it.name,price:it.price,state:'new',sale:null};
       if(sfC().shopSafe){const sid=nid();S.shopSales.push({id:sid,date:todayS(),items:[[it.id,1,it.name,it.price]],way:'team',team:v.team,pi:v.pi,m:null,t:NOW(),by:'무인(자동 올림)',ref:false,self:true});al.state='auto';al.sale=sid}
       S.self.alarms.unshift(al);sfLog(`경보: ${v.name} 님이 ${it.name}을(를) 담지 않고 나감${al.state==='auto'?' → 체크아웃 계정에 자동으로 올림':''}`)}}
-  if(kind==='meal'){S.self.meals.unshift({id:nid(),t:NOW(),b:p.b,name:p.name,team:p.team||null,eta:p.eta,items:p.items,coffee:!!p.coffee,state:'tent',asked:null,ok:null});sfLog(`식사 가주문: ${p.name} · ${p.eta} 도착`)}
-  if(kind==='mealAns'){const m=S.self.meals.find(x=>x.id===p.id);if(!m)return;m.via=p.via||'touch';if(p.cancel){m.state='cancel'}else{if(p.eta)m.eta=p.eta;m.state='fixed'}sfLog(`식사 ${p.cancel?'취소':'확정'}: ${m.name}${p.eta?' · '+p.eta:''}`)}
-  if(kind==='late'){const b=S.bookings.find(x=>x.id===p.b);if(!b)return;S.self.late=S.self.late||{};S.self.late[b.id]={t:NOW(),min:p.min,eta:p.eta,via:p.via||'gps'};(S.self.meals||[]).filter(m=>m.b===b.id&&['tent','fixed'].includes(m.state)).forEach(m=>{m.eta=p.eta;m.via=p.via||'gps'});sfLog(`${bkNames(b)[0]} 님 약 ${p.min}분 늦음 · ${p.eta} 도착 예정 (${SF_VIA[p.via||'gps']})`)}
-  if(kind==='left'){S.self.left[p.team]={at:NOW(),ping:[],paid:false};sfLog(`${p.team.slice(1)}팀 결제 안 하고 구장을 떠남`)}
-  if(kind==='paid'){const t=teamById(p.team);if(!t)return;const c=billCalc(t);const b=S.bills[t.id]=S.bills[t.id]||{split:'team',pays:[]};if(c.due>0)b.pays.push({id:nid(),amt:c.due,m:'card',pi:null,t:NOW(),by:'손님(페이 앱 연결)',self:true});if(S.self.left[p.team])S.self.left[p.team].paid=true;sfLog(`${p.team.slice(1)}팀 손님이 앱에서 결제 완료`)}
+  if(kind==='meal'){const oid=p.oid||('o'+nid()),ver=p.ver||1,ex=S.self.meals.find(x=>x.oid===oid),name=sfBkName(p.b);
+    if(ex){if(ver<ex.ver)return;const chg=JSON.stringify([ex.eta,ex.items,ex.coffee])!==JSON.stringify([p.eta,p.items,!!p.coffee]);Object.assign(ex,{ver,eta:p.eta,items:p.items,coffee:!!p.coffee,rcv:NOW(),seen:null});if(chg){ex.edited=NOW();if(ex.state==='ready')ex.state='fixed'}else ex.resent=NOW();sfLog(chg?`식사 주문 고침: ${name} · ${p.eta}`:`식사 주문 재전송 받음: ${name}`)}
+    else{S.self.meals.unshift({id:nid(),oid,ver,t:NOW(),rcv:NOW(),seen:null,b:p.b,name,team:p.team||((S.bookings.find(x=>x.id===p.b)||{}).team)||null,eta:p.eta,items:p.items,coffee:!!p.coffee,state:'tent',asked:null,ok:null,biz:sfBiz(NOW())});sfLog(`식사 가주문: ${name} · ${p.eta} 도착${sfBiz(NOW())?'':' (영업 끝난 뒤 — 아침에 다시 옴)'}`)}}
+  if(kind==='mealAns'){const m=S.self.meals.find(x=>x.oid===p.id||x.id===p.id);if(!m)return;m.via=p.via||'touch';if(p.cancel){m.state='cancel'}else{if(p.eta)m.eta=p.eta;m.state='fixed'}sfLog(`식사 ${p.cancel?'취소':'확정'}: ${m.name}${p.eta?' · '+p.eta:''}`)}
+  if(kind==='late'){const b=S.bookings.find(x=>x.id===p.b);if(!b)return;S.self.late=S.self.late||{};if(!p.min){delete S.self.late[b.id];sfLog(`${bkNames(b)[0]} 님 제시간 도착 예정(괜찮아졌어요)`);return}S.self.late[b.id]={t:NOW(),min:p.min,eta:p.eta,via:p.via||'gps'};(S.self.meals||[]).filter(m=>m.b===b.id&&['tent','fixed'].includes(m.state)).forEach(m=>{m.eta=p.eta;m.via=p.via||'gps'});sfLog(`${bkNames(b)[0]} 님 약 ${p.min}분 늦음 · ${p.eta} 도착 예정 (${SF_VIA[p.via||'gps']})`)}
+  if(kind==='left'){S.self.left[p.team]={at:NOW(),ping:[],paid:false,via:p.via||'gps'};sfLog(`${p.team.slice(1)}팀 결제 안 하고 구장을 떠남`)}
+  if(kind==='payBack'){const L=S.self.left[p.team];if(L)L.back=NOW();else{S.self.back=S.self.back||{};S.self.back[p.team]=NOW()}sfLog(`${p.team.slice(1)}팀 손님이 결제창에서 돌아옴(구장 결제 통보 기다림)`)}
+  if(kind==='pgPaid'){/* 구장 결제(PG) 완료 통보로만 — 손님 앱의 말은 믿지 않음 */const t=teamById(p.team);if(!t)return;const c=billCalc(t);const b=S.bills[t.id]=S.bills[t.id]||{split:'team',pays:[]};if(c.due>0)b.pays.push({id:nid(),amt:c.due,m:'card',pi:null,t:NOW(),by:'구장 결제 통보',self:true});if(S.self.left[p.team])S.self.left[p.team].paid=true;sfLog(`${p.team.slice(1)}팀 구장 결제 완료 통보 받음`)}
+  if(kind==='award'){S.self.awards=S.self.awards||[];const ev=p.ev||{};if(!p.send||S.self.awards.some(a=>a.round===p.round&&a.kind===ev.kind&&a.hole===ev.hole))return;S.self.awards.unshift({id:nid(),t:NOW(),round:p.round,kind:ev.kind,hole:ev.hole||null,str:ev.str,tp:ev.tp,names:p.names,people:(p.people||[]).slice(0,5),by:p.by||'golfer',printed:null});sfLog(`시상 전달 받음: ${SF_AW[ev.kind]||ev.kind}${ev.hole?' · '+ev.hole+'번 홀':''}`)}
 }
+function sfMealAsk(m){const b=S.bookings.find(x=>x.id===m.b);m.asked=NOW();if(b){const to=bkTo(b);if(to.length)msgSend({kind:'self',text:'[{구장}] {이름} 님, 오늘 식사 주문이 있어요.\n'+m.items.map(x=>x.n+'×'+x.q).join(', ')+' · '+m.eta+' 도착\n주문 내용과 도착 시각이 맞으세요? (맞음 / 고치기 / 취소)',vars:{구장:S.cfg.name},to,link:sfLink(b)+'/meal',ref:'f'+m.id})}}
+function sfTick(){const c=sfC();if(!c.on.meal)return;const d=new Date(NOW()),now=d.getHours()*60+d.getMinutes(),[h,mi]=(c.mealOpen||c.mealFix).split(':').map(Number);if(now<h*60+mi)return;
+  let n=0;S.self.meals.forEach(m=>{if(m.state==='tent'&&!m.asked&&(S.bookings.find(x=>x.id===m.b)||{}).date===todayS()){sfMealAsk(m);n++}});if(n){sfLog(`아침 도착 확인 ${n}건 자동으로 보냄`);DB.save(S)}}
+MODS.tick.push(sfTick);setInterval(()=>{try{sfTick()}catch(x){}},30000);
 /* 식사 주문 금액 → 팀 정산서(확정·팀 있을 때만) */
 MODS.billItems=MODS.billItems||[];
 MODS.billItems.push(t=>(S.self.meals||[]).filter(m=>m.team===t.id&&['fixed','ready'].includes(m.state)).flatMap(m=>m.items.map(x=>({k:'fnb',name:`미리 주문 · ${x.n}×${x.q}`,amt:x.p*x.q,pi:null}))));
 /* 미결제: 떠났는데 남은 금액 */
 function sfUnpaid(){return Object.keys(S.self.left).map(tid=>{const t=teamById(tid),L=S.self.left[tid];if(!t)return null;const c=billCalc(t),due=c.due!=null?c.due:c.tot-c.paid;return{t,L,due,min:Math.round((NOW()-L.at)/60000)}}).filter(x=>x&&x.due>0)}
 /* ---------- 화면 ---------- */
-const SF_TABS=[['home','한눈에'],['ck','체크인·락커'],['shop','무인 프로샵'],['meal','식사 주문'],['out','미결제'],['scan','그린 스캔'],['cfg','설정']];
+const SF_TABS=[['home','한눈에'],['ck','체크인·락커'],['shop','무인 프로샵'],['meal','식사 주문'],['out','미결제'],['aw','시상'],['scan','그린 스캔'],['cfg','설정']];
 function vSelf(){const tab=view.sfTab||'home',c=sfC();
   const tabs=`<div class="chips" style="flex-wrap:wrap;margin-bottom:8px">${SF_TABS.map(([k,n])=>{const bd=k==='out'?sfUnpaid().filter(u=>u.min>=c.unpaidH*60||true).length:k==='shop'?S.self.alarms.filter(a=>a.state==='new').length:k==='meal'?S.self.meals.filter(m=>m.state==='fixed').length:0;return`<button class="chip ${tab===k?'on':''}" data-act="sfTab" data-v="${k}">${n}${bd?` <b class="sfbd">${bd}</b>`:''}</button>`}).join('')}</div>`;
-  const body={home:sfHome,ck:sfCk,shop:sfShop,meal:sfMeal,out:sfOut,scan:sfScan,cfg:sfCfg}[tab]();
+  const body={aw:sfAw,home:sfHome,ck:sfCk,shop:sfShop,meal:sfMeal,out:sfOut,scan:sfScan,cfg:sfCfg}[tab]();
   return moreHead(ic('door',22,'gold')+' 셀프 서비스')+`<p class="mute" style="margin:-4px 2px 8px">손님이 데스크에 들르지 않고 오고 가요. 구장은 확인만 해요. <span class="tag gray">시험</span> 단추는 손님 폰(Roundcast)이 할 일을 흉내 내요.</p>${tabs}${body}`}
 function sfHome(){const ck=Object.values(S.self.ck),inShop=S.self.shopIn.filter(v=>!v.out).length,up=sfUnpaid();
   const tile=(k,n,v,s)=>`<button class="sftile" data-act="sfTab" data-v="${k}"><b>${v}</b><span>${n}</span><small>${s}</small></button>`;
@@ -5665,17 +5702,20 @@ function sfShop(){const ins=S.self.shopIn.filter(v=>!v.out),als=S.self.alarms,sa
   <div class="card"><h3 style="margin:0 0 6px">오늘 무인 판매 <span class="mute" style="font-size:12px;font-weight:400">${won(sales.reduce((a,x)=>a+shopAmt(x),0))}</span></h3><div class="list" style="font-size:13px">${sales.slice(0,12).map(x=>{const t=teamById(x.team);return`<div><span class="mute" style="width:44px;flex:none">${sfHm(x.t)}</span><span class="grow">${esc(x.items.map(i=>i[2]).join(', '))} · ${t?t.id.slice(1)+'팀 '+esc(x.pi!=null?t.players[x.pi]:''):''}<br><span class="mute">${esc(x.by)}</span></span><b>${won(shopAmt(x))}</b></div>`}).join('')||'<div class="mute">아직 없어요</div>'}</div>
    <p class="mute" style="font-size:12px;margin:8px 0 0">손님이 폰으로 상품 바코드를 찍으면 그 손님의 체크아웃 계정에 올라가요(끝나고 한 번에 결제). 문 없는 감지 기둥·꼬리표 같은 장비는 비용 확인 뒤 — 지금은 「안 찍고 나감」을 시험 단추로.</p></div>`}
 function sfMeal(){const c=sfC(),M=S.self.meals,row=m=>{const st={tent:'가주문',fixed:'확정 · 준비 시작 전',ready:'식당 확인함',cancel:'취소'}[m.state];
-    return`<div style="flex-wrap:wrap;row-gap:6px"><span class="grow"><b>${esc(m.name)}</b> · ${esc(m.eta)} 도착 <span class="tag ${m.state==='fixed'?'':'gray'}">${st}</span><br><span class="mute">${esc(m.items.map(x=>x.n+'×'+x.q).join(', '))}${m.coffee?' · 커피':''}${m.via?' · 답: '+SF_VIA[m.via]:''}${m.asked?' · '+sfHm(m.asked)+' 확인 물음':''}</span></span>
-     ${m.state==='tent'?`<button class="btn sm" data-act="sfMealAsk" data-id="${m.id}">도착 확인 보내기</button>${m.asked?`<button class="btn sm line" data-act="sfMealAns" data-id="${m.id}">맞음 <span class="tag gray">시험</span></button><button class="btn sm line" data-act="sfMealAns" data-id="${m.id}" data-late="1">20분 늦음 <span class="tag gray">시험</span></button>`:''}`:''}
+    return`<div style="flex-wrap:wrap;row-gap:6px"><span class="grow"><b>${esc(m.name)}</b> · ${esc(m.eta)} 도착 <span class="tag ${m.state==='fixed'?'':'gray'}">${st}</span><br><span class="mute">${esc(m.items.map(x=>x.n+'×'+x.q).join(', '))}${m.coffee?' · 커피':''}${m.via?' · 답: '+SF_VIA[m.via]:''}${m.resent?' · 재전송 받음 '+sfHm(m.resent):''}${m.edited?' · <b class="cawarn">고침</b>':''}${m.state==='tent'&&m.asked&&NOW()-m.asked>20*60000?' · <b class="cawarn">도착 확인 안 됨</b>':''}${m.asked?' · '+sfHm(m.asked)+' 확인 물음':''}</span></span>
+     ${m.state==='tent'&&!m.resent?`<button class="btn sm line" data-act="sfSimResend" data-id="${m.id}">아침 재전송 <span class="tag gray">시험</span></button>`:''}${m.state==='tent'?`<button class="btn sm" data-act="sfMealAsk" data-id="${m.id}">도착 확인 보내기</button>${m.asked?`<button class="btn sm line" data-act="sfMealAns" data-id="${m.id}">맞음 <span class="tag gray">시험</span></button><button class="btn sm line" data-act="sfMealAns" data-id="${m.id}" data-late="1">20분 늦음 <span class="tag gray">시험</span></button>`:''}`:''}
      ${m.state==='fixed'?`<button class="btn sm" data-act="sfMealOk" data-id="${m.id}">확인 · 준비 시작</button>`:''}</div>`};
   return`<div class="card"><div class="row"><h3 class="grow" style="margin:0">미리 주문</h3><button class="btn sm line" data-act="sfSimMeal">가주문 들어옴 <span class="tag gray">시험</span></button></div>
    <div class="list" style="margin-top:6px">${M.filter(m=>m.state!=='cancel').slice(0,14).map(row).join('')||'<div class="mute">아직 없어요</div>'}</div>
    <p class="mute" style="font-size:12px;margin:8px 0 0">전날 ${c.mealAsk}에 손님에게 「구장에서 식사하세요?」를 묻고, 구장에서 먹는 손님의 주문만 가주문으로 와요(안 먹는 손님 정보는 구장으로 오지 않아요). 당일 ${c.mealFix}부터 「○시 도착 맞으세요?」를 보내고, 맞으면 확정 → 식당이 [확인]을 누르면 손님 앱에 「확인됨」. 식당 주문은 티오프 ${c.mealCut}분 전, 그늘집은 ${c.shadeCut}번 홀까지.</p></div>`}
 function sfOut(){const c=sfC(),U=sfUnpaid(),done=S.teams.filter(t=>prog(t).state==='done'&&!S.self.left[t.id]&&(()=>{const b=billCalc(t);return(b.due!=null?b.due:b.tot-b.paid)>0})()).slice(0,6);
   return`<div class="card"><h3 style="margin:0 0 6px">미결제 손님 <span class="mute" style="font-size:12px;font-weight:400">결제 안 하고 구장을 떠남</span></h3><div class="list">${U.map(u=>{const t=u.t,ph=(t.phones||[])[0]||'',late=u.min>=c.unpaidH*60;return`<div style="flex-wrap:wrap;row-gap:6px"><span class="grow"><b class="${late?'cawarn':''}">${t.id.slice(1)}팀 ${esc(tName(t))}</b> · <b>${CAN('money')?won(u.due):'금액 숨김'}</b><br><span class="mute">${sfHm(u.L.at)} 떠남 · ${u.min}분 지남${u.L.ping.length?' · 알림 '+u.L.ping.length+'번':''}${late?' · '+c.unpaidH+'시간 넘음':''}</span></span>
-     <button class="btn sm" data-act="sfPing" data-id="${t.id}">알림 다시 보내기</button>${CAN('phone')&&ph?`<a class="btn sm line" href="tel:${esc(ph.replace(/[^0-9+]/g,''))}">전화하기</a>`:`<button class="btn sm line" disabled title="연락처 보기 권한이 필요해요">전화하기</button>`}<button class="btn sm line" data-act="sfSimPaid" data-id="${t.id}">손님이 결제함 <span class="tag gray">시험</span></button></div>`}).join('')||'<div class="mute">없어요</div>'}</div></div>
+     <button class="btn sm" data-act="sfPing" data-id="${t.id}">알림 다시 보내기</button>${CAN('phone')&&ph?`<a class="btn sm line" href="tel:${esc(ph.replace(/[^0-9+]/g,''))}">전화하기</a>`:`<button class="btn sm line" disabled title="연락처 보기 권한이 필요해요">전화하기</button>`}<button class="btn sm line" data-act="sfSimPaid" data-id="${t.id}">결제 완료 통보 <span class="tag gray">시험</span></button></div>`}).join('')||'<div class="mute">없어요</div>'}</div></div>
   <div class="card"><h3 style="margin:0 0 6px">라운드 끝 · 아직 결제 전</h3><div class="list">${done.map(t=>{const b=billCalc(t);return`<div><span class="grow"><b>${t.id.slice(1)}팀 ${esc(tName(t))}</b> · ${CAN('money')?won(b.due!=null?b.due:b.tot-b.paid):''}</span><button class="btn sm line" data-act="sfSimLeft" data-id="${t.id}">결제 안 하고 떠남 <span class="tag gray">시험</span></button></div>`}).join('')||'<div class="mute">없어요</div>'}</div>
    <p class="mute" style="font-size:12px;margin:8px 0 0">라운드가 끝나면 손님 앱에 체크아웃 계정이 뜨고, 구장이 켠 결제 앱(${Object.keys(c.pays).filter(k=>c.pays[k]).map(k=>SF_PAY[k]).join('·')||'없음'})으로 연결돼요. 결제 안 하고 구장을 벗어나면 손님 앱에 바로 알림 → ${c.unpaidH}시간 넘으면 여기 노란 글씨. 우리 앱은 돈을 받지 않아요.</p></div>`}
+function sfAw(){const L=S.self.awards||[];return`<div class="card"><div class="row"><h3 class="grow" style="margin:0">손님 폰에서 온 시상 <span class="mute" style="font-size:12px;font-weight:400">상장 인쇄 대기 ${L.filter(a=>!a.printed).length}</span></h3><button class="btn sm line" data-act="sfSimAw">시상 전달 받음 <span class="tag gray">시험</span></button></div>
+   <div class="list" style="margin-top:6px">${L.slice(0,20).map(a=>`<div style="flex-wrap:wrap;row-gap:6px"><span class="grow"><b>${SF_AW[a.kind]||esc(a.kind)}</b>${a.hole?' · '+a.hole+'번 홀':''}<br><span class="mute">${sfHm(a.t)} · ${a.names==='none'?'이름 없이':esc(a.people.join(', ')||'이름 없음')}${a.printed?' · 인쇄함 '+sfHm(a.printed):''}</span></span><button class="btn sm ${a.printed?'line':''}" data-act="sfAwPrint" data-id="${a.id}">${a.printed?'다시 인쇄':'상장 인쇄'}</button></div>`).join('')||'<div class="mute">아직 없어요</div>'}</div>
+   <p class="mute" style="font-size:12px;margin:8px 0 0">골퍼가 자기 폰에서 「관제실로 전달」을 누르고 이름 공개를 고른 것만 와요(진짜 스코어 기준). 캐디·카트 태블릿에서 나온 시상은 「시상 목록」에 그대로 있어요.</p></div>`}
 function sfScan(){const H=S.cfg.holes,on=!!S.cfg.features.slope,sc=S.self.scans,cnt=Object.keys(sc).length,old=d=>Math.round((NOW()-d)/864e5);
   return`<div class="card"><h3 style="margin:0 0 4px">그린 스캔 <span class="mute" style="font-size:12px;font-weight:400">${cnt}/${H} 그린</span></h3>
    <p class="mute" style="font-size:12px;margin:0 0 8px">협약 구장의 코스 관리 직원이 <b>아이폰 프로</b>로 그린 둘레를 한 바퀴 걸으며 재요(라이다 + 기울기 센서). 잰 경사는 오늘 핀과 합쳐 손님의 「핀까지 퍼트 라인」이 돼요. 측정은 관제용 아이폰 앱에서 — 앱이 나오기 전엔 [측정 기록]으로 날짜만 적어 둬요. 서버에 쌓기는 법적 검토 뒤.</p>
@@ -5691,8 +5731,9 @@ function sfCfg(){const c=sfC(),mgr=IS_MGR(),dis=mgr?'':'disabled',sw=(k,n,d)=>`<
    <div class="row" style="margin-top:8px"><b class="grow">체크인 안내 메시지</b><label class="sw"><input type="checkbox" data-act="sfSet" data-k="ckMsgOn" data-b="1" ${c.ckMsgOn?'checked':''} ${dis}><span></span></label></div>
    <textarea id="sfCkMsg" rows="3" style="width:100%;margin-top:6px" ${dis}>${esc(c.ckMsg)}</textarea><div class="row" style="margin-top:6px"><span class="mute grow" style="font-size:12px">{구장} {이름} {락커} {비번} {스피드}를 쓸 수 있어요</span>${mgr?'<button class="btn sm" data-act="sfCkMsgSave">저장</button>':''}</div></div>
   <div class="card"><h3 style="margin:0 0 6px">식사 주문 시각</h3>
-   ${[['mealAsk','전날 묻는 시각',['16:00','18:00','20:00']],['mealFix','당일 도착 확인 시작',['06:00','07:00','08:00']]].map(([k,n,o])=>`<div class="row" style="gap:8px;margin-top:4px"><span class="grow">${n}</span><select data-act="sfSet" data-k="${k}" style="width:auto" ${dis}>${o.map(v=>`<option ${c[k]===v?'selected':''}>${v}</option>`).join('')}</select></div>`).join('')}
-   ${[['mealCut','식당 주문 마감(티오프 전)',[20,30,45,60],'분'],['shadeCut','그늘집 주문 마감',[5,6,7,8],'번 홀까지'],['afterAsk','끝나고 식사 묻기',[14,15,16,17],'번 홀']].map(([k,n,o,u])=>`<div class="row" style="gap:8px;margin-top:4px"><span class="grow">${n}</span><select data-act="sfSet" data-k="${k}" data-n="1" style="width:auto" ${dis}>${o.map(v=>`<option value="${v}" ${c[k]===v?'selected':''}>${v}${u}</option>`).join('')}</select></div>`).join('')}</div>
+   ${[['bizOpen','식당 주문 받는 시간 · 시작',['05:00','06:00','07:00']],['bizClose','식당 주문 받는 시간 · 끝',['18:00','19:00','20:00','21:00']],['mealAsk','전날 묻는 시각',['16:00','18:00','20:00']],['mealOpen','아침 확인·재전송 시각',['06:00','06:30','07:00','08:00']]].map(([k,n,o])=>`<div class="row" style="gap:8px;margin-top:4px"><span class="grow">${n}</span><select data-act="sfSet" data-k="${k}" style="width:auto" ${dis}>${o.map(v=>`<option ${c[k]===v?'selected':''}>${v}</option>`).join('')}</select></div>`).join('')}
+   ${[['mealCut','식당 주문 마감(티오프 전)',[20,30,45,60],'분'],['shadeCut','그늘집 주문 마감',[5,6,7,8],'번 홀까지'],['afterAsk','끝나고 식사 묻기',[14,15,16,17],'번 홀']].map(([k,n,o,u])=>`<div class="row" style="gap:8px;margin-top:4px"><span class="grow">${n}</span><select data-act="sfSet" data-k="${k}" data-n="1" style="width:auto" ${dis}>${o.map(v=>`<option value="${v}" ${c[k]===v?'selected':''}>${v}${u}</option>`).join('')}</select></div>`).join('')}
+  <div class="row" style="gap:8px;margin-top:4px"><span class="grow">도착 확인에 답이 없으면</span><select data-act="sfSet" data-k="mealNoAns" style="width:auto" ${dis}><option value="gps" ${c.mealNoAns==='gps'?'selected':''}>GPS 도착 시각으로 확정</option><option value="hold" ${c.mealNoAns==='hold'?'selected':''}>확정하지 않고 표시만</option></select></div></div>
   <div class="card"><h3 style="margin:0 0 6px">결제 · 미결제</h3>
    <div class="row" style="gap:8px"><span class="grow">미결제 손님으로 올리는 시간</span><select data-act="sfSet" data-k="unpaidH" data-n="1" style="width:auto" ${dis}>${[1,2,3,6].map(v=>`<option value="${v}" ${c.unpaidH===v?'selected':''}>${v}시간 뒤</option>`).join('')}</select></div>
    <div class="row" style="margin-top:6px"><span class="grow">담지 않고 들고 나간 상품은 체크아웃 계정에 자동으로 올리기</span><label class="sw"><input type="checkbox" data-act="sfSet" data-k="shopSafe" data-b="1" ${c.shopSafe?'checked':''} ${dis}><span></span></label></div>
@@ -5710,20 +5751,23 @@ Object.assign(A,{
   sfCkMsgSave:()=>{if(!sfMgr())return;const v=$('#sfCkMsg').value.trim();if(!v)return;commit('체크인 안내 메시지를 저장했어요',()=>{S.cfg.self.ckMsg=v})},
   sfSimCk:e=>{if(!sfC().on.checkin){toast('셀프 체크인이 꺼져 있어요');return}const b=S.bookings.find(x=>x.id===e.dataset.id);if(!b)return;const car=sfC().on.car?`${10+Math.floor(Math.random()*89)}${'가나다라마'[Math.floor(Math.random()*5)]} ${1000+Math.floor(Math.random()*9000)}`:'';selfIn('checkin',{b:b.id,car,withIdx:car&&b.size>1?[1]:[]});render();toast('손님이 셀프 체크인했어요(시험)')},
   sfSimLate:e=>{const b=S.bookings.find(x=>x.id===e.dataset.id);if(!b)return;const min=[10,15,20][Math.floor(Math.random()*3)],via=['gps','touch','voice'][Math.floor(Math.random()*3)],[h,mi]=b.time.split(':').map(Number),v=h*60+mi-30+min;commit('늦는 손님(시험)',()=>selfIn('late',{b:b.id,min,eta:String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0'),via}))},
-  sfSimIn:()=>{if(!sfC().on.shop){toast('무인 프로샵이 꺼져 있어요');return}const ts=S.teams.filter(t=>prog(t).state!=='done');if(!ts.length){toast('체크인한 팀이 없어요');return}const t=ts[Math.floor(Math.random()*ts.length)],pi=Math.floor(Math.random()*t.players.length);commit('프로샵 입장(시험)',()=>selfIn('shopIn',{team:t.id,pi,name:t.players[pi]}))},
+  sfSimIn:()=>{if(!sfC().on.shop){toast('무인 프로샵이 꺼져 있어요');return}const ts=S.teams.filter(t=>prog(t).state!=='done');if(!ts.length){toast('체크인한 팀이 없어요');return}const t=ts[Math.floor(Math.random()*ts.length)],pi=Math.floor(Math.random()*t.players.length);commit('프로샵 입장(시험)',()=>selfIn('shopIn',{team:t.id,pi}))},
   sfSimScan:e=>{const it=S.shop.items[Math.floor(Math.random()*S.shop.items.length)];if(!it)return;commit(`${it.name} 담음(시험)`,()=>selfIn('shopScan',{v:+e.dataset.id,item:it.id}))},
   sfSimOut:e=>{const it=S.shop.items[Math.floor(Math.random()*S.shop.items.length)];commit(e.dataset.u?'담지 않고 나감(시험)':'매장에서 나감(시험)',()=>selfIn('shopOut',{v:+e.dataset.id,unpaid:e.dataset.u&&it?it.id:null}))},
   sfAlOk:e=>commit('경보를 확인했어요',()=>{const a=S.self.alarms.find(x=>x.id==e.dataset.id);if(a)a.state='done'}),
   sfAlUndo:e=>commit('자동으로 올린 상품을 뺐어요',()=>{const a=S.self.alarms.find(x=>x.id==e.dataset.id);if(!a)return;const s=S.shopSales.find(x=>x.id===a.sale);if(s){s.ref=true;s.refAt=NOW();s.refBy=ROLES_ALL[S.role]}a.state='done'}),
   sfSimMeal:()=>{if(!sfC().on.meal){toast('식사 미리 주문이 꺼져 있어요');return}const bs=sfBooks().filter(b=>['ok','in'].includes(b.state));if(!bs.length){toast('오늘 예약이 없어요');return}const b=bs[Math.floor(Math.random()*bs.length)],menu=[['해장국',15000],['비빔밥',14000],['우동',12000],['돈가스',16000]],m=menu[Math.floor(Math.random()*menu.length)],[h,mi]=b.time.split(':').map(Number),e=h*60+mi-70;
-    commit('식사 가주문(시험)',()=>selfIn('meal',{b:b.id,name:bkNames(b)[0],team:b.team,eta:String(Math.floor(e/60)).padStart(2,'0')+':'+String(((e%60)+60)%60).padStart(2,'0'),items:[{n:m[0],p:m[1],q:b.size}],coffee:Math.random()<.5}))},
-  sfMealAsk:e=>{const m=S.self.meals.find(x=>x.id==e.dataset.id);if(!m)return;const b=S.bookings.find(x=>x.id===m.b);commit('도착 확인을 보냈어요',()=>{m.asked=NOW()});if(b){const to=bkTo(b);if(to.length)msgSend({kind:'self',text:'[{구장}] {이름} 님, 오늘 식사 주문이 있어요.\n'+m.eta+' 도착 맞으세요? (맞음 / 시간 바꾸기 / 취소)',vars:{구장:S.cfg.name},to,link:sfLink(b)+'/meal',ref:'f'+m.id})}},
+    commit('식사 가주문(시험)',()=>selfIn('meal',{b:b.id,team:b.team,eta:String(Math.floor(e/60)).padStart(2,'0')+':'+String(((e%60)+60)%60).padStart(2,'0'),items:[{n:m[0],p:m[1],q:b.size}],coffee:Math.random()<.5}))},
+  sfMealAsk:e=>{const m=S.self.meals.find(x=>x.id==e.dataset.id);if(!m)return;commit('도착 확인을 보냈어요',()=>sfMealAsk(m))},
+  sfSimResend:e=>{const m=S.self.meals.find(x=>x.id==e.dataset.id);if(!m)return;commit('아침 재전송(시험)',()=>selfIn('meal',{oid:m.oid,ver:m.ver+1,b:m.b,eta:m.eta,items:m.items,coffee:m.coffee}))},
   sfMealAns:e=>{const m=S.self.meals.find(x=>x.id==e.dataset.id);if(!m)return;let eta=null;if(e.dataset.late){const[h,mi]=m.eta.split(':').map(Number),v=h*60+mi+20;eta=String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}commit('손님이 답했어요(시험)',()=>selfIn('mealAns',{id:m.id,eta,via:e.dataset.late?'voice':'touch'}))},
   sfMealOk:e=>{const m=S.self.meals.find(x=>x.id==e.dataset.id);if(!m)return;commit(`${m.name} 식사 확인 · 준비 시작`,()=>{m.state='ready';m.ok=NOW();sfLog(`식당 확인: ${m.name} · ${m.eta}`)})},
+  sfSimAw:()=>{const k=['eagle','hole_in_one','birdie3','single'][Math.floor(Math.random()*4)];commit('시상 전달 받음(시험)',()=>selfIn('award',{v:1,type:'award',round:NOW(),ev:{kind:k,hole:1+Math.floor(Math.random()*18),t:NOW()},send:true,names:'each',people:[fakeName()],by:'golfer'}))},
+  sfAwPrint:e=>{const a=(S.self.awards||[]).find(x=>x.id==e.dataset.id);if(!a)return;const w=window.open('','_blank');if(w){w.document.write(`<html><head><title>상장</title><style>body{font-family:serif;text-align:center;padding:80px 40px;border:10px double #c9a86a;margin:30px}h1{font-size:54px;letter-spacing:.3em}h2{font-size:34px;margin:50px 0 10px}p{font-size:22px;line-height:1.8}</style></head><body><h1>상 장</h1><h2>${SF_AW[a.kind]||a.kind}</h2><p>${a.names==='none'?'':esc(a.people.join(' · '))+' 님'}</p><p>${a.hole?a.hole+'번 홀 · ':''}${new Date(a.t).toLocaleDateString('ko-KR')}</p><p style="margin-top:70px">${esc(S.cfg.name)}</p></body></html>`);w.document.close();setTimeout(()=>{try{w.print()}catch(x){}},200)}commit('상장을 인쇄했어요',()=>{a.printed=NOW()})},
   sfSimLeft:e=>{if(!sfC().on.out){toast('셀프 체크아웃이 꺼져 있어요');return}commit('결제 안 하고 떠남(시험)',()=>selfIn('left',{team:e.dataset.id}))},
-  sfSimPaid:e=>commit('손님이 앱에서 결제함(시험)',()=>selfIn('paid',{team:e.dataset.id})),
+  sfSimPaid:e=>commit('구장 결제 완료 통보(시험)',()=>{selfIn('payBack',{team:e.dataset.id});selfIn('pgPaid',{team:e.dataset.id})}),
   sfPing:e=>{const t=teamById(e.dataset.id),L=S.self.left[e.dataset.id];if(!t||!L)return;const c=billCalc(t),due=c.due!=null?c.due:c.tot-c.paid,ph=(t.phones||[])[0]||'';
-    commit('결제 알림을 다시 보냈어요',()=>{L.ping.push(NOW())});msgSend({kind:'self',text:'[{구장}] {이름} 님, 오늘 이용 금액 결제가 남아 있어요.\n아래에서 바로 결제할 수 있어요.',vars:{구장:S.cfg.name},to:[{name:t.players[0],phone:ph,kakao:true,app:'none'}],link:'https://roundcast.kr/pay/'+String(t.code||t.id).toLowerCase(),ref:'u'+t.id})},
+    commit('결제 알림을 다시 보냈어요',()=>{L.ping.push(NOW())});msgSend({kind:'self',text:'[{구장}] {이름} 님, 오늘 이용 금액 결제가 남아 있어요.\n아래에서 바로 결제할 수 있어요.',vars:{구장:S.cfg.name},to:[{name:t.players[0],phone:ph,kakao:true,app:'none'}],link:sfPayLink(t),ref:'u'+t.id})},
   sfScanH:e=>{const h=+e.dataset.h,s=S.self.scans[h];if(!CAN('turf')&&!IS_MGR()){toast('코스 관리 권한이 필요해요');return}
     modal(`<h3 style="margin:0 0 6px">${h}번 홀 그린</h3><p class="mute" style="margin:0 0 8px">${s?`${new Date(s.t).toLocaleDateString('ko-KR')} · ${esc(s.by)} · ${s.how==='lidar'?'아이폰 프로 라이다':'기울기 센서'}`:'아직 재지 않았어요.'}</p>
      <label class="f">잰 방법</label><select id="sfHow"><option value="lidar">아이폰 프로 라이다(둘레 한 바퀴)</option><option value="tilt">폰 기울기 센서(여러 점)</option></select>${s?'<div class="row" style="margin-top:8px"><button class="btn sm gray" data-act="sfScanDel" data-h="'+h+'">기록 지우기</button></div>':''}`,
@@ -6365,6 +6409,75 @@ Object.assign(A,{nbDv:e=>{nbDraftKeep();NBP.draft.green=e.dataset.v;nbGrModal()}
 {const _f=vNambuFull;vNambuFull=function(t){let h=_f(t);if(!h||!nbRuleOn())return h;const H=view.nbH||1,dp=nbDepthOf(H),D=nbDayCfg()||{},cur=(S.nbDay&&S.nbDay.lat&&S.nbDay.lat[H])||'C';
   const box=`<div class="nbrule">${dp?`<b>${NB_DN[dp]}</b>`:'<b class="mute">핀 미정</b>'}${D.tee?` · ${esc(D.tee)}`:''}${D.speed?` · 그린 ${esc(D.speed)}`:''}</div><div class="ygr">${['L','C','R'].map(v=>`<button class="${dp&&cur===v?'on':''}" data-act="nbLat" data-v="${v}">${NB_LN[v]}</button>`).join('')}</div>`;
   h=h.replace(/<div class="ygr">[\s\S]*?<\/div>/,box);return h.replace('오늘 그린·핀</button>','오늘 설정</button>')}}
+
+/* ====== 카메라로 보기 — AR 핀 보기 (허브 받은편지/caddie.md 12-05 14:15, HS 지시: 만들되 막아 두기) ======
+   야디지 전체 화면(남부CC #nbCv)에서 [카메라로 보기] → 뒤 카메라 화면 위에 핀까지 거리(크게)·앞/뒤·홀 번호.
+   방향 = 폰 나침반, 핀 방향 = GPS로 계산. 핀이 화면 안(±25°)이면 깃발, 밖이면 핀 쪽 화살표 「핀은 왼쪽/오른쪽」.
+   잠금: 이 기기에서 주소에 ?ar=hs 로 한 번 열어야만 보임(localStorage KEY+'-ar'='1'), ?ar=off 로 다시 잠금. 대회 팀은 숨김(규칙 4.3).
+   모든 사용자에게 켜기는 HS 지시 때만.
+   저장·전송 없음: 카메라 영상·위치·방향은 이 화면 안에서만 쓰고 닫으면 카메라를 끔.
+   아직 안 한 것: 지형 읽기(라이다·카메라+기울기)·서버 저장 — 행정 법적 검토·HS 지시 대기. 높낮이·바람·퍼트 라인도 다음. */
+const AR={key:(typeof KEY!=='undefined'?KEY:'rc-caddie')+'-ar',open:false,stream:null,head:null,src:'',timer:null,fn:null,camErr:''};
+(function(){try{const q=new URLSearchParams(location.search).get('ar');if(q==='hs')localStorage.setItem(AR.key,'1');else if(q==='off')localStorage.removeItem(AR.key)}catch(x){}})();
+function arUnlocked(){try{return localStorage.getItem(AR.key)==='1'}catch(x){return false}}
+function arAllowed(){if(!arUnlocked())return false;try{const t=typeof myTeam==='function'?myTeam():null;if(t&&typeof tourTeam==='function'&&tourTeam(t))return false}catch(x){}return true}
+/* 지금 홀의 핀(오늘 핀, 없으면 그린 가운데)·앞·뒤 */
+function arTarget(){if(typeof NBC==='undefined'||!NBC.data||typeof nbHole!=='function')return null;const h=view.nbH||1,o=nbHole(h),d=o&&o.d;if(!d||!d.c)return null;
+  const pin=(typeof nbPinOf==='function'&&nbPinOf(h,o.g))||null;return{h,pin:pin||d.c,today:!!pin,f:d.f||null,b:d.b||null}}
+/* 방위각(북=0, 시계 방향) */
+function arBearing(a,b){const D=Math.PI/180,y=Math.sin((b.lon-a.lon)*D)*Math.cos(b.lat*D),x=Math.cos(a.lat*D)*Math.sin(b.lat*D)-Math.sin(a.lat*D)*Math.cos(b.lat*D)*Math.cos((b.lon-a.lon)*D);return(Math.atan2(y,x)/D+360)%360}
+function arDiff(bear,head){return((bear-head+540)%360)-180}   /* -180~180, +면 오른쪽 */
+const AR_FOV=60,AR_IN=25;
+function arArrow(dir){return`<svg width="64" height="64" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${dir<0?'<path d="M26 16H7M14 8l-8 8 8 8"/>':'<path d="M6 16h19M18 8l8 8-8 8"/>'}</svg>`}
+const AR_FLAG='<svg width="44" height="60" viewBox="0 0 22 30" fill="none" aria-hidden="true"><path d="M4 2v27" stroke="#eef0e8" stroke-width="1.8" stroke-linecap="round"/><path d="M5 3h13l-3.5 4.5L18 12H5z" fill="#c9a86a" stroke="#c9a86a" stroke-width="1.2" stroke-linejoin="round"/><ellipse cx="4" cy="29" rx="3" ry="1" fill="#eef0e8" opacity=".6"/></svg>';
+/* 떠 있는 [카메라로 보기] 단추 */
+function arBtn(){let b=document.getElementById('arBtn');const ok=arAllowed()&&!!document.querySelector('#nbCv')&&!AR.open;
+  if(!ok){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.id='arBtn';b.className='btn';b.setAttribute('data-act','arOpen');b.innerHTML=`${ic('cam',18)} 카메라로 보기`;document.body.appendChild(b)}}
+/* 화면 위 정보 다시 그리기 */
+function arPaint(){const ov=document.getElementById('arOv');if(!ov)return;const T=arTarget(),pos=(typeof NBC!=='undefined')?NBC.pos:null;
+  const q=s=>ov.querySelector(s);
+  q('.arHole').textContent=T?`${T.h}번 홀 · ${T.today?'오늘 핀':'그린 가운데'}`:'홀 정보 없음';
+  const big=q('.arBig'),fb=q('.arFB'),mk=q('.arMk'),aw=q('.arAw'),note=q('.arNote');
+  if(!T||!pos){big.innerHTML='--<small>m</small>';fb.textContent='';mk.style.display='none';aw.style.display='none';note.textContent=!pos?'위치를 켜 주세요':'이 홀 핀 자료가 없어요';return}
+  const m=Math.round(nzDist(pos,T.pin));big.innerHTML=`${m}<small>m</small>`;
+  const fm=T.f?Math.round(nzDist(pos,T.f)):null,bm=T.b?Math.round(nzDist(pos,T.b)):null;
+  fb.textContent=(fm!=null||bm!=null)?`앞 ${fm!=null?fm:'-'} · 뒤 ${bm!=null?bm:'-'}`:'';
+  const msgs=[];if(AR.camErr)msgs.push(AR.camErr);
+  if(AR.head==null){mk.style.display='none';aw.style.display='none';msgs.push('나침반을 쓸 수 없어요 — 거리만 보여요');note.textContent=msgs.join(' · ');return}
+  const df=arDiff(arBearing(pos,T.pin),AR.head);ov.dataset.diff=Math.round(df);
+  if(Math.abs(df)<=AR_IN){aw.style.display='none';mk.style.display='';mk.style.left=(50+df/(AR_FOV/2)*50)+'%';ov.dataset.mode='flag'}
+  else{mk.style.display='none';aw.style.display='';aw.innerHTML=arArrow(df)+`<b>핀은 ${df<0?'왼쪽':'오른쪽'}</b>`;aw.className='arAw '+(df<0?'l':'r');ov.dataset.mode=df<0?'left':'right'}
+  note.textContent=msgs.join(' · ')}
+/* 나침반 */
+function arOnOri(e){let h=null;if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading))h=e.webkitCompassHeading;
+  else if(e.absolute!==false&&typeof e.alpha==='number'&&e.type==='deviceorientationabsolute')h=360-e.alpha;
+  else if(e.absolute===true&&typeof e.alpha==='number')h=360-e.alpha;
+  if(h==null)return;let ang=0;try{ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0}catch(x){}
+  AR.head=((h+ang)%360+360)%360;arPaint()}
+function arListen(on){const ev=['deviceorientationabsolute','deviceorientation'];ev.forEach(n=>{try{on?window.addEventListener(n,arOnOri,true):window.removeEventListener(n,arOnOri,true)}catch(x){}})}
+async function arCam(){const v=document.querySelector('#arOv video');AR.camErr='';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){AR.camErr='이 기기에서는 카메라를 열 수 없어요';arPaint();return}
+  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    if(!AR.open){s.getTracks().forEach(t=>t.stop());return}
+    AR.stream=s;if(v){v.srcObject=s;try{await v.play()}catch(x){}}}
+  catch(x){AR.camErr=(x&&x.name==='NotAllowedError')?'카메라 허용이 꺼져 있어요(설정에서 허용)':'카메라를 열 수 없어요';arPaint()}}
+function arClose(){AR.open=false;arListen(false);if(AR.timer){clearInterval(AR.timer);AR.timer=null}
+  if(AR.stream){AR.stream.getTracks().forEach(t=>{try{t.stop()}catch(x){}});AR.stream=null}
+  const ov=document.getElementById('arOv');if(ov){const v=ov.querySelector('video');if(v)v.srcObject=null;ov.remove()}AR.head=null;AR.camErr='';arBtn()}
+Object.assign(A,{
+  arOpen:()=>{if(!arAllowed()||AR.open)return;AR.open=true;AR.head=null;
+    /* iPhone: 나침반 허락은 누른 그 순간에 물어야 함 */
+    arListen(true);try{const P=window.DeviceOrientationEvent;if(P&&typeof P.requestPermission==='function')P.requestPermission().then(r=>{if(r==='granted'&&AR.open)arListen(true)}).catch(()=>{})}catch(x){}
+    const ov=document.createElement('div');ov.id='arOv';
+    ov.innerHTML=`<video playsinline muted autoplay></video><div class="arTop"><span class="arHole"></span><button class="btn sm" data-act="arClose">${ic('close',16)} 닫기</button></div>
+      <div class="arMid"><div class="arMk">${AR_FLAG}</div><div class="arAw"></div><div class="arCross"></div></div>
+      <div class="arBot"><div class="arLab">핀까지</div><div class="arBig">--<small>m</small></div><div class="arFB"></div><div class="arNote"></div></div>`;
+    document.body.appendChild(ov);arBtn();arPaint();AR.timer=setInterval(()=>{try{if(!arAllowed()){arClose();return}arPaint()}catch(x){}},700);arCam()},
+  arClose:()=>arClose()
+});
+setInterval(()=>{try{arBtn()}catch(x){}},1500);
+(function(){const old=render;render=function(){const r=old.apply(this,arguments);try{setTimeout(arBtn,70)}catch(x){}return r}})();
 
 MODS.ensure.forEach(f=>f(S));
 document.addEventListener('click',e=>{
