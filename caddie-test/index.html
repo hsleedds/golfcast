@@ -620,6 +620,7 @@ body.yfs-on{overflow:hidden}
 @keyframes calpulse{0%,100%{box-shadow:0 0 0 0 #e0574a66}50%{box-shadow:0 0 0 10px #e0574a00}}
 @media (prefers-reduced-motion:reduce){#calpop.red .box{animation:none}}
 #cvBtn{position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:45;height:44px;padding:0 14px;border-radius:22px;box-shadow:0 4px 14px #0008;display:flex;align-items:center;gap:6px;font-weight:700}
+#cvTap{position:fixed;left:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:45;background:#0c1a14e6;border:1px solid #c9a86a;border-radius:12px;padding:8px 12px;max-width:62vw;box-shadow:0 4px 14px #0008}#cvTap>b{font-size:26px;color:#c9a86a}#cvTap small{font-size:13px}#cvTap .cvr{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -648,7 +649,7 @@ body.yfs-on{overflow:hidden}
    - 서버(Supabase) 연결 시 DB 객체만 교체
    ========================================================= */
 const VERSION='v2026.12.02b';
-const CADDIE_VER='v2026.12.05e-test';
+const CADDIE_VER='v2026.12.05f-test';
 const SHARE=null;   /* 공유용 복사본이면 {exp,label}, 아니면 null */
 if(SHARE&&Date.now()>new Date(SHARE.exp).getTime()){
   document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;color:#eef0e8;background:#0c1a14;font-family:sans-serif"><div><div style="font-size:20px;font-weight:800;color:#c9a86a;margin-bottom:10px">Roundcast Control</div><div style="font-size:16px;line-height:1.6">이 시연 링크는 기간이 끝났어요.<br>라운드캐스트에 새 링크를 요청해 주세요.</div><div style="margin-top:14px;font-size:13px;color:#9fb1a6">teamroundcast@gmail.com</div></div></div>';
@@ -6642,6 +6643,7 @@ try{const _d=new Date().toLocaleDateString('sv');if(S.nocadDay!==_d){S.nocad={};
 function cvOn(t){return!!(t&&S.nocad&&S.nocad[t.id])}
 const CV_DEF=[['1W',210],['3W',190],['5W',175],['UT',165],['5I',155],['6I',145],['7I',135],['8I',125],['9I',115],['PW',105],['AW',90],['SW',75],['LW',60]];
 function cvDefClub(m){if(!m)return null;if(m<=CV_DEF[CV_DEF.length-1][1]+5)return CV_DEF[CV_DEF.length-1][0];let best=CV_DEF[0][0];for(const[id,d] of CV_DEF.slice().reverse())if(d>=m-4){best=id;break}return best}
+const CV_PAR={3:'파 쓰리',4:'파 포',5:'파 파이브',6:'파 식스'};
 function cvSay(id){const m={'1W':'드라이버','3W':'3번 우드','5W':'5번 우드','4U':'4번 유틸','UT':'유틸','PW':'피칭','AW':'어프로치','SW':'샌드','LW':'로브','PT':'퍼터'};
   if(m[id])return m[id];const k=/^(\d)I$/i.exec(id);if(k)return k[1]+'번 아이언';try{return clubName(id)}catch(x){return id}}
 function cvDist(){const el=document.querySelector('#nbNums .nbbig')||document.querySelector('.ybl .ybig')||document.querySelector('#nbBL .ybig');if(!el)return null;const n=parseInt(el.textContent,10);return n>0&&n<700?n:null}
@@ -6649,7 +6651,7 @@ function cvText(t){const{h,par}=cvHole(),m=cvDist();if(!m)return null;
   const L=(typeof liveIdx==='function'?liveIdx(t):t.players.map((_,i)=>i)).slice(0,5);
   const parts=L.map(i=>{const bag=typeof bagOf==='function'?bagOf(t,i):null;const c=(bag&&typeof recClub==='function'&&recClub(bag,m))||cvDefClub(m);return c?`${pName(t,i)} 님 ${cvSay(c)}`:''}).filter(Boolean);
   const same=parts.length>1&&!L.some(i=>typeof bagOf==='function'&&bagOf(t,i));
-  return`${h}번 홀, 파${par}. 핀까지 ${m}미터. `+(same?`보통 거리 기준 ${cvSay(cvDefClub(m))}.`:parts.join(', ')+'.')}
+  return`${h}번 홀, ${CV_PAR[par]||'파 '+par}. 핀까지 ${m}미터. `+(same?`보통 거리 기준 ${cvSay(cvDefClub(m))}.`:parts.join(', ')+'.')}
 function cvSpeak(txt){if(!txt)return;try{if(!('speechSynthesis' in window)){toast(txt);return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='ko-KR';u.rate=1;
   const v=speechSynthesis.getVoices().find(x=>/ko/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(x){toast(txt)}}
 function cvYardScreen(){return S.tab==='yard'||view.yFull||!!document.querySelector('#nbNums,.ybl')}
@@ -6671,6 +6673,26 @@ function cvHdr(){const t=teamById(view.scoreTeam);if(!t||S.tab!=='score')return;
   const sp=h.querySelector('.sp');if(sp&&sp.nextSibling)h.insertBefore(b,sp.nextSibling);else h.appendChild(b)}
 (function(){const old=render;render=function(){const r=old.apply(this,arguments);try{cvHdr();cvBtn();setTimeout(cvAuto,400)}catch(x){}return r}})();
 setInterval(()=>{try{cvBtn();cvAuto()}catch(x){}},3000);
+
+/* ====== 떨어진 곳 찍기 → 남은 거리·추천 클럽 (HS 12-05 12:11) ======
+   카트를 공 떨어진 곳과 나란한 카트 길에 세우고, 야디지 지도에서 공이 떨어졌을 곳을 누르면
+   그 점에서 핀까지 남은 거리와 사람별 추천 클럽을 바로 보여 줌(노캐디 팀이면 소리로도). 두 번 왕복하지 않게. */
+const CVT={key:''};
+(function(){if(typeof yardSvg!=='function')return;const old=yardSvg;yardSvg=function(h,t,p,W,H,land){const r=old.apply(this,arguments);
+  try{CVT.rgc=(view.yTap&&view.yTap.h===h&&r&&r.pp)?{h,rem:dist2(view.yTap.q,r.pp)}:null}catch(x){}return r}})();
+function cvTapRem(){
+  if(document.querySelector('#nbNums')&&typeof NBC!=='undefined'&&NBC.tap){const h=view.nbH||1,o=nbHole(h);const tgt=(typeof nbPinOf==='function'&&nbPinOf(h,o.g))||(o.d&&o.d.c);if(!tgt)return null;const m=Math.round(nzDist(NBC.tap,tgt));return m>0&&m<700?{h,rem:m}:null}
+  if(document.querySelector('.ybl')&&CVT.rgc)return CVT.rgc;return null}
+function cvRecs(t,m){const L=(typeof liveIdx==='function'?liveIdx(t):t.players.map((_,i)=>i)).slice(0,5);
+  return L.map(i=>{const bag=typeof bagOf==='function'?bagOf(t,i):null;return{i,c:(bag&&typeof recClub==='function'&&recClub(bag,m))||cvDefClub(m),own:!!bag}})}
+function cvTapCard(){const t=myTeam();let el=document.getElementById('cvTap');const r=t&&cvYardScreen()?cvTapRem():null;
+  if(!r){if(el)el.remove();CVT.key='';return}
+  const recs=cvRecs(t,r.rem),own=recs.some(x=>x.own);
+  if(!el){el=document.createElement('div');el.id='cvTap';document.body.appendChild(el)}
+  el.innerHTML=`<div class="mute">찍은 곳에서 핀까지</div><b>${r.rem}<small>m</small></b><div class="cvr">${own?recs.map(x=>`<span>${esc(pName(t,x.i).slice(0,3))} <b>${esc(x.c)}</b></span>`).join(''):`<span>보통 거리 기준 <b>${esc(cvDefClub(r.rem))}</b></span>`}</div>`;
+  const key=t.id+':'+r.h+':'+r.rem;if(key!==CVT.key){CVT.key=key;if(cvOn(t)&&CV.unlocked){cvSpeak(`찍은 곳에서 핀까지 ${r.rem}미터. `+(own?recs.map(x=>`${pName(t,x.i)} 님 ${cvSay(x.c)}`).join(', '):`보통 거리 기준 ${cvSay(cvDefClub(r.rem))}`)+'.');CV.at=Date.now()}}}
+(function(){const old=render;render=function(){const r=old.apply(this,arguments);try{setTimeout(cvTapCard,50)}catch(x){}return r}})();
+setInterval(()=>{try{cvTapCard()}catch(x){}},1500);
 </script>
 </body>
 </html>
