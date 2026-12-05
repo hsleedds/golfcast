@@ -644,6 +644,24 @@ body.yfs-on{overflow:hidden}
 #cvRecB{position:fixed;right:12px;bottom:calc(200px + env(safe-area-inset-bottom));z-index:45;height:44px;padding:0 16px;border-radius:22px;box-shadow:0 4px 14px #0008;font-weight:800}
 .cv5{display:grid;gap:6px}.cv5 .btn{display:flex;justify-content:space-between;align-items:center;gap:8px;height:auto;min-height:46px;padding:6px 12px;text-align:left}.cv5 .btn b{font-size:18px}.cv5 .btn small{flex:1;text-align:right;font-size:12px;opacity:.9}
 #cvFake{position:fixed;left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top));z-index:60;background:#e2403a;color:#fff;border:0;border-radius:16px;padding:6px 14px;font-weight:700;box-shadow:0 4px 12px #0008}
+/* 카메라로 보기(AR 핀) — 잠금 기능, ?ar=hs 기기만 */
+#arBtn{position:fixed;right:12px;bottom:calc(250px + env(safe-area-inset-bottom));z-index:45;height:44px;padding:0 14px;border-radius:22px;box-shadow:0 4px 14px #0008;display:flex;align-items:center;gap:6px;font-weight:800}
+#arOv{position:fixed;inset:0;z-index:300;background:#0c1a14;color:#eef0e8;overflow:hidden;touch-action:none}
+#arOv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0c1a14}
+#arOv .arTop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:linear-gradient(#0c1a14d9,#0c1a1400)}
+#arOv .arHole{font-weight:800;font-size:17px;text-shadow:0 1px 4px #000}
+#arOv .arMid{position:absolute;left:0;right:0;top:30%;height:120px}
+#arOv .arCross{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border:1.5px solid #eef0e899;border-radius:50%}
+#arOv .arMk{position:absolute;top:0;transform:translateX(-4px);filter:drop-shadow(0 2px 4px #000c);transition:left .15s linear}
+#arOv .arAw{position:absolute;top:10px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#c9a86a;filter:drop-shadow(0 2px 4px #000c)}
+#arOv .arAw.l{left:14px}#arOv .arAw.r{right:14px}
+#arOv .arAw b{color:#eef0e8;font-size:16px;background:#0c1a14cc;border-radius:12px;padding:3px 10px}
+#arOv .arBot{position:absolute;left:0;right:0;bottom:0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(#0c1a1400,#0c1a14e6 40%)}
+#arOv .arLab{font-size:14px;opacity:.85}
+#arOv .arBig{font-size:64px;font-weight:900;line-height:1;color:#c9a86a;text-shadow:0 2px 8px #000}
+#arOv .arBig small{font-size:22px;margin-left:2px}
+#arOv .arFB{font-size:17px;font-weight:700;margin-top:4px;min-height:20px}
+#arOv .arNote{font-size:14px;color:#e0b35a;margin-top:6px;min-height:18px}
 </style>
 </head>
 <body>
@@ -672,7 +690,7 @@ body.yfs-on{overflow:hidden}
    - 서버(Supabase) 연결 시 DB 객체만 교체
    ========================================================= */
 const VERSION='v2026.12.02b';
-const CADDIE_VER='v2026.12.05k-test';
+const CADDIE_VER='v2026.12.05l-test';
 const SHARE=null;   /* 공유용 복사본이면 {exp,label}, 아니면 null */
 if(SHARE&&Date.now()>new Date(SHARE.exp).getTime()){
   document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;color:#eef0e8;background:#0c1a14;font-family:sans-serif"><div><div style="font-size:20px;font-weight:800;color:#c9a86a;margin-bottom:10px">Roundcast Control</div><div style="font-size:16px;line-height:1.6">이 시연 링크는 기간이 끝났어요.<br>라운드캐스트에 새 링크를 요청해 주세요.</div><div style="margin-top:14px;font-size:13px;color:#9fb1a6">teamroundcast@gmail.com</div></div></div>';
@@ -5643,6 +5661,7 @@ const SF_DEF={on:{checkin:true,shop:true,meal:true,out:true,link:true,car:true},
   unpaidH:2,pays:{naver:true,kakao:true,toss:true,card:true},mealAsk:'18:00',mealFix:'07:00',mealCut:30,shadeCut:7,afterAsk:16,linkDays:7,shopSafe:true};
 MODS.ensure.push(s=>{const c=s.cfg;if(!c.self)c.self=JSON.parse(JSON.stringify(SF_DEF));Object.keys(SF_DEF).forEach(k=>{if(c.self[k]==null)c.self[k]=JSON.parse(JSON.stringify(SF_DEF[k]))});
   if(!s.self)s.self={ck:{},shopIn:[],alarms:[],meals:[],left:{},scans:{},log:[]};['ck','left','scans'].forEach(k=>{if(!s.self[k])s.self[k]={}});['shopIn','alarms','meals','log'].forEach(k=>{if(!s.self[k])s.self[k]=[]})});
+const SF_VIA={gps:'자동(GPS)',touch:'터치',voice:'음성'};
 const sfC=()=>S.cfg.self,sfHm=t=>hm(t),sfLog=x=>{S.self.log.unshift({t:NOW(),x});if(S.self.log.length>80)S.self.log.length=80};
 const sfCode=()=>String(1000+Math.floor(Math.random()*9000));
 const sfBooks=()=>(S.bookings||[]).filter(b=>b.date===todayS()).sort((a,b)=>a.time.localeCompare(b.time));
@@ -5667,7 +5686,8 @@ function selfIn(kind,p){
       if(sfC().shopSafe){const sid=nid();S.shopSales.push({id:sid,date:todayS(),items:[[it.id,1,it.name,it.price]],way:'team',team:v.team,pi:v.pi,m:null,t:NOW(),by:'무인(자동 올림)',ref:false,self:true});al.state='auto';al.sale=sid}
       S.self.alarms.unshift(al);sfLog(`경보: ${v.name} 님이 ${it.name}을(를) 담지 않고 나감${al.state==='auto'?' → 체크아웃 계정에 자동으로 올림':''}`)}}
   if(kind==='meal'){S.self.meals.unshift({id:nid(),t:NOW(),b:p.b,name:p.name,team:p.team||null,eta:p.eta,items:p.items,coffee:!!p.coffee,state:'tent',asked:null,ok:null});sfLog(`식사 가주문: ${p.name} · ${p.eta} 도착`)}
-  if(kind==='mealAns'){const m=S.self.meals.find(x=>x.id===p.id);if(!m)return;if(p.cancel){m.state='cancel'}else{if(p.eta)m.eta=p.eta;m.state='fixed'}sfLog(`식사 ${p.cancel?'취소':'확정'}: ${m.name}${p.eta?' · '+p.eta:''}`)}
+  if(kind==='mealAns'){const m=S.self.meals.find(x=>x.id===p.id);if(!m)return;m.via=p.via||'touch';if(p.cancel){m.state='cancel'}else{if(p.eta)m.eta=p.eta;m.state='fixed'}sfLog(`식사 ${p.cancel?'취소':'확정'}: ${m.name}${p.eta?' · '+p.eta:''}`)}
+  if(kind==='late'){const b=S.bookings.find(x=>x.id===p.b);if(!b)return;S.self.late=S.self.late||{};S.self.late[b.id]={t:NOW(),min:p.min,eta:p.eta,via:p.via||'gps'};(S.self.meals||[]).filter(m=>m.b===b.id&&['tent','fixed'].includes(m.state)).forEach(m=>{m.eta=p.eta;m.via=p.via||'gps'});sfLog(`${bkNames(b)[0]} 님 약 ${p.min}분 늦음 · ${p.eta} 도착 예정 (${SF_VIA[p.via||'gps']})`)}
   if(kind==='left'){S.self.left[p.team]={at:NOW(),ping:[],paid:false};sfLog(`${p.team.slice(1)}팀 결제 안 하고 구장을 떠남`)}
   if(kind==='paid'){const t=teamById(p.team);if(!t)return;const c=billCalc(t);const b=S.bills[t.id]=S.bills[t.id]||{split:'team',pays:[]};if(c.due>0)b.pays.push({id:nid(),amt:c.due,m:'card',pi:null,t:NOW(),by:'손님(페이 앱 연결)',self:true});if(S.self.left[p.team])S.self.left[p.team].paid=true;sfLog(`${p.team.slice(1)}팀 손님이 앱에서 결제 완료`)}
 }
@@ -5688,7 +5708,7 @@ function sfHome(){const ck=Object.values(S.self.ck),inShop=S.self.shopIn.filter(
   <div class="card"><h3 style="margin:0 0 6px">방금 일어난 일</h3><div class="list" style="font-size:13px">${S.self.log.slice(0,12).map(l=>`<div><span class="mute" style="width:44px;flex:none">${sfHm(l.t)}</span><span class="grow">${esc(l.x)}</span></div>`).join('')||'<div class="mute">아직 없어요</div>'}</div></div>`}
 function sfCk(){const c=sfC(),bs=sfBooks(),wait=bs.filter(b=>b.state==='ok'),done=bs.filter(b=>S.self.ck[b.id]);
   return`<div class="card"><h3 style="margin:0 0 6px">셀프 체크인 한 팀 <span class="mute" style="font-size:12px;font-weight:400">${done.length}팀</span></h3><div class="list">${done.map(b=>{const k=S.self.ck[b.id],t=teamById(k.team);return`<div><span class="mute" style="width:44px;flex:none">${b.time}</span><span class="grow"><b>${esc(bkNames(b)[0])}</b> 외 ${b.size-1}명 · ${sfHm(k.at)} 체크인<br><span class="mute">락커 ${k.lk||'-'}${k.code?' · 비밀번호 '+k.code:c.lock==='smart'?' · 폰으로 열기':''}${k.car?' · 차 '+esc(k.car)+(k.withIdx.length?` (${k.withIdx.length+1}명 같은 차)`:''):''}</span></span>${t?`<button class="btn sm line" data-act="teamCard" data-id="${t.id}">팀</button>`:''}</div>`}).join('')||'<div class="mute">아직 없어요</div>'}</div></div>
-  <div class="card"><h3 style="margin:0 0 6px">아직 안 온 예약 <span class="mute" style="font-size:12px;font-weight:400">${wait.length}팀</span></h3><div class="list">${wait.slice(0,12).map(b=>`<div><span class="mute" style="width:44px;flex:none">${b.time}</span><span class="grow"><b>${esc(bkNames(b)[0])}</b> 외 ${b.size-1}명</span><button class="btn sm line" data-act="sfSimCk" data-id="${b.id}">손님 체크인 <span class="tag gray">시험</span></button></div>`).join('')||'<div class="mute">없어요</div>'}</div>
+  <div class="card"><h3 style="margin:0 0 6px">아직 안 온 예약 <span class="mute" style="font-size:12px;font-weight:400">${wait.length}팀</span></h3><div class="list">${wait.slice(0,12).map(b=>`<div><span class="mute" style="width:44px;flex:none">${b.time}</span><span class="grow"><b>${esc(bkNames(b)[0])}</b> 외 ${b.size-1}명${(()=>{const L=(S.self.late||{})[b.id];return L?`<br><span class="cawarn">약 ${L.min}분 늦음 · ${L.eta} 도착 예정</span> <span class="mute">${SF_VIA[L.via]}</span>`:''})()}</span>${(S.self.late||{})[b.id]?'':`<button class="btn sm line" data-act="sfSimLate" data-id="${b.id}">늦음 <span class="tag gray">시험</span></button>`}<button class="btn sm line" data-act="sfSimCk" data-id="${b.id}">손님 체크인 <span class="tag gray">시험</span></button></div>`).join('')||'<div class="mute">없어요</div>'}</div>
    <p class="mute" style="font-size:12px;margin:8px 0 0">손님은 예약 확인 + 구장 ${c.radius}m 안에서만 체크인할 수 있어요. 체크인하면 팀이 만들어지고, 락커가 배정되고, 안내 메시지가 자동으로 가요.</p></div>`}
 function sfShop(){const ins=S.self.shopIn.filter(v=>!v.out),als=S.self.alarms,sales=S.shopSales.filter(x=>x.self&&x.date===todayS()&&!x.ref).slice().reverse();
   const play=S.teams.filter(t=>prog(t).state!=='done').slice(0,6);
@@ -5698,7 +5718,7 @@ function sfShop(){const ins=S.self.shopIn.filter(v=>!v.out),als=S.self.alarms,sa
   <div class="card"><h3 style="margin:0 0 6px">오늘 무인 판매 <span class="mute" style="font-size:12px;font-weight:400">${won(sales.reduce((a,x)=>a+shopAmt(x),0))}</span></h3><div class="list" style="font-size:13px">${sales.slice(0,12).map(x=>{const t=teamById(x.team);return`<div><span class="mute" style="width:44px;flex:none">${sfHm(x.t)}</span><span class="grow">${esc(x.items.map(i=>i[2]).join(', '))} · ${t?t.id.slice(1)+'팀 '+esc(x.pi!=null?t.players[x.pi]:''):''}<br><span class="mute">${esc(x.by)}</span></span><b>${won(shopAmt(x))}</b></div>`}).join('')||'<div class="mute">아직 없어요</div>'}</div>
    <p class="mute" style="font-size:12px;margin:8px 0 0">손님이 폰으로 상품 바코드를 찍으면 그 손님의 체크아웃 계정에 올라가요(끝나고 한 번에 결제). 문 없는 감지 기둥·꼬리표 같은 장비는 비용 확인 뒤 — 지금은 「안 찍고 나감」을 시험 단추로.</p></div>`}
 function sfMeal(){const c=sfC(),M=S.self.meals,row=m=>{const st={tent:'가주문',fixed:'확정 · 준비 시작 전',ready:'식당 확인함',cancel:'취소'}[m.state];
-    return`<div style="flex-wrap:wrap;row-gap:6px"><span class="grow"><b>${esc(m.name)}</b> · ${esc(m.eta)} 도착 <span class="tag ${m.state==='fixed'?'':'gray'}">${st}</span><br><span class="mute">${esc(m.items.map(x=>x.n+'×'+x.q).join(', '))}${m.coffee?' · 커피':''}${m.asked?' · '+sfHm(m.asked)+' 확인 물음':''}</span></span>
+    return`<div style="flex-wrap:wrap;row-gap:6px"><span class="grow"><b>${esc(m.name)}</b> · ${esc(m.eta)} 도착 <span class="tag ${m.state==='fixed'?'':'gray'}">${st}</span><br><span class="mute">${esc(m.items.map(x=>x.n+'×'+x.q).join(', '))}${m.coffee?' · 커피':''}${m.via?' · 답: '+SF_VIA[m.via]:''}${m.asked?' · '+sfHm(m.asked)+' 확인 물음':''}</span></span>
      ${m.state==='tent'?`<button class="btn sm" data-act="sfMealAsk" data-id="${m.id}">도착 확인 보내기</button>${m.asked?`<button class="btn sm line" data-act="sfMealAns" data-id="${m.id}">맞음 <span class="tag gray">시험</span></button><button class="btn sm line" data-act="sfMealAns" data-id="${m.id}" data-late="1">20분 늦음 <span class="tag gray">시험</span></button>`:''}`:''}
      ${m.state==='fixed'?`<button class="btn sm" data-act="sfMealOk" data-id="${m.id}">확인 · 준비 시작</button>`:''}</div>`};
   return`<div class="card"><div class="row"><h3 class="grow" style="margin:0">미리 주문</h3><button class="btn sm line" data-act="sfSimMeal">가주문 들어옴 <span class="tag gray">시험</span></button></div>
@@ -5742,6 +5762,7 @@ Object.assign(A,{
   sfPay:e=>{if(!sfMgr())return;const k=e.dataset.k;commit('결제 앱을 바꿨어요',()=>{S.cfg.self.pays[k]=!S.cfg.self.pays[k]})},
   sfCkMsgSave:()=>{if(!sfMgr())return;const v=$('#sfCkMsg').value.trim();if(!v)return;commit('체크인 안내 메시지를 저장했어요',()=>{S.cfg.self.ckMsg=v})},
   sfSimCk:e=>{if(!sfC().on.checkin){toast('셀프 체크인이 꺼져 있어요');return}const b=S.bookings.find(x=>x.id===e.dataset.id);if(!b)return;const car=sfC().on.car?`${10+Math.floor(Math.random()*89)}${'가나다라마'[Math.floor(Math.random()*5)]} ${1000+Math.floor(Math.random()*9000)}`:'';selfIn('checkin',{b:b.id,car,withIdx:car&&b.size>1?[1]:[]});render();toast('손님이 셀프 체크인했어요(시험)')},
+  sfSimLate:e=>{const b=S.bookings.find(x=>x.id===e.dataset.id);if(!b)return;const min=[10,15,20][Math.floor(Math.random()*3)],via=['gps','touch','voice'][Math.floor(Math.random()*3)],[h,mi]=b.time.split(':').map(Number),v=h*60+mi-30+min;commit('늦는 손님(시험)',()=>selfIn('late',{b:b.id,min,eta:String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0'),via}))},
   sfSimIn:()=>{if(!sfC().on.shop){toast('무인 프로샵이 꺼져 있어요');return}const ts=S.teams.filter(t=>prog(t).state!=='done');if(!ts.length){toast('체크인한 팀이 없어요');return}const t=ts[Math.floor(Math.random()*ts.length)],pi=Math.floor(Math.random()*t.players.length);commit('프로샵 입장(시험)',()=>selfIn('shopIn',{team:t.id,pi,name:t.players[pi]}))},
   sfSimScan:e=>{const it=S.shop.items[Math.floor(Math.random()*S.shop.items.length)];if(!it)return;commit(`${it.name} 담음(시험)`,()=>selfIn('shopScan',{v:+e.dataset.id,item:it.id}))},
   sfSimOut:e=>{const it=S.shop.items[Math.floor(Math.random()*S.shop.items.length)];commit(e.dataset.u?'담지 않고 나감(시험)':'매장에서 나감(시험)',()=>selfIn('shopOut',{v:+e.dataset.id,unpaid:e.dataset.u&&it?it.id:null}))},
@@ -5750,7 +5771,7 @@ Object.assign(A,{
   sfSimMeal:()=>{if(!sfC().on.meal){toast('식사 미리 주문이 꺼져 있어요');return}const bs=sfBooks().filter(b=>['ok','in'].includes(b.state));if(!bs.length){toast('오늘 예약이 없어요');return}const b=bs[Math.floor(Math.random()*bs.length)],menu=[['해장국',15000],['비빔밥',14000],['우동',12000],['돈가스',16000]],m=menu[Math.floor(Math.random()*menu.length)],[h,mi]=b.time.split(':').map(Number),e=h*60+mi-70;
     commit('식사 가주문(시험)',()=>selfIn('meal',{b:b.id,name:bkNames(b)[0],team:b.team,eta:String(Math.floor(e/60)).padStart(2,'0')+':'+String(((e%60)+60)%60).padStart(2,'0'),items:[{n:m[0],p:m[1],q:b.size}],coffee:Math.random()<.5}))},
   sfMealAsk:e=>{const m=S.self.meals.find(x=>x.id==e.dataset.id);if(!m)return;const b=S.bookings.find(x=>x.id===m.b);commit('도착 확인을 보냈어요',()=>{m.asked=NOW()});if(b){const to=bkTo(b);if(to.length)msgSend({kind:'self',text:'[{구장}] {이름} 님, 오늘 식사 주문이 있어요.\n'+m.eta+' 도착 맞으세요? (맞음 / 시간 바꾸기 / 취소)',vars:{구장:S.cfg.name},to,link:sfLink(b)+'/meal',ref:'f'+m.id})}},
-  sfMealAns:e=>{const m=S.self.meals.find(x=>x.id==e.dataset.id);if(!m)return;let eta=null;if(e.dataset.late){const[h,mi]=m.eta.split(':').map(Number),v=h*60+mi+20;eta=String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}commit('손님이 답했어요(시험)',()=>selfIn('mealAns',{id:m.id,eta}))},
+  sfMealAns:e=>{const m=S.self.meals.find(x=>x.id==e.dataset.id);if(!m)return;let eta=null;if(e.dataset.late){const[h,mi]=m.eta.split(':').map(Number),v=h*60+mi+20;eta=String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}commit('손님이 답했어요(시험)',()=>selfIn('mealAns',{id:m.id,eta,via:e.dataset.late?'voice':'touch'}))},
   sfMealOk:e=>{const m=S.self.meals.find(x=>x.id==e.dataset.id);if(!m)return;commit(`${m.name} 식사 확인 · 준비 시작`,()=>{m.state='ready';m.ok=NOW();sfLog(`식당 확인: ${m.name} · ${m.eta}`)})},
   sfSimLeft:e=>{if(!sfC().on.out){toast('셀프 체크아웃이 꺼져 있어요');return}commit('결제 안 하고 떠남(시험)',()=>selfIn('left',{team:e.dataset.id}))},
   sfSimPaid:e=>commit('손님이 앱에서 결제함(시험)',()=>selfIn('paid',{team:e.dataset.id})),
@@ -6982,6 +7003,76 @@ function cvFakeChip(){let c=document.getElementById('cvFake');if(!CV.fake&&!CV.a
   if(!c){c=document.createElement('button');c.id='cvFake';c.setAttribute('data-act','cvCartOff');document.body.appendChild(c)}
   c.textContent=CV.arm?'가상 카트: 지도를 눌러 주세요 · 취소':'가상 카트 · 끄기'}
 setInterval(()=>{try{cvFakeChip()}catch(x){}},2000);
+</script>
+<script>/* 내 귀에 캐디: arpin */
+/* ====== 카메라로 보기 — AR 핀 보기 (허브 받은편지/caddie.md 12-05 14:15, HS 지시: 만들되 막아 두기) ======
+   야디지 전체 화면(남부CC #nbCv)에서 [카메라로 보기] → 뒤 카메라 화면 위에 핀까지 거리(크게)·앞/뒤·홀 번호.
+   방향 = 폰 나침반, 핀 방향 = GPS로 계산. 핀이 화면 안(±25°)이면 깃발, 밖이면 핀 쪽 화살표 「핀은 왼쪽/오른쪽」.
+   잠금: 이 기기에서 주소에 ?ar=hs 로 한 번 열어야만 보임(localStorage KEY+'-ar'='1'), ?ar=off 로 다시 잠금. 대회 팀은 숨김(규칙 4.3).
+   모든 사용자에게 켜기는 HS 지시 때만.
+   저장·전송 없음: 카메라 영상·위치·방향은 이 화면 안에서만 쓰고 닫으면 카메라를 끔.
+   아직 안 한 것: 지형 읽기(라이다·카메라+기울기)·서버 저장 — 행정 법적 검토·HS 지시 대기. 높낮이·바람·퍼트 라인도 다음. */
+const AR={key:(typeof KEY!=='undefined'?KEY:'rc-caddie')+'-ar',open:false,stream:null,head:null,src:'',timer:null,fn:null,camErr:''};
+(function(){try{const q=new URLSearchParams(location.search).get('ar');if(q==='hs')localStorage.setItem(AR.key,'1');else if(q==='off')localStorage.removeItem(AR.key)}catch(x){}})();
+function arUnlocked(){try{return localStorage.getItem(AR.key)==='1'}catch(x){return false}}
+function arAllowed(){if(!arUnlocked())return false;try{const t=typeof myTeam==='function'?myTeam():null;if(t&&typeof tourTeam==='function'&&tourTeam(t))return false}catch(x){}return true}
+/* 지금 홀의 핀(오늘 핀, 없으면 그린 가운데)·앞·뒤 */
+function arTarget(){if(typeof NBC==='undefined'||!NBC.data||typeof nbHole!=='function')return null;const h=view.nbH||1,o=nbHole(h),d=o&&o.d;if(!d||!d.c)return null;
+  const pin=(typeof nbPinOf==='function'&&nbPinOf(h,o.g))||null;return{h,pin:pin||d.c,today:!!pin,f:d.f||null,b:d.b||null}}
+/* 방위각(북=0, 시계 방향) */
+function arBearing(a,b){const D=Math.PI/180,y=Math.sin((b.lon-a.lon)*D)*Math.cos(b.lat*D),x=Math.cos(a.lat*D)*Math.sin(b.lat*D)-Math.sin(a.lat*D)*Math.cos(b.lat*D)*Math.cos((b.lon-a.lon)*D);return(Math.atan2(y,x)/D+360)%360}
+function arDiff(bear,head){return((bear-head+540)%360)-180}   /* -180~180, +면 오른쪽 */
+const AR_FOV=60,AR_IN=25;
+function arArrow(dir){return`<svg width="64" height="64" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${dir<0?'<path d="M26 16H7M14 8l-8 8 8 8"/>':'<path d="M6 16h19M18 8l8 8-8 8"/>'}</svg>`}
+const AR_FLAG='<svg width="44" height="60" viewBox="0 0 22 30" fill="none" aria-hidden="true"><path d="M4 2v27" stroke="#eef0e8" stroke-width="1.8" stroke-linecap="round"/><path d="M5 3h13l-3.5 4.5L18 12H5z" fill="#c9a86a" stroke="#c9a86a" stroke-width="1.2" stroke-linejoin="round"/><ellipse cx="4" cy="29" rx="3" ry="1" fill="#eef0e8" opacity=".6"/></svg>';
+/* 떠 있는 [카메라로 보기] 단추 */
+function arBtn(){let b=document.getElementById('arBtn');const ok=arAllowed()&&!!document.querySelector('#nbCv')&&!AR.open;
+  if(!ok){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.id='arBtn';b.className='btn';b.setAttribute('data-act','arOpen');b.innerHTML=`${ic('cam',18)} 카메라로 보기`;document.body.appendChild(b)}}
+/* 화면 위 정보 다시 그리기 */
+function arPaint(){const ov=document.getElementById('arOv');if(!ov)return;const T=arTarget(),pos=(typeof NBC!=='undefined')?NBC.pos:null;
+  const q=s=>ov.querySelector(s);
+  q('.arHole').textContent=T?`${T.h}번 홀 · ${T.today?'오늘 핀':'그린 가운데'}`:'홀 정보 없음';
+  const big=q('.arBig'),fb=q('.arFB'),mk=q('.arMk'),aw=q('.arAw'),note=q('.arNote');
+  if(!T||!pos){big.innerHTML='--<small>m</small>';fb.textContent='';mk.style.display='none';aw.style.display='none';note.textContent=!pos?'위치를 켜 주세요':'이 홀 핀 자료가 없어요';return}
+  const m=Math.round(nzDist(pos,T.pin));big.innerHTML=`${m}<small>m</small>`;
+  const fm=T.f?Math.round(nzDist(pos,T.f)):null,bm=T.b?Math.round(nzDist(pos,T.b)):null;
+  fb.textContent=(fm!=null||bm!=null)?`앞 ${fm!=null?fm:'-'} · 뒤 ${bm!=null?bm:'-'}`:'';
+  const msgs=[];if(AR.camErr)msgs.push(AR.camErr);
+  if(AR.head==null){mk.style.display='none';aw.style.display='none';msgs.push('나침반을 쓸 수 없어요 — 거리만 보여요');note.textContent=msgs.join(' · ');return}
+  const df=arDiff(arBearing(pos,T.pin),AR.head);ov.dataset.diff=Math.round(df);
+  if(Math.abs(df)<=AR_IN){aw.style.display='none';mk.style.display='';mk.style.left=(50+df/(AR_FOV/2)*50)+'%';ov.dataset.mode='flag'}
+  else{mk.style.display='none';aw.style.display='';aw.innerHTML=arArrow(df)+`<b>핀은 ${df<0?'왼쪽':'오른쪽'}</b>`;aw.className='arAw '+(df<0?'l':'r');ov.dataset.mode=df<0?'left':'right'}
+  note.textContent=msgs.join(' · ')}
+/* 나침반 */
+function arOnOri(e){let h=null;if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading))h=e.webkitCompassHeading;
+  else if(e.absolute!==false&&typeof e.alpha==='number'&&e.type==='deviceorientationabsolute')h=360-e.alpha;
+  else if(e.absolute===true&&typeof e.alpha==='number')h=360-e.alpha;
+  if(h==null)return;let ang=0;try{ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0}catch(x){}
+  AR.head=((h+ang)%360+360)%360;arPaint()}
+function arListen(on){const ev=['deviceorientationabsolute','deviceorientation'];ev.forEach(n=>{try{on?window.addEventListener(n,arOnOri,true):window.removeEventListener(n,arOnOri,true)}catch(x){}})}
+async function arCam(){const v=document.querySelector('#arOv video');AR.camErr='';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){AR.camErr='이 기기에서는 카메라를 열 수 없어요';arPaint();return}
+  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    if(!AR.open){s.getTracks().forEach(t=>t.stop());return}
+    AR.stream=s;if(v){v.srcObject=s;try{await v.play()}catch(x){}}}
+  catch(x){AR.camErr=(x&&x.name==='NotAllowedError')?'카메라 허용이 꺼져 있어요(설정에서 허용)':'카메라를 열 수 없어요';arPaint()}}
+function arClose(){AR.open=false;arListen(false);if(AR.timer){clearInterval(AR.timer);AR.timer=null}
+  if(AR.stream){AR.stream.getTracks().forEach(t=>{try{t.stop()}catch(x){}});AR.stream=null}
+  const ov=document.getElementById('arOv');if(ov){const v=ov.querySelector('video');if(v)v.srcObject=null;ov.remove()}AR.head=null;AR.camErr='';arBtn()}
+Object.assign(A,{
+  arOpen:()=>{if(!arAllowed()||AR.open)return;AR.open=true;AR.head=null;
+    /* iPhone: 나침반 허락은 누른 그 순간에 물어야 함 */
+    arListen(true);try{const P=window.DeviceOrientationEvent;if(P&&typeof P.requestPermission==='function')P.requestPermission().then(r=>{if(r==='granted'&&AR.open)arListen(true)}).catch(()=>{})}catch(x){}
+    const ov=document.createElement('div');ov.id='arOv';
+    ov.innerHTML=`<video playsinline muted autoplay></video><div class="arTop"><span class="arHole"></span><button class="btn sm" data-act="arClose">${ic('close',16)} 닫기</button></div>
+      <div class="arMid"><div class="arMk">${AR_FLAG}</div><div class="arAw"></div><div class="arCross"></div></div>
+      <div class="arBot"><div class="arLab">핀까지</div><div class="arBig">--<small>m</small></div><div class="arFB"></div><div class="arNote"></div></div>`;
+    document.body.appendChild(ov);arBtn();arPaint();AR.timer=setInterval(()=>{try{if(!arAllowed()){arClose();return}arPaint()}catch(x){}},700);arCam()},
+  arClose:()=>arClose()
+});
+setInterval(()=>{try{arBtn()}catch(x){}},1500);
+(function(){const old=render;render=function(){const r=old.apply(this,arguments);try{setTimeout(arBtn,70)}catch(x){}return r}})();
 </script>
 </body>
 </html>
