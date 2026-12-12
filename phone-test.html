@@ -1,0 +1,2358 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5132">
+<title>폰 센서 스윙 시험</title>
+<style>
+:root{
+  --bg:#f4f6f3; --card:#ffffff; --ink:#15201a; --sub:#56635b; --line:#d9e0da;
+  --acc:#0f6b3e; --acc-ink:#ffffff; --warn:#a15c00; --warn-bg:#fff4e0; --bad:#b3261e; --bad-bg:#fde8e6;
+  --ok-bg:#e3f3e8; --chip:#eef2ee; --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1411; --card:#17201b; --ink:#e7eee9; --sub:#9aa9a0; --line:#2a352f;
+    --acc:#3fb877; --acc-ink:#06130b; --warn:#f0b35b; --warn-bg:#33270f; --bad:#ff8a80; --bad-bg:#3a1714;
+    --ok-bg:#123222; --chip:#202b25; --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1411; --card:#17201b; --ink:#e7eee9; --sub:#9aa9a0; --line:#2a352f;
+  --acc:#3fb877; --acc-ink:#06130b; --warn:#f0b35b; --warn-bg:#33270f; --bad:#ff8a80; --bad-bg:#3a1714;
+  --ok-bg:#123222; --chip:#202b25; --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:0 0 calc(80px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 16px 0}
+.hrow{display:flex;align-items:center;gap:8px}
+h1{font-size:17px;margin:0;flex:1;letter-spacing:-.2px}
+.ver{font-size:11px;color:var(--sub);font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 8px;border-radius:999px;background:var(--chip);color:var(--sub);white-space:nowrap}
+.chip.on{background:var(--ok-bg);color:var(--acc)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.tabs{display:flex;gap:2px;margin-top:6px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:0;background:none;padding:8px 10px;font-size:14px;color:var(--sub);border-bottom:2px solid transparent;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc);font-weight:600}
+main{padding:12px 16px;max-width:640px;margin:0 auto}
+.panel[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card h2{font-size:14px;margin:0 0 8px;color:var(--sub);font-weight:600}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+label.opt{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:14px}
+label.opt input{margin-top:3px;width:18px;height:18px;flex:none}
+.hint{font-size:12px;color:var(--sub);margin:2px 0 0}
+select,input[type=number]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:36px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--card);padding:9px 4px;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink);font-weight:600}
+.seg button:disabled{opacity:.45}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;min-height:40px;font-size:14px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
+.btn.big{width:100%;padding:14px;font-size:16px}
+.btn.sm{padding:5px 9px;min-height:32px;font-size:13px}
+.btn.bad{color:var(--bad)}
+.btn:disabled{opacity:.45}
+.status{display:flex;align-items:baseline;gap:8px}
+.status .big{font-size:22px;font-weight:700;letter-spacing:-.3px}
+.meter{height:8px;border-radius:4px;background:var(--chip);overflow:hidden;margin:6px 0}
+.meter i{display:block;height:100%;background:var(--acc);width:0}
+canvas{width:100%;height:64px;display:block;border-radius:8px;background:var(--chip)}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.kv div{background:var(--chip);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--sub)}
+.kv b{display:block;font-size:15px;color:var(--ink)}
+.holebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.holebar .hn{font-size:20px;font-weight:700}
+.rec{background:var(--ok-bg);border-radius:10px;padding:10px;font-size:15px;margin-top:8px}
+.rec b{font-size:18px}
+.shot{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.shot:first-child{border-top:0}
+.shot .no{font-weight:700;width:28px;flex:none}
+.shot .meta{font-size:12px;color:var(--sub)}
+.st{font-size:11px;padding:2px 6px;border-radius:6px;background:var(--chip);color:var(--sub);white-space:nowrap}
+.st.confirmed{background:var(--ok-bg);color:var(--acc)}
+.st.review{background:var(--warn-bg);color:var(--warn)}
+.st.rejected{background:var(--bad-bg);color:var(--bad)}
+.st.pending{background:var(--warn-bg);color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+th{color:var(--sub);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.log{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:none}
+.log div{padding:4px 0;border-top:1px solid var(--line);word-break:break-all}
+.log .swing{color:var(--acc)}
+.log .ask{color:var(--warn);font-weight:600}
+/* 질문 시트 */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet-bg[hidden]{display:none}
+.sheet{background:var(--card);width:100%;max-width:640px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet h3{font-size:22px;margin:0 0 4px;letter-spacing:-.4px}
+.sheet .why{font-size:13px;color:var(--sub);margin:4px 0 10px}
+.cd{height:6px;background:var(--chip);border-radius:3px;overflow:hidden;margin:8px 0 12px}
+.cd i{display:block;height:100%;background:var(--warn);width:100%}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.yn .btn{padding:18px 8px;font-size:19px;font-weight:700}
+.clubs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.clubs .btn{padding:10px 2px;font-size:15px;min-height:44px}
+.sugg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sugg .btn{padding:14px 4px;font-size:18px;font-weight:700}
+.pos{font-size:12px;background:var(--chip);border-radius:8px;padding:8px;margin:8px 0;color:var(--sub)}
+/* 토스트 + 되돌리기 */
+.toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;background:#1d2a22;color:#fff;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;max-width:608px;margin:0 auto;font-size:14px}
+.toast[hidden]{display:none}
+body.sheet-open .toast{bottom:auto;top:calc(8px + env(safe-area-inset-top))} /* 질문 시트 버튼을 가리지 않게 위로 */
+.toast button{background:none;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:6px 10px;font-weight:600}
+.pocket{position:fixed;inset:0;background:#000;z-index:40;color:#555;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;padding:16px}
+.pocket[hidden]{display:none}
+.warnbox{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:8px 10px;font-size:13px;margin-top:8px}
+.warnbox[hidden]{display:none}
+details summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
+.doc p,.doc li{font-size:14px}
+.doc h3{font-size:15px;margin:14px 0 4px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <h1>폰 센서 스윙 시험 <span class="ver" id="ver"></span></h1>
+    <span class="chip" id="chipSrc">대기</span>
+    <span class="chip" id="chipHz">— Hz</span>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="test" aria-selected="true">시험</button>
+    <button class="tab" role="tab" data-tab="shots">샷 기록</button>
+    <button class="tab" role="tab" data-tab="clubs">클럽</button>
+    <button class="tab" role="tab" data-tab="log">스윙 로그</button>
+    <button class="tab" role="tab" data-tab="help">설명</button>
+  </nav>
+</header>
+
+<main>
+<!-- ================= 시험 ================= -->
+<section class="panel" id="p-test">
+  <div class="card" id="setupCard">
+    <h2>센서</h2>
+    <div class="seg" role="group" id="srcSeg">
+      <button data-src="phone" aria-pressed="true">휴대폰</button>
+      <button data-src="ble" aria-pressed="false" id="srcBle">WT9011 블루투스</button>
+      <button data-src="fake" aria-pressed="false">가짜 센서</button>
+    </div>
+    <p class="hint" id="srcHint"></p>
+    <div id="fakeOpts" hidden>
+      <div class="row" style="margin-top:8px">
+        <select id="fakeScen" class="grow" aria-label="가짜 센서 상황">
+          <option value="e2e">짧은 2홀 (카트·연습 스윙 포함, 3분)</option>
+          <option value="demo">2홀 걷기 (13분)</option>
+          <option value="strikes">실제 타격만</option>
+          <option value="practice">연습 스윙만 (공 안 침)</option>
+          <option value="still">가만히 서 있기</option>
+          <option value="walk">걷기·멈춤</option>
+          <option value="cart">카트</option>
+        </select>
+        <select id="fakeDev" aria-label="가짜 기기"><option value="phone60">폰 60 Hz</option><option value="ext100">WT9011 100 Hz</option></select>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <span class="hint">재생 속도</span>
+        <div class="seg grow" id="speedSeg">
+          <button data-speed="1" aria-pressed="false">1×</button><button data-speed="4" aria-pressed="false">4×</button><button data-speed="10" aria-pressed="true">10×</button><button data-speed="30" aria-pressed="false">30×</button>
+        </div>
+      </div>
+      <label class="opt"><input type="checkbox" id="autoAns"><span>정답으로 자동 답하기 <span class="hint">(합성 정답 라벨로 예/아니요·클럽을 대신 누름 — 책상 시험용)</span></span></label>
+    </div>
+    <label class="opt"><input type="checkbox" id="optMic"><span>마이크 「딱」 단서 쓰기 (선택)<br><span class="hint">소리는 녹음·저장·전송하지 않습니다. 들어오는 소리를 그 자리에서 계산하고 바로 버리며, 남는 것은 「딱」 시각과 크기뿐입니다. 임팩트 ±150 ms 안의 「딱」만 씁니다.</span></span></label>
+    <label class="opt"><input type="checkbox" id="optGps" checked><span>GPS 위치 (거리 계산용)<br><span class="hint">좌표는 이 화면 메모리에만 있고 저장·내보내지 않습니다. 내보내기는 거리와 클럽만.</span></span></label>
+    <label class="opt"><input type="checkbox" id="optVoice" checked><span>음성으로 묻기 · 이어폰 버튼으로 답하기<br><span class="hint">1번 누름 = 예, 2번 누름 = 아니요 (기기·브라우저에 따라 안 될 수 있음)</span></span></label>
+    <label class="opt"><input type="checkbox" id="optRec"><span>센서 원본 기록 (최대 20분, 위치 제외)<br><span class="hint">알고리즘 조정용. 「샷 기록」 탭에서 내보내기.</span></span></label>
+    <div class="row" style="margin-top:8px">
+      <button class="btn pri big" id="btnStart">시작</button>
+    </div>
+    <div class="warnbox" id="setupWarn" hidden></div>
+  </div>
+
+  <div class="card" id="liveCard">
+    <div class="row">
+      <div class="status grow"><span class="big" id="stBig">시작 전</span><span class="hint" id="stSub"></span></div>
+      <button class="btn sm" id="btnStop" disabled>멈춤</button>
+    </div>
+    <div class="meter" aria-hidden="true"><i id="meterW"></i></div>
+    <canvas id="spark" width="600" height="128" aria-label="회전 속도 그래프"></canvas>
+    <div class="kv">
+      <div>회전 |ω|<b id="kvW">—</b></div>
+      <div>정지<b id="kvStill">—</b></div>
+      <div>걸음<b id="kvSteps">—</b></div>
+      <div>스윙(감지)<b id="kvSwings">0</b></div>
+      <div>물어봄<b id="kvAsks">0</b></div>
+      <div>GPS<b id="kvGps">—</b></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn sm" id="btnPocket">주머니 모드</button>
+      <button class="btn sm" id="btnTestAsk">질문 시험</button>
+      <span class="hint grow" id="progress"></span>
+    </div>
+  </div>
+
+  <div class="card" id="holeCard">
+    <div class="holebar">
+      <span class="hn" id="hNo">H1</span>
+      <select id="hPar" aria-label="파"><option value="3">파3</option><option value="4" selected>파4</option><option value="5">파5</option></select>
+      <input type="number" id="hDist" value="360" min="50" max="700" step="5" style="width:84px" aria-label="홀 거리 m"><span class="hint">m</span>
+      <span class="grow"></span>
+      <span>타수 <b id="hStrokes" style="font-size:20px">0</b></span>
+    </div>
+    <div class="hint" id="hSub"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn sm" id="btnPutt">퍼트 +1</button>
+      <button class="btn sm" id="btnPuttMinus">퍼트 −1</button>
+      <button class="btn sm" id="btnManual">샷 손으로 +</button>
+      <button class="btn sm" id="btnNextHole">홀 끝 · 다음 홀</button>
+    </div>
+    <div class="rec" id="recBox" hidden></div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn sm" id="btnUndo" disabled>↶ 되돌리기</button>
+      <span class="hint grow" id="undoLabel"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 샷 기록 ================= -->
+<section class="panel" id="p-shots" hidden>
+  <div class="card"><h2>샷 (확인 필요는 여기서 예/아니요)</h2><div id="shotList"><p class="hint">아직 없음</p></div></div>
+  <div class="card">
+    <h2>내보내기 — 좌표 없음</h2>
+    <p class="hint">거리·클럽만 내보냅니다(공개 버전 규칙). 위치 좌표는 메모리에만 있고 파일에 들어가지 않습니다.</p>
+    <div class="row" style="margin-top:8px">
+      <button class="btn sm" id="btnExpJson">거리·클럽 JSON</button>
+      <button class="btn sm" id="btnExpCsv">거리·클럽 CSV</button>
+      <button class="btn sm" id="btnExpDet">감지 특징값 JSON</button>
+      <button class="btn sm" id="btnExpRaw">센서 원본 JSON</button>
+    </div>
+    <p class="hint" id="expMsg"></p>
+  </div>
+</section>
+
+<!-- ================= 클럽 ================= -->
+<section class="panel" id="p-clubs" hidden>
+  <div class="card"><h2>클럽 평균 거리 (기본값 + 기록, 다시 계산)</h2><div id="clubTable"></div>
+  <p class="hint">평균 = (기본 평균×2 + 기록 합) ÷ (2 + 기록 수). 부정확 GPS(&gt;10 m)·기본값의 0.3–1.6배 밖 거리는 빼고 계산.</p></div>
+</section>
+
+<!-- ================= 스윙 로그 ================= -->
+<section class="panel" id="p-log" hidden>
+  <div class="card"><h2>감지기 이벤트 (최근 위)</h2><div class="hint" id="logStats"></div><div class="log" id="logList"></div></div>
+</section>
+
+<!-- ================= 설명 ================= -->
+<section class="panel doc" id="p-help" hidden>
+  <div class="card">
+    <h3>무엇을 시험하나</h3>
+    <p>주머니 속 휴대폰(나중에 WT9011 센서) 하나로 <b>실제로 공을 친 스윙</b>만 골라낼 수 있는지 봅니다. 가만히 서 있기·연습 스윙은 절대 세지 않는 것이 원칙입니다.</p>
+    <h3>언제 묻나</h3>
+    <ul>
+      <li>먼저 감지기: 1.5초 이상 정지(어드레스) → 0.6–2초 안에 엉덩이 회전 정점(≥250 °/s) → 백스윙 있음 → 걷기 아님.</li>
+      <li><b>바로 묻기</b>: 마이크를 켰고, 임팩트 ±150 ms 안에 「딱」이 들렸을 때.</li>
+      <li><b>자리 떠날 때 묻기</b>: 같은 자리에서 한 스윙 중 충격 흔적이 있는 마지막 스윙을, 15 m 이상(또는 14걸음) 떠날 때 묻습니다. 마이크를 껐을 때는 강한 충격(저크) + 스윙 뒤 1.5초 이상 멈춤이 있어야 합니다.</li>
+      <li>충격 흔적이 없는 스윙(빈 스윙)은 묻지 않습니다. 놓친 샷은 「샷 손으로 +」.</li>
+    </ul>
+    <h3>위치(대기 위치)</h3>
+    <p>질문할 때의 샷 위치 = <b>어드레스 정지 구간(앞뒤 2초 포함) 동안 받은 GPS 값들의 정확도 가중 평균</b>입니다. 공 바로 옆에 서 있던 시간이라 걷는 중 위치보다 정확합니다. 정확도가 10 m보다 나쁘면 「부정확」으로 표시하고, 그 위치로 잰 거리는 클럽 평균에서 뺍니다.</p>
+    <h3>예를 누르면</h3>
+    <ol>
+      <li>이번 샷 클럽을 고릅니다(추천 3개가 먼저). 타수 +1.</li>
+      <li>이번 위치가 정해지는 순간 <b>이전 샷의 실제 거리</b>(이전 위치→이번 위치)가 이전 샷 클럽에 기록됩니다.</li>
+      <li>공이 고른 클럽의 평균 거리만큼 핀 쪽으로 갔다고 보고 남은 거리를 계산해 <b>다음 클럽</b>을 추천합니다.</li>
+    </ol>
+    <p>아니요 → 버림. 20초 동안 답이 없으면 「확인 필요」로 남고 「샷 기록」 탭에서 나중에 고칠 수 있습니다. 모든 동작은 「되돌리기」로 취소됩니다.</p>
+    <h3>iPhone</h3>
+    <p>처음 「시작」을 누를 때 동작·방향 센서 허용을 묻습니다(허용 필요). 화면이 꺼지면 센서가 멈추므로 주머니 모드(화면 켜둠·검은 화면)를 쓰세요. iPhone Safari는 Web Bluetooth가 없어 WT9011 연결은 Android Chrome에서만 됩니다.</p>
+    <h3>이어폰 버튼</h3>
+    <p>질문 중에는 조용한 소리를 재생해 미디어 버튼을 받습니다. 1번 = 예, 2번(또는 다음 곡) = 아니요. 기기·이어폰마다 다르게 동작할 수 있어 「최선 노력」입니다.</p>
+    <h3>숫자에 대해</h3>
+    <p>모든 임계값은 합성(SYNTHETIC) 데이터로 맞춘 초기값입니다. 실제 라운드 기록으로 다시 맞춰야 합니다.</p>
+  </div>
+</section>
+</main>
+
+<!-- 질문 시트 -->
+<div class="sheet-bg" id="askBg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+    <div id="askPane">
+      <h3 id="askTitle">방금 공 친 게 맞나요?</h3>
+      <div class="why" id="askWhy"></div>
+      <div class="cd"><i id="askCd"></i></div>
+      <div class="yn"><button class="btn pri" id="btnYes">예</button><button class="btn" id="btnNo">아니요</button></div>
+      <div class="pos" id="askPos"></div>
+      <p class="hint">이어폰: 1번 누름 = 예 · 2번 누름 = 아니요 · 20초 지나면 「확인 필요」</p>
+    </div>
+    <div id="clubPane" hidden>
+      <h3>이번 샷 클럽은?</h3>
+      <div class="why" id="clubWhy"></div>
+      <div class="sugg" id="clubSugg"></div>
+      <details style="margin-top:10px"><summary>다른 클럽</summary><div class="clubs" id="clubAll"></div></details>
+      <div class="row" style="margin-top:12px"><button class="btn grow" id="btnClubLater">나중에 고르기</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="pocket" id="pocket" hidden>주머니 모드 — 화면 켜짐 유지 중<br>두 번 눌러 나가기</div>
+<div class="toast" id="toast" role="status" hidden><span class="grow" id="toastMsg"></span><button id="toastUndo">되돌리기</button></div>
+
+<script>/* ---- swingseg-v0.1.0.js ---- */
+/* =====================================================================
+ * swingseg-v0.1.0.js — 주머니 샷 감지 공용 분할(segmentation) 모듈
+ * ---------------------------------------------------------------------
+ * 분리 원칙: 이 파일 하나를 각 앱(Roundcast 웹, 시험 페이지, 나중에 Kotlin 포팅의 기준)에
+ * 그대로 "복사"해서 쓴다. 외부 의존성 없음. DOM/브라우저 API 사용 안 함(순수 계산만).
+ *
+ * 입력 스트림(정규화): { t, ax, ay, az, gx, gy, gz }
+ *   t  : 밀리초(ms, 단조 증가; 브라우저는 performance.now() 기준)
+ *   a* : 중력 포함 가속도 m/s²  (휴대폰 DeviceMotion accelerationIncludingGravity 와 같은 뜻)
+ *   g* : 각속도 °/s
+ * 방향(축)은 기기마다 다르므로 판단은 주로 크기(|ω|, |a|)로 한다. 방향을 쓰는 곳은
+ * "되돌림(reversal)" 점수 하나뿐이며, 같은 기기 안에서 벡터끼리 비교하므로 축 정의와 무관.
+ *
+ * 모든 임계값은 CONFIG 한 곳에. 프로필(pocket_phone / pocket_ext / wrist_watch)별로 덮어씀.
+ * 숫자는 HS 초안 v0.1 + 11/29 결정 + 합성(SYNTHETIC) 데이터 조정값이며, 실제 측정으로 다시 맞춰야 한다.
+ * 상세 사양: ALGORITHM.md (Kotlin / Wear OS 포팅 기준 문서)
+ * ===================================================================== */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.SwingSeg = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var VERSION = '0.1.0';
+  var G0 = 9.80665; // 표준 중력 m/s²
+
+  /* ------------------------------------------------------------------
+   * CONFIG — 모든 임계값(단위: 초 s, °/s, m/s², m). 프로필이 common 을 덮어쓴다.
+   * ------------------------------------------------------------------ */
+  var CONFIG = {
+    common: {
+      BUF_S: 8,                    // 내부 버퍼 길이(초)
+      // --- 정지/어드레스 ---
+      STILL_GYRO_DPS: 30,          // |ω| < 30 °/s 이면 "거의 정지" (HS 초안)
+      STILL_ACC_STD: 0.8,          // 최근 STILL_ACC_WIN_S 동안 |a| 표준편차 < 0.8 m/s² (카트 진동 거르기; null = 끔)
+      STILL_ACC_WIN_S: 0.5,
+      STILL_GLITCH_S: 0.12,        // 이보다 짧은 순간 움직임은 정지 유지로 봄
+      ADDRESS_MIN_S: 1.5,          // 어드레스 = 1.5 s 이상 정지 (HS 초안)
+      // --- 다운스윙 회전 정점 ---
+      PEAK_MIN_DPS: 250,           // 회전 정점 ≥ 250 °/s (주머니; HS 초안)
+      PEAK_AFTER_ADDR_MIN_S: 0.6,  // 정지 끝 → 정점 최소 시간. HS 초안 0.8 → 0.6: 정지 끝 판정이 테이크어웨이보다 늦게 잡혀(엉덩이는 늦게 움직임) 빠른 템포에서 놓침 방지. 실측으로 재조정.
+      PEAK_AFTER_ADDR_MAX_S: 2.0,  // 정지 끝 → 정점 최대 시간 (HS 초안)
+      PEAK_CLOSE_RATIO: 0.5,       // |ω| 가 정점의 50% 아래로 내려가면 정점 확정
+      PEAK_MIN_HALFWIDTH_S: 0.08,  // 반값폭 최소 (카트 충격·주머니 툭 치기 같은 아주 짧은 튐 거르기)
+      PEAK_MAX_HALFWIDTH_S: 0.60,  // 반값폭 최대 (천천히 몸 돌리기 거르기)
+      // --- 백스윙 존재 ---
+      BACKSWING_WIN_S: [1.0, 0.3], // 정점 1.0 s 전 ~ 0.3 s 전 구간
+      BACKSWING_MIN_DPS: 20,       // 그 구간 평균 |ω| ≥ 20 °/s (백스윙 회전이 있었는가; 35 는 하프 웨지를 놓침 — SYNTHETIC 조정)
+      REVERSAL_REQUIRED: false,    // true 면 백스윙/다운스윙 회전 방향 반대(cos<REVERSAL_COS_MAX)를 필수로
+      REVERSAL_COS_MAX: 0.0,
+      // --- 판정 지연(정점 뒤 이만큼 더 본 뒤 결정) ---
+      POST_WIN_S: 1.8,
+      // --- 걷기 필터 (걸음 1.5–2.5 Hz) ---
+      STEP_ACC: 2.5,               // 걸음 충격: (|a|-g) 국소 최대 ≥ 2.5 m/s²
+      STEP_MIN_INTERVAL_S: 0.3,
+      STEP_HZ: [1.5, 2.5],         // 걸음 주파수 범위 (HS 초안)
+      WALK_POST_WIN_S: [0.5, 1.8], // 정점 0.5–1.8 s 뒤에 규칙적 걸음 ≥ WALK_STEPS_MIN 이면 걷기
+      WALK_STEPS_MIN: 2,
+      REPEAT_WIN_S: [0.25, 1.3],   // 정점 뒤 이 구간에 정점의 REPEAT_RATIO 이상 봉우리가 또 있으면 반복(걷기) 패턴
+      REPEAT_RATIO: 0.5,
+      WALKING_NOW_STEPS: 4,        // 최근 3 s 걸음 ≥ 4 → 화면 상태 "걷는 중"
+      // --- 실제 타격 단서 ---
+      IMPACT_LAG_S: 0.05,          // 엉덩이 회전 정점 → 임팩트 추정 지연
+      IMPACT_WIN_S: [-0.04, 0.12], // 임팩트 추정 ± 이 구간에서 충격(고주파 저크) 찾기
+      JERK_BASE_WIN_S: [0.7, 0.08],// 기준선: 정점 0.7 s 전 ~ 0.08 s 전 고주파 성분 90 백분위
+      JERK_EPS: 0.05,
+      JERK_RATIO: [1.6, 4.0],      // 비율 → 점수 0..1 (선형)
+      ADDR_SCORE_S: [1.5, 4.0],    // 어드레스 정지 길이 → 점수 0..1
+      MIC_WIN_S: 0.15,             // 마이크 「딱」이 임팩트 추정 ±150 ms 안 (결정 11/29)
+      MIC_LEVEL: [0.10, 0.40],     // 소리 크기(0..1) → 점수 0..1
+      WEIGHTS: { jerk: 0.35, mic: 0.40, addr: 0.25, walk: 0.35 },
+      ASK_SCORE: 0.5,              // 종합 점수 ≥ 0.5 → "방금 공 친 게 맞나요?" 질문
+      // --- 질문 결정(ShotDecider): 연습 스윙은 묻지 않는다 ---
+      ASK_MIC_MIN: 0.3,            // 바로 묻기: 마이크 「딱」 단서 ≥ 0.3 이 꼭 있어야 함 (저크만으로는 바로 묻지 않음: 연습 스윙 잔디 쓸기도 저크를 냄)
+      ASK_JR_NOMIC: 2.6,           // 마이크 증거 없이 떠날 때 묻기: 저크 비율(원값) ≥ 이 값 + 스윙 뒤 정지 ≥ WATCH_MIN_S. 연습 스윙 잔디 쓸기와 겹치므로 엄격(정밀도 우선, 재현율 손해). 프로필별.
+      // --- 스윙 뒤 정지(피니시 유지·공 보기) — 빈 스윙 뒤엔 바로 움직이는 경우가 많다는 가정(SYNTHETIC, 실측 필요) ---
+      WATCH_FROM_S: 0.3,           // 정점 0.3 s 뒤부터
+      WATCH_TO_S: 6.0,             // 정점 6 s 뒤까지 본 가장 긴 정지 = postStill
+      WATCH_MIN_S: 1.5,            // 마이크 증거 없이(저크만으로) 떠날 때 묻으려면 postStill ≥ 1.5 s 필요
+      // --- 자리 떠남(walk-away) ---
+      SPOT_RADIUS_M: 8,            // 같은 자리로 묶는 반경
+      LEAVE_DIST_M: 15,            // 스윙 자리에서 15 m 넘게 멀어지면 떠남 (결정 11/29)
+      LEAVE_WIN_S: 300,            // 스윙 뒤 5분 안에 떠나야 단서로 씀 (티샷 뒤 동반자 기다림 고려; 120 → 300)
+      LEAVE_STEPS: 14,             // GPS 없을 때: 마지막 스윙 뒤 걸음 14 이상이면 떠남
+      // --- 보정 ---
+      CAL_S: 3,
+      CAL_MAX_GYRO_STD: 6,         // °/s
+      CAL_MAX_ACC_STD: 0.35,       // m/s²
+      // --- GPS ---
+      GPS_BAD_ACC_M: 10,           // 정확도 > 10 m → 부정확 표시
+      GPS_ADDR_PAD_S: 2             // 어드레스 구간 앞뒤로 이만큼 더 받은 GPS 도 평균에 씀
+    },
+    profiles: {
+      // 주머니 속 휴대폰 (Android Chrome ~60 Hz, iPhone ~60 Hz). 저크 단서가 약함(측정 필요).
+      pocket_phone: { NOMINAL_HZ: 60, JERK_RATIO: [1.6, 4.0], ASK_JR_NOMIC: 2.6 },
+      // 주머니 속 외부 센서 WT9011DCL-BT50 (100 Hz 설정). 같은 몸 위치, 더 빠른 샘플.
+      pocket_ext: { NOMINAL_HZ: 100, JERK_RATIO: [1.8, 5.0], ASK_JR_NOMIC: 9.0 },
+      // 손목(갤럭시 워치) — 아직 맞추지 않음(UNFITTED). 손목은 회전이 훨씬 크고 충격이 잘 보임. ALGORITHM.md §9 참고.
+      wrist_watch: {
+        NOMINAL_HZ: 100, UNFITTED: true,
+        STILL_GYRO_DPS: 40, PEAK_MIN_DPS: 800, BACKSWING_MIN_DPS: 120,
+        PEAK_MAX_HALFWIDTH_S: 0.35, STEP_ACC: 3.5, IMPACT_LAG_S: 0.0, JERK_RATIO: [2.5, 8.0],
+        WEIGHTS: { jerk: 0.55, mic: 0.25, addr: 0.20, walk: 0.35 }
+      }
+    }
+  };
+
+  /** 프로필 설정을 납작한 객체로 합친다. overrides 는 마지막에 덮어씀. */
+  function makeConfig(profile, overrides) {
+    var out = {}, k;
+    var c = CONFIG.common, p = CONFIG.profiles[profile || 'pocket_phone'] || {};
+    for (k in c) out[k] = c[k];
+    for (k in p) out[k] = p[k];
+    if (overrides) for (k in overrides) out[k] = overrides[k];
+    out.PROFILE = profile || 'pocket_phone';
+    out.VERSION = VERSION;
+    return out;
+  }
+
+  /* ---------------- 작은 순수 함수들 ---------------- */
+  function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function ramp(x, lo, hi) { return clamp01((x - lo) / (hi - lo)); }
+  function norm3(x, y, z) { return Math.sqrt(x * x + y * y + z * z); }
+  function mean(a) { if (!a.length) return 0; var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
+  function std(a) { if (a.length < 2) return 0; var m = mean(a), s = 0; for (var i = 0; i < a.length; i++) s += (a[i] - m) * (a[i] - m); return Math.sqrt(s / (a.length - 1)); }
+  function percentile(a, p) { if (!a.length) return 0; var b = a.slice().sort(function (x, y) { return x - y; }); var i = Math.min(b.length - 1, Math.max(0, Math.round(p * (b.length - 1)))); return b[i]; }
+  function median(a) { return percentile(a, 0.5); }
+
+  /**
+   * 보정(calibration): 가만히 둔 CAL_S 초 샘플로 자이로 영점(bias), 중력 크기, 잡음, 실제 Hz 계산.
+   * @returns {ok, reason, bias:[x,y,z], gMag, gyroStd, accStd, hz, n}
+   */
+  function calibrate(samples, cfg) {
+    cfg = cfg || makeConfig();
+    var n = samples.length;
+    if (n < 10) return { ok: false, reason: 'too_few_samples', n: n };
+    var gx = [], gy = [], gz = [], am = [], dts = [];
+    for (var i = 0; i < n; i++) {
+      var s = samples[i];
+      gx.push(s.gx); gy.push(s.gy); gz.push(s.gz); am.push(norm3(s.ax, s.ay, s.az));
+      if (i) dts.push(s.t - samples[i - 1].t);
+    }
+    var bias = [mean(gx), mean(gy), mean(gz)];
+    var gyroStd = Math.max(std(gx), std(gy), std(gz));
+    var accStd = std(am);
+    var dt = median(dts);
+    var res = { ok: true, reason: '', bias: bias, gMag: mean(am), gyroStd: gyroStd, accStd: accStd, hz: dt > 0 ? 1000 / dt : 0, n: n };
+    if (gyroStd > cfg.CAL_MAX_GYRO_STD || accStd > cfg.CAL_MAX_ACC_STD) { res.ok = false; res.reason = 'moving'; }
+    else if (res.gMag < 7 || res.gMag > 12.5) { res.ok = false; res.reason = 'gravity_out_of_range'; }
+    else if (norm3(bias[0], bias[1], bias[2]) > 25) { res.ok = false; res.reason = 'gyro_bias_large'; }
+    return res;
+  }
+
+  /** 단서 → 종합 점수. 값이 null(없음/꺼짐)인 단서는 빼고 가중치를 다시 나눈다. */
+  function combineScore(cues, weights) {
+    var s = 0, w = 0;
+    for (var k in weights) {
+      var v = cues[k];
+      if (v === null || v === undefined || isNaN(v)) continue;
+      s += weights[k] * v; w += weights[k];
+    }
+    return w > 0 ? s / w : 0;
+  }
+
+  /** 두 위경도 사이 거리(m), haversine */
+  function distM(a, b) {
+    var R = 6371008.8, toR = Math.PI / 180;
+    var dLat = (b.lat - a.lat) * toR, dLon = (b.lon - a.lon) * toR;
+    var la1 = a.lat * toR, la2 = b.lat * toR;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(la1) * Math.cos(la2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
+  /**
+   * GPS 평균: [t0,t1] 구간(± GPS_ADDR_PAD_S) 위치들을 1/정확도² 가중 평균.
+   * 구간에 없으면 t1 에 가장 가까운 10 s 이내 값 하나.
+   * fixes: [{t, lat, lon, acc}]  (t 는 센서와 같은 시간축 ms)
+   * @returns {lat, lon, acc, n, bad} 또는 null
+   */
+  function averagePosition(fixes, t0, t1, cfg) {
+    cfg = cfg || makeConfig();
+    var pad = cfg.GPS_ADDR_PAD_S * 1000, sel = [], i;
+    for (i = 0; i < fixes.length; i++) if (fixes[i].t >= t0 - pad && fixes[i].t <= t1 + pad) sel.push(fixes[i]);
+    if (!sel.length) {
+      var best = null, bd = 1e18;
+      for (i = 0; i < fixes.length; i++) { var d = Math.abs(fixes[i].t - t1); if (d < bd) { bd = d; best = fixes[i]; } }
+      if (!best || bd > 10000) return null;
+      sel = [best];
+    }
+    var sw = 0, la = 0, lo = 0, minAcc = 1e9;
+    for (i = 0; i < sel.length; i++) {
+      var a = Math.max(1, sel[i].acc || 30), w = 1 / (a * a);
+      sw += w; la += w * sel[i].lat; lo += w * sel[i].lon; if (a < minAcc) minAcc = a;
+    }
+    // 평균의 정확도: 가장 좋은 값과 sqrt(1/Σw) 중 큰 쪽(보수적)
+    var acc = Math.max(Math.sqrt(1 / sw), Math.min(minAcc, 1e9) / Math.sqrt(sel.length) || 0);
+    acc = Math.round(acc * 10) / 10;
+    return { lat: la / sw, lon: lo / sw, acc: acc, n: sel.length, bad: acc > cfg.GPS_BAD_ACC_M };
+  }
+
+  /* ------------------------------------------------------------------
+   * StepCounter — 흐름식 걸음 세기. (|a|-g) 국소 최대 ≥ STEP_ACC, 간격 ≥ STEP_MIN_INTERVAL_S.
+   * ------------------------------------------------------------------ */
+  function StepCounter(cfg) {
+    this.cfg = cfg; this.total = 0; this.times = []; this._p2 = null; this._p1 = null;
+  }
+  StepCounter.prototype.push = function (t, dyn) {
+    // 3점 국소 최대: p1 이 p2, 현재보다 크면 p1 시점을 걸음 후보로
+    var p1 = this._p1, p2 = this._p2, isStep = false;
+    if (p1 && p2 && p1.v >= this.cfg.STEP_ACC && p1.v > p2.v && p1.v >= dyn) {
+      var last = this.times.length ? this.times[this.times.length - 1] : -1e18;
+      if (p1.t - last >= this.cfg.STEP_MIN_INTERVAL_S * 1000) {
+        this.times.push(p1.t); this.total++; isStep = true;
+        if (this.times.length > 400) this.times.splice(0, 200);
+      }
+    }
+    this._p2 = p1; this._p1 = { t: t, v: dyn };
+    return isStep;
+  };
+  /** [t0,t1] 안의 걸음 시각들 */
+  StepCounter.prototype.between = function (t0, t1) {
+    var r = []; for (var i = 0; i < this.times.length; i++) if (this.times[i] >= t0 && this.times[i] <= t1) r.push(this.times[i]); return r;
+  };
+  /** 걸음 시각 목록이 규칙적 걷기(1.5–2.5 Hz)인가 */
+  function regularCadence(times, cfg) {
+    if (times.length < 2) return false;
+    var iv = []; for (var i = 1; i < times.length; i++) iv.push((times[i] - times[i - 1]) / 1000);
+    var m = median(iv), lo = 1 / cfg.STEP_HZ[1], hi = 1 / cfg.STEP_HZ[0];
+    return m >= lo * 0.9 && m <= hi * 1.1;
+  }
+
+  /* ------------------------------------------------------------------
+   * Detector — 흐름식 스윙 감지기. push(sample) 마다 이벤트 배열을 돌려준다.
+   * 이벤트: {type:'swing', ...} | {type:'reject', reason, ...}
+   * ------------------------------------------------------------------ */
+  function Detector(cfg, cal) {
+    this.cfg = cfg || makeConfig();
+    this.setCalibration(cal);
+    this.buf = [];               // {t, gx,gy,gz (영점 뺀 값), ax,ay,az, w, a, dyn}
+    this.steps = new StepCounter(this.cfg);
+    this.stillStart = null; this.lastQuiet = null;
+    this.address = null;         // 가장 최근 끝난 ≥1.5 s 정지 {t0,t1,dur}
+    this.cand = null;            // 진행 중 정점 후보
+    this.audio = [];             // 마이크 단서 {t, level} (최근 10 s)
+    this.watch = [];             // 스윙 뒤 정지(공 보기) 추적 중인 스윙 이벤트
+    this.micEnabled = false;
+    this.nextId = 1;
+    this.stats = { samples: 0, peaksNoAddress: 0, swings: 0, rejects: {} };
+  }
+  Detector.prototype.setCalibration = function (cal) {
+    this.cal = cal && cal.ok ? cal : { bias: [0, 0, 0], gMag: G0 };
+  };
+  Detector.prototype.setMic = function (on) { this.micEnabled = !!on; };
+  /** 마이크 「딱」 단서 넣기 (소리 자체는 저장하지 않음: 시각+크기만) */
+  Detector.prototype.pushAudioCue = function (cue) {
+    this.audio.push({ t: cue.t, level: cue.level });
+    var lim = cue.t - 10000; while (this.audio.length && this.audio[0].t < lim) this.audio.shift();
+  };
+
+  /** 화면용 현재 상태 */
+  Detector.prototype.state = function () {
+    var last = this.buf.length ? this.buf[this.buf.length - 1] : null, t = last ? last.t : 0;
+    var stillDur = this.stillStart !== null ? (this.lastQuiet - this.stillStart) / 1000 : 0;
+    var recent = this.steps.between(t - 3000, t);
+    return {
+      t: t, w: last ? last.w : 0, stillDur: stillDur,
+      atAddress: stillDur >= this.cfg.ADDRESS_MIN_S,
+      armed: !!this.address, candidate: !!this.cand,
+      walking: recent.length >= this.cfg.WALKING_NOW_STEPS && regularCadence(recent, this.cfg),
+      steps: this.steps.total
+    };
+  };
+
+  Detector.prototype.push = function (s) {
+    var cfg = this.cfg, b = this.cal.bias, out = [];
+    var gx = s.gx - b[0], gy = s.gy - b[1], gz = s.gz - b[2];
+    var w = norm3(gx, gy, gz), a = norm3(s.ax, s.ay, s.az), dyn = a - this.cal.gMag;
+    var x = { t: s.t, gx: gx, gy: gy, gz: gz, ax: s.ax, ay: s.ay, az: s.az, w: w, a: a, dyn: dyn };
+    this.buf.push(x); this.stats.samples++;
+    var lim = s.t - cfg.BUF_S * 1000; while (this.buf.length && this.buf[0].t < lim) this.buf.shift();
+    this.steps.push(s.t, dyn);
+
+    /* 1) 정지 추적 → 어드레스 후보 */
+    var quiet = w < cfg.STILL_GYRO_DPS;
+    if (quiet && cfg.STILL_ACC_STD !== null) quiet = this._accStd(s.t) < cfg.STILL_ACC_STD;
+    if (quiet) {
+      if (this.stillStart === null) this.stillStart = s.t;
+      this.lastQuiet = s.t;
+    } else if (this.stillStart !== null && s.t - this.lastQuiet > cfg.STILL_GLITCH_S * 1000) {
+      var dur = (this.lastQuiet - this.stillStart) / 1000;
+      if (dur >= cfg.ADDRESS_MIN_S && !this.cand) this.address = { t0: this.stillStart, t1: this.lastQuiet, dur: dur };
+      this.stillStart = null;
+    }
+    // 어드레스 유효 시간 지남
+    if (this.address && !this.cand && (s.t - this.address.t1) / 1000 > cfg.PEAK_AFTER_ADDR_MAX_S) this.address = null;
+
+    /* 1b) 스윙 뒤 정지(피니시 유지·공 보기) 길이 추적: 정점 +WATCH_FROM_S ~ +WATCH_TO_S 안 가장 긴 정지 */
+    for (var wi = this.watch.length - 1; wi >= 0; wi--) {
+      var f0 = this.watch[wi], rel = (s.t - f0.tPeak) / 1000;
+      if (rel > cfg.WATCH_TO_S) { f0.postStillFinal = true; this.watch.splice(wi, 1); continue; }
+      if (rel < cfg.WATCH_FROM_S) continue;
+      if (quiet) { if (f0._ws === null) f0._ws = s.t; var run = (s.t - f0._ws) / 1000; if (run > f0.postStill) f0.postStill = Math.round(run * 100) / 100; }
+      else f0._ws = null;
+    }
+
+    /* 2) 정점 후보 추적 */
+    if (!this.cand) {
+      if (w >= cfg.PEAK_MIN_DPS) {
+        if (this.address) this.cand = { addr: this.address, peakW: w, tPeak: s.t, closed: false, tCross: s.t };
+        else this.stats.peaksNoAddress++;
+      }
+    } else if (!this.cand.closed) {
+      if (w > this.cand.peakW) { this.cand.peakW = w; this.cand.tPeak = s.t; }
+      if (w < this.cand.peakW * cfg.PEAK_CLOSE_RATIO || s.t - this.cand.tCross > 800) this.cand.closed = true;
+    }
+    /* 3) 판정 지연이 지나면 평가 */
+    if (this.cand && this.cand.closed && s.t >= this.cand.tPeak + cfg.POST_WIN_S * 1000) {
+      var ev0 = this._evaluate(this.cand);
+      // 정점 뒤 이미 지나간 구간의 정지도 버퍼에서 채움 (판정이 POST_WIN_S 만큼 늦으므로)
+      ev0.postStill = 0; ev0._ws = null; ev0.postStillFinal = false;
+      var pre = this._slice(ev0.tPeak + cfg.WATCH_FROM_S * 1000, s.t);
+      for (var pi = 0; pi < pre.length; pi++) {
+        var q = pre[pi].w < cfg.STILL_GYRO_DPS;
+        if (q) { if (ev0._ws === null) ev0._ws = pre[pi].t; var rn = (pre[pi].t - ev0._ws) / 1000; if (rn > ev0.postStill) ev0.postStill = Math.round(rn * 100) / 100; } else ev0._ws = null;
+      }
+      if (ev0.type === 'swing') this.watch.push(ev0);
+      out.push(ev0);
+      this.cand = null; this.address = null;
+    }
+    return out;
+  };
+
+  Detector.prototype._accStd = function (t) {
+    var lim = t - this.cfg.STILL_ACC_WIN_S * 1000, v = [];
+    for (var i = this.buf.length - 1; i >= 0 && this.buf[i].t >= lim; i--) v.push(this.buf[i].a);
+    return v.length < 3 ? 0 : std(v);
+  };
+  Detector.prototype._slice = function (t0, t1) {
+    var r = []; for (var i = 0; i < this.buf.length; i++) { var x = this.buf[i]; if (x.t >= t0 && x.t <= t1) r.push(x); } return r;
+  };
+
+  /** 정점 후보 평가 → swing 또는 reject 이벤트. 특징값을 모두 담아 기록·분석에 쓴다. */
+  Detector.prototype._evaluate = function (c) {
+    var cfg = this.cfg, tp = c.tPeak, i;
+    var f = { tPeak: tp, peakW: Math.round(c.peakW), addr: c.addr };
+    // 정점 시각 보정(포물선 보간) — 60 Hz 에서 임팩트 시각 추정 정밀도 향상
+    var around = this._slice(tp - 40, tp + 40);
+    for (i = 1; i < around.length - 1; i++) if (around[i].t === tp) {
+      var y0 = around[i - 1].w, y1 = around[i].w, y2 = around[i + 1].w, den = y0 - 2 * y1 + y2;
+      if (den < 0) { var off = 0.5 * (y0 - y2) / den; if (Math.abs(off) <= 1) f.tPeak = tp + off * (around[i + 1].t - around[i - 1].t) / 2; }
+    }
+    f.dtFromAddr = (f.tPeak - c.addr.t1) / 1000;
+    // 반값폭
+    var half = c.peakW / 2, w0 = tp, w1 = tp, seg = this._slice(tp - 1000, tp + 1000), k = -1;
+    for (i = 0; i < seg.length; i++) if (seg[i].t === tp) k = i;
+    if (k >= 0) {
+      for (i = k; i >= 0 && seg[i].w >= half; i--) w0 = seg[i].t;
+      for (i = k; i < seg.length && seg[i].w >= half; i++) w1 = seg[i].t;
+    }
+    f.halfWidth = (w1 - w0) / 1000;
+    // 백스윙 크기와 회전 방향 되돌림(cos)
+    var bs = this._slice(tp - cfg.BACKSWING_WIN_S[0] * 1000, tp - cfg.BACKSWING_WIN_S[1] * 1000);
+    var bw = [], vx = 0, vy = 0, vz = 0;
+    for (i = 0; i < bs.length; i++) { bw.push(bs[i].w); vx += bs[i].gx; vy += bs[i].gy; vz += bs[i].gz; }
+    f.backswing = Math.round(mean(bw));
+    var pk = null; for (i = 0; i < seg.length; i++) if (seg[i].t === tp) pk = seg[i];
+    var nb = norm3(vx, vy, vz), np = pk ? pk.w : 0;
+    f.revCos = nb > 0 && np > 0 ? Math.round(((vx * pk.gx + vy * pk.gy + vz * pk.gz) / (nb * np)) * 100) / 100 : 0;
+    // 걷기 필터: 정점 뒤 규칙적 걸음 / 비슷한 봉우리 반복
+    var stepsPost = this.steps.between(tp + cfg.WALK_POST_WIN_S[0] * 1000, tp + cfg.WALK_POST_WIN_S[1] * 1000);
+    f.stepsPost = stepsPost.length;
+    var rep = this._slice(tp + cfg.REPEAT_WIN_S[0] * 1000, tp + cfg.REPEAT_WIN_S[1] * 1000), repeat = 0;
+    for (i = 1; i < rep.length - 1; i++) if (rep[i].w >= cfg.REPEAT_RATIO * c.peakW && rep[i].w >= rep[i - 1].w && rep[i].w > rep[i + 1].w) repeat++;
+    f.repeatPeaks = repeat;
+    f.walking = (stepsPost.length >= cfg.WALK_STEPS_MIN && (stepsPost.length < 2 || regularCadence(stepsPost, cfg))) || repeat >= 1;
+    // 임팩트 추정 + 저크(고주파 2차 차분) 비율
+    f.tImpact = f.tPeak + cfg.IMPACT_LAG_S * 1000;
+    var gapMs = 1.8 * 1000 / (cfg.NOMINAL_HZ || 60);
+    var hf = function (arr) { // 각 점의 |a_i - (a_{i-1}+a_{i+1})/2| (벡터). 샘플 빠진 곳(간격 > 1.8/Hz)은 건너뜀: 빈틈이 가짜 저크를 만듦
+      var r = []; for (var j = 1; j < arr.length - 1; j++) {
+        var p = arr[j - 1], q = arr[j], n = arr[j + 1];
+        if (q.t - p.t > gapMs || n.t - q.t > gapMs) continue;
+        r.push({ t: q.t, v: norm3(q.ax - (p.ax + n.ax) / 2, q.ay - (p.ay + n.ay) / 2, q.az - (p.az + n.az) / 2) });
+      } return r;
+    };
+    var base = hf(this._slice(tp - cfg.JERK_BASE_WIN_S[0] * 1000, tp - cfg.JERK_BASE_WIN_S[1] * 1000)).map(function (o) { return o.v; });
+    var imp = hf(this._slice(f.tImpact + cfg.IMPACT_WIN_S[0] * 1000 - 20, f.tImpact + cfg.IMPACT_WIN_S[1] * 1000 + 20));
+    var jmax = 0, jt = null;
+    for (i = 0; i < imp.length; i++) if (imp[i].t >= f.tImpact + cfg.IMPACT_WIN_S[0] * 1000 && imp[i].t <= f.tImpact + cfg.IMPACT_WIN_S[1] * 1000 && imp[i].v > jmax) { jmax = imp[i].v; jt = imp[i].t; }
+    var jbase = percentile(base, 0.9);
+    f.jerkPeak = Math.round(jmax * 100) / 100; f.jerkBase = Math.round(jbase * 100) / 100;
+    f.jerkRatio = Math.round((jmax / (jbase + cfg.JERK_EPS)) * 100) / 100;
+    // 단서들(0..1)
+    var cues = {
+      jerk: ramp(f.jerkRatio, cfg.JERK_RATIO[0], cfg.JERK_RATIO[1]),
+      addr: ramp(c.addr.dur, cfg.ADDR_SCORE_S[0], cfg.ADDR_SCORE_S[1]),
+      mic: null, walk: null
+    };
+    if (this.micEnabled) {
+      var best = null;
+      for (i = 0; i < this.audio.length; i++) {
+        var d = Math.abs(this.audio[i].t - f.tImpact);
+        if (d <= cfg.MIC_WIN_S * 1000 && (!best || this.audio[i].level > best.level)) best = this.audio[i];
+      }
+      f.mic = best ? { dt: Math.round(best.t - f.tImpact), level: Math.round(best.level * 100) / 100 } : null;
+      cues.mic = best ? ramp(best.level, cfg.MIC_LEVEL[0], cfg.MIC_LEVEL[1]) : 0;
+    }
+    f.cues = cues;
+    f.score = Math.round(combineScore(cues, cfg.WEIGHTS) * 1000) / 1000;
+    f.probable = f.score >= cfg.ASK_SCORE;
+    // 판정
+    var reason = null;
+    if (f.dtFromAddr < cfg.PEAK_AFTER_ADDR_MIN_S) reason = 'too_soon_after_address';
+    else if (f.dtFromAddr > cfg.PEAK_AFTER_ADDR_MAX_S) reason = 'too_late_after_address';
+    else if (f.halfWidth < cfg.PEAK_MIN_HALFWIDTH_S) reason = 'spike_too_short';
+    else if (f.halfWidth > cfg.PEAK_MAX_HALFWIDTH_S) reason = 'rotation_too_slow';
+    else if (f.backswing < cfg.BACKSWING_MIN_DPS) reason = 'no_backswing';
+    else if (cfg.REVERSAL_REQUIRED && f.revCos >= cfg.REVERSAL_COS_MAX) reason = 'no_reversal';
+    else if (f.walking) reason = 'walking';
+    f.id = this.nextId++;
+    if (reason) { f.type = 'reject'; f.reason = reason; this.stats.rejects[reason] = (this.stats.rejects[reason] || 0) + 1; }
+    else { f.type = 'swing'; this.stats.swings++; }
+    return f;
+  };
+
+  /* ------------------------------------------------------------------
+   * WalkAway — 자리 떠남 단서. 같은 자리(SPOT_RADIUS_M)의 스윙 묶음 중 떠나기 직전 마지막 스윙 = 샷.
+   * onSwing / onGps / onSteps 를 부르면, 떠남이 판정될 때 {type:'leave', lastId, others:[ids], by} 를 돌려줌.
+   * (onSwing 은 다른 자리 새 스윙이 앞 묶음을 닫을 때 by:'new_spot' 로 돌려줌)
+   * GPS 가 없으면 걸음 수(LEAVE_STEPS)로 판단.
+   * ------------------------------------------------------------------ */
+  function WalkAway(cfg) { this.cfg = cfg || makeConfig(); this.cluster = null; }
+  WalkAway.prototype.onSwing = function (swing, pos, stepsTotal) {
+    var c = this.cluster, cfg = this.cfg;
+    var same = c && (swing.tPeak - c.lastT) / 1000 <= cfg.LEAVE_WIN_S &&
+      (pos && c.anchor ? distM(pos, c.anchor) <= cfg.SPOT_RADIUS_M : (stepsTotal - c.stepsAt) < cfg.LEAVE_STEPS);
+    var prev = null;
+    if (!same) {
+      // 앞 묶음이 떠남 판정 없이 끝남(다른 자리의 새 스윙) → 그 묶음을 "떠남"으로 닫아 돌려줌
+      if (c) prev = (swing.tPeak - c.lastT) / 1000 <= cfg.LEAVE_WIN_S ? this._leave('new_spot') : { type: 'leave_timeout', ids: c.ids };
+      this.cluster = c = { ids: [], anchor: pos || null, lastT: 0, stepsAt: stepsTotal };
+    }
+    c.ids.push(swing.id); c.lastT = swing.tPeak; c.stepsAt = stepsTotal;
+    if (!c.anchor && pos) c.anchor = pos;
+    return prev;
+  };
+  WalkAway.prototype._leave = function (by) {
+    var c = this.cluster; this.cluster = null;
+    return { type: 'leave', lastId: c.ids[c.ids.length - 1], others: c.ids.slice(0, -1), by: by };
+  };
+  WalkAway.prototype.onGps = function (pos, t) {
+    var c = this.cluster; if (!c) return null;
+    if ((t - c.lastT) / 1000 > this.cfg.LEAVE_WIN_S) { this.cluster = null; return { type: 'leave_timeout', ids: c.ids }; }
+    if (c.anchor && pos && (pos.acc || 0) <= 2 * this.cfg.GPS_BAD_ACC_M && distM(pos, c.anchor) > this.cfg.LEAVE_DIST_M) return this._leave('gps');
+    return null;
+  };
+  WalkAway.prototype.onSteps = function (stepsTotal, t) {
+    var c = this.cluster; if (!c) return null;
+    if ((t - c.lastT) / 1000 > this.cfg.LEAVE_WIN_S) { this.cluster = null; return { type: 'leave_timeout', ids: c.ids }; }
+    if (stepsTotal - c.stepsAt >= this.cfg.LEAVE_STEPS) return this._leave('steps');
+    return null;
+  };
+
+  /* ------------------------------------------------------------------
+   * ShotDecider — 감지된 스윙 중 "공 친 것 같음"(질문할 것)을 고른다. 연습 스윙은 묻지 않는 것이 원칙.
+   *  (1) 바로 묻기(when:'impact'): 마이크 켬 + 「딱」 단서 ≥ ASK_MIC_MIN + 종합(jerk,addr,mic) ≥ ASK_SCORE
+   *  (2) 떠날 때 묻기(when:'leave'): 같은 자리 스윙 묶음에서 이미 물은 것이 없을 때,
+   *      충격 증거(마이크 ≥ ASK_MIC_MIN, 또는 저크 비율 ≥ ASK_JR_NOMIC 이면서 스윙 뒤 정지 ≥ WATCH_MIN_S)가 있는 스윙 중 "마지막" 하나만,
+   *      walk=1 을 넣은 종합 점수 ≥ ASK_SCORE 이면 묻는다. 한 자리 = 공 하나.
+   *  충격 증거가 없는 스윙(빈 스윙)은 어떤 경우에도 묻지 않는다 → 놓친 샷은 손으로 추가.
+   * onSwing / onGps / onSteps 는 [{type:'ask', when, swing, score}] 배열을 돌려준다.
+   * ------------------------------------------------------------------ */
+  function ShotDecider(cfg) { this.cfg = cfg || makeConfig(); this.mic = false; this.wa = new WalkAway(this.cfg); this.sw = {}; this.clusterAsked = {}; }
+  ShotDecider.prototype.setMic = function (on) { this.mic = !!on; };
+  ShotDecider.prototype._ev = function (e) {
+    var c = e.cues, cfg = this.cfg;
+    return { mic: this.mic && c.mic !== null && c.mic !== undefined && c.mic >= cfg.ASK_MIC_MIN, jerk: (e.jerkRatio || 0) >= cfg.ASK_JR_NOMIC };
+  };
+  ShotDecider.prototype.onSwing = function (e, pos, stepsTotal) {
+    var cfg = this.cfg; e.cues.walk = null; e.pos = pos || null; this.sw[e.id] = e;
+    var out = this._leave(this.wa.onSwing(e, pos, stepsTotal));
+    var ev = this._ev(e); e.evidence = ev; e.decision = 'hold';
+    var sc = combineScore(e.cues, cfg.WEIGHTS);
+    if (ev.mic && sc >= cfg.ASK_SCORE) {
+      e.decision = 'ask'; e.askWhen = 'impact'; e.askScore = Math.round(sc * 1000) / 1000;
+      out.push({ type: 'ask', when: 'impact', swing: e, score: e.askScore });
+    }
+    return out;
+  };
+  ShotDecider.prototype._leave = function (lv) {
+    if (!lv) return [];
+    var self = this, cfg = this.cfg, ids = lv.type === 'leave' ? lv.others.concat([lv.lastId]) : lv.ids, S = [];
+    ids.forEach(function (id) { if (self.sw[id]) S.push(self.sw[id]); });
+    var out = [];
+    if (lv.type === 'leave') {
+      var asked = S.some(function (e) { return e.decision === 'ask'; }), pick = null;
+      for (var i = S.length - 1; i >= 0 && !asked; i--) {
+        var ev = this._ev(S[i]);
+        // 증거: 마이크 「딱」, 또는 (강한 저크 ≥ ASK_JR_NOMIC + 스윙 뒤 정지 ≥ WATCH_MIN_S)
+        // 마이크를 켰으면 「딱」 없이는 묻지 않음(빈 스윙 잔디 쓸기가 저크를 내기 때문). 저크 경로는 마이크를 끈 경우만.
+        var jerkOk = !this.mic && ev.jerk && (S[i].postStill || 0) >= cfg.WATCH_MIN_S;
+        if (ev.mic || jerkOk) { pick = S[i]; break; }
+      }
+      S.forEach(function (e) { if (e.decision !== 'ask') { e.cues.walk = e === pick ? 1 : 0; e.decision = 'practice'; } });
+      if (pick) {
+        var sc = combineScore(pick.cues, cfg.WEIGHTS);
+        if (sc >= cfg.ASK_SCORE) { pick.decision = 'ask'; pick.askWhen = 'leave'; pick.askScore = Math.round(sc * 1000) / 1000; pick.leaveBy = lv.by; out.push({ type: 'ask', when: 'leave', swing: pick, score: pick.askScore, by: lv.by }); }
+      }
+    } else S.forEach(function (e) { if (e.decision === 'hold') e.decision = 'practice'; });
+    ids.forEach(function (id) { delete self.sw[id]; });
+    return out;
+  };
+  ShotDecider.prototype.onGps = function (pos, t) { return this._leave(this.wa.onGps(pos, t)); };
+  ShotDecider.prototype.onSteps = function (stepsTotal, t) { return this._leave(this.wa.onSteps(stepsTotal, t)); };
+  /** 지금 자리 묶음을 강제로 닫음(예: 시험 끝) → 떠남과 같게 처리 */
+  ShotDecider.prototype.flush = function () { return this.wa.cluster ? this._leave(this.wa._leave('flush')) : []; };
+
+  return {
+    VERSION: VERSION, G0: G0, CONFIG: CONFIG, makeConfig: makeConfig, ShotDecider: ShotDecider,
+    calibrate: calibrate, combineScore: combineScore, averagePosition: averagePosition, distM: distM,
+    Detector: Detector, StepCounter: StepCounter, WalkAway: WalkAway, regularCadence: regularCadence,
+    util: { clamp01: clamp01, ramp: ramp, norm3: norm3, mean: mean, std: std, percentile: percentile, median: median }
+  };
+});
+
+</script>
+<script>/* ---- shotlog.js ---- */
+/* =====================================================================
+ * shotlog.js — 샷 기록 · 클럽 평균 · 다음 클럽 추천 · 확인 질문 상태 (순수 계산, DOM 없음)
+ * ---------------------------------------------------------------------
+ * 흐름(HS 결정 11/29):
+ *  공 친 것 같음(N) → 위치 N = 어드레스 정지 동안 GPS 평균(정확도 >10 m → 부정확) → 대기(PENDING)
+ *  → 「방금 공 친 게 맞나요?」 예/아니요/20초 무응답
+ *     예   : 이번 샷 N 의 클럽 고르기(추천 1–3 개 먼저) · 타수 +1
+ *            그 순간 이전 샷 N−1 거리 = pos(N−1)→pos(N) 직선 → N−1 클럽 기록(평균 갱신)
+ *            다음 추천: 공 N 이 고른 클럽 평균거리만큼 핀 쪽으로 갔다고 보고 남은 거리 → 추천 클럽
+ *     아니요: 버림(오감지 기록)   · 무응답: 「확인 필요」(라운드 뒤 검토, 클럽도 거기서)
+ *  홀 끝: 마지막 샷 거리 = 그 위치 → 핀(또는 그린 중앙). 퍼트는 감지 안 함(수동).
+ * 거리·평균은 저장값이 아니라 샷 목록에서 매번 다시 계산 → 나중에 클럽을 고쳐도 자동으로 맞음.
+ * 개인정보: 공개 모드는 좌표를 메모리에만 두고 내보내기에는 거리+클럽만. 관리자 「좌표 포함」일 때만 좌표.
+ * ===================================================================== */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.ShotLog = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var CFG = {
+    CONFIRM_TIMEOUT_S: 20,     // 질문 무응답 → 확인 필요
+    GREEN_WEDGE_M: 50,         // 남은 거리 50 m 이내 → 웨지 계열 추천
+    ON_GREEN_M: 8,             // 이보다 가까우면 퍼터
+    PRIOR_WEIGHT: 2,           // 기본 평균을 기록 2개만큼의 무게로 섞음 (기록이 쌓이면 기록 쪽으로)
+    OUTLIER: [0.3, 1.6],       // 기본 평균의 0.3–1.6 배 밖 거리는 평균에서 뺌(벌타·잘못된 위치 등)
+    EXCLUDE_BAD_GPS: true,     // 부정확(>10 m) 위치로 잰 거리는 평균에서 뺌
+    TAP_WINDOW_MS: 650,        // 이어폰 버튼: 이 시간 안 누름 횟수 (1 = 예, 2 = 아니요)
+    DRIVER_FIRST_PAR: 4        // 파 4/5 첫 샷 = 드라이버
+  };
+
+  /* Roundcast CLUBS 코드와 같음 (golfcast-src.html CLUBS) */
+  var CLUB_CODES = ['1W', '3W', '5W', '7W', '9W', '11W', '2U', '3U', '4U', '5U', '3i', '4i', '5i', '6i', '7i', '8i', '9i', 'PW', '48', '50', '52', '54', '56', '58', '60', 'CH', 'PT'];
+  /* 기본 평균 거리(m) — 일반 아마추어 남성 대략값. 사용자가 고칠 수 있음 */
+  var CLUB_DEFAULTS = { '1W': 210, '3W': 190, '5W': 175, '7W': 165, '9W': 155, '11W': 145, '2U': 185, '3U': 175, '4U': 165, '5U': 155, '3i': 175, '4i': 165, '5i': 155, '6i': 145, '7i': 135, '8i': 125, '9i': 115, 'PW': 100, '48': 95, '50': 90, '52': 85, '54': 78, '56': 70, '58': 60, '60': 50, 'CH': 30, 'PT': 0 };
+  var DEFAULT_BAG = ['1W', '3W', '5W', '4U', '5i', '6i', '7i', '8i', '9i', 'PW', '52', '56', '58', 'PT'];
+  function isWedge(c) { return c === 'PW' || /^(4[6-9]|5\d|6\d)$/.test(c) || c === 'CH'; }
+
+  /** 화면용 짧은 이름 (Roundcast clubLab 과 같은 규칙) */
+  function clubLabel(c) { return c === 'PT' ? '퍼터' : c === 'CH' ? '치퍼' : /^U:/.test(c) ? c.slice(2) : /^\d\d$/.test(c) ? c + '°' : c; }
+  /** 음성용 이름 */
+  function clubSpeech(c) {
+    var m;
+    if (c === '1W') return '드라이버'; if (c === 'PT') return '퍼터'; if (c === 'CH') return '치퍼'; if (c === 'PW') return '피칭 웨지';
+    if ((m = /^(\d+)W$/.exec(c))) return m[1] + '번 우드';
+    if ((m = /^(\d+)U$/.exec(c))) return m[1] + '번 유틸리티';
+    if ((m = /^(\d+)i$/.exec(c))) return m[1] + '번 아이언';
+    if (/^\d\d$/.test(c)) return c + '도 웨지';
+    return clubLabel(c);
+  }
+
+  function distM(a, b) {
+    var R = 6371008.8, toR = Math.PI / 180, dLat = (b.lat - a.lat) * toR, dLon = (b.lon - a.lon) * toR;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * toR) * Math.cos(b.lat * toR) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function merge(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; if (b) for (k in b) o[k] = b[k]; return o; }
+
+  /* ---------------- 라운드 ---------------- */
+  /**
+   * @param opts {bag:[codes] | [{c,avg}], cfg:{...}}
+   */
+  function createRound(opts) {
+    opts = opts || {};
+    var bag = (opts.bag || DEFAULT_BAG).map(function (x) { return typeof x === 'string' ? { c: x, avg0: CLUB_DEFAULTS[x] || 100 } : { c: x.c, avg0: x.avg || CLUB_DEFAULTS[x.c] || 100 }; });
+    return { cfg: merge(CFG, opts.cfg), bag: bag, holes: [], hi: -1, shots: [], pending: null, falsePos: [], events: [], nextId: 1 };
+  }
+  function log(R, type, data, now) { R.events.push(merge({ type: type, t: now }, data)); }
+  function curHole(R) { return R.hi >= 0 ? R.holes[R.hi] : null; }
+
+  /** 홀 시작: {no, par, distM(핀까지 거리), pin?:{lat,lon}, tee?:{lat,lon}, green?:{lat,lon}} */
+  function startHole(R, h, now) {
+    var H = { no: h.no || (R.holes.length + 1), par: h.par || 4, distM: h.distM || null, pin: h.pin || null, tee: h.tee || null, green: h.green || null, putts: 0, manual: 0, done: false, endPos: null, tStart: now };
+    R.holes.push(H); R.hi = R.holes.length - 1; log(R, 'hole_start', { no: H.no, par: H.par, distM: H.distM }, now);
+    return H;
+  }
+  function holeShots(R, H, withReview) {
+    var no = H.no;
+    return R.shots.filter(function (s) { return s.hole === no && (s.status === 'confirmed' || (withReview && s.status === 'review')); }).sort(function (a, b) { return a.t - b.t; });
+  }
+  /** 타수 = 확인된 샷 + 수동 샷 + 퍼트 (확인 필요는 따로 표시) */
+  function strokes(R, H) { H = H || curHole(R); if (!H) return 0; return holeShots(R, H, false).length + H.manual + H.putts; }
+
+  /** 위치에서 핀까지 남은 거리: 핀 좌표 있으면 직선, 없으면 홀 거리 − 티에서 온 거리(똑바른 홀 가정) */
+  function remainingAt(R, H, pos) {
+    if (!H) return null;
+    if (H.pin && pos) return distM(pos, H.pin);
+    if (!pos) return H.distM;
+    var first = holeShots(R, H, true)[0], tee = H.tee || (first && first.pos);
+    if (!tee || !H.distM) return H.distM;
+    return Math.max(0, H.distM - distM(tee, pos));
+  }
+
+  /* ---------------- 거리·클럽 평균 (매번 다시 계산) ---------------- */
+  /** 각 샷의 거리: 다음 샷 위치까지 직선. 홀이 끝났으면 마지막 샷 → 핀/그린(없으면 추정) */
+  function computeDistances(R) {
+    R.holes.forEach(function (H) {
+      var S = holeShots(R, H, true);
+      for (var i = 0; i < S.length; i++) {
+        var s = S[i], nx = S[i + 1];
+        s.dist = null; s.distFlag = null;
+        if (nx) {
+          if (s.pos && nx.pos) { s.dist = Math.round(distM(s.pos, nx.pos)); if (s.pos.bad || nx.pos.bad) s.distFlag = 'gps_bad'; }
+        } else if (H.done) {
+          var tgt = H.endPos || H.pin || H.green;
+          if (s.pos && tgt) { s.dist = Math.round(distM(s.pos, tgt)); s.distFlag = s.pos.bad ? 'gps_bad' : null; }
+          else if (s.pos) { var rm = remainingAt(R, H, s.pos); if (rm !== null) { s.dist = Math.round(rm); s.distFlag = 'estimated'; } }
+          else if (i === 0 && H.distM) { s.dist = H.distM; s.distFlag = 'estimated'; }
+        }
+      }
+    });
+  }
+  /** 클럽별 평균: (기본평균×PRIOR_WEIGHT + 기록합) / (PRIOR_WEIGHT + 기록수) */
+  function clubStats(R) {
+    computeDistances(R);
+    var st = {}, cfg = R.cfg;
+    R.bag.forEach(function (b) { st[b.c] = { c: b.c, avg0: b.avg0, n: 0, sum: 0, dists: [], avg: b.avg0 }; });
+    R.shots.forEach(function (s) {
+      if (!s.club || s.dist === null || s.dist === undefined || s.status === 'rejected') return;
+      var e = st[s.club] || (st[s.club] = { c: s.club, avg0: CLUB_DEFAULTS[s.club] || 100, n: 0, sum: 0, dists: [], avg: CLUB_DEFAULTS[s.club] || 100 });
+      var use = !(cfg.EXCLUDE_BAD_GPS && s.distFlag === 'gps_bad') && s.dist >= cfg.OUTLIER[0] * e.avg0 && s.dist <= cfg.OUTLIER[1] * e.avg0 && s.club !== 'PT';
+      e.dists.push({ d: s.dist, used: use, flag: s.distFlag, shot: s.id });
+      if (use) { e.n++; e.sum += s.dist; }
+    });
+    for (var k in st) { var e = st[k]; e.avg = Math.round((e.avg0 * cfg.PRIOR_WEIGHT + e.sum) / (cfg.PRIOR_WEIGHT + e.n)); }
+    return st;
+  }
+  function clubAvg(R, c) { var s = clubStats(R)[c]; return s ? s.avg : (CLUB_DEFAULTS[c] || 100); }
+
+  /* ---------------- 추천 ---------------- */
+  /**
+   * 남은 거리 → 추천 클럽.
+   * ctx: {firstOfPar45:bool} — 파 4/5 첫 샷은 드라이버.
+   * 규칙: ≤ON_GREEN_M 퍼터 · ≤50 m 웨지 계열(평균이 남은 거리에 가장 가까운 웨지, 모자라면 가장 짧은 웨지)
+   *       그 밖: 평균 ≥ 남은거리−3 m 인 클럽 중 가장 짧은 것(드라이버 제외), 없으면 가장 긴 클럽(드라이버 제외)
+   */
+  function recommendClub(R, rem, ctx) {
+    ctx = ctx || {}; var st = clubStats(R), cfg = R.cfg;
+    var bag = R.bag.map(function (b) { return { c: b.c, avg: st[b.c] ? st[b.c].avg : b.avg0 }; }).filter(function (b) { return b.c !== 'PT'; }).sort(function (a, b) { return b.avg - a.avg; });
+    if (ctx.firstOfPar45 && R.bag.some(function (b) { return b.c === '1W'; })) return '1W';
+    if (rem === null || rem === undefined) return bag.length ? bag[Math.floor(bag.length / 2)].c : null;
+    if (rem <= cfg.ON_GREEN_M && R.bag.some(function (b) { return b.c === 'PT'; })) return 'PT';
+    if (rem <= cfg.GREEN_WEDGE_M) {
+      var w = bag.filter(function (b) { return isWedge(b.c); });
+      if (w.length) { var best = w[0]; w.forEach(function (b) { if (Math.abs(b.avg - rem) < Math.abs(best.avg - rem)) best = b; }); return best.c; }
+    }
+    var nd = bag.filter(function (b) { return b.c !== '1W'; }), pick = null;
+    for (var i = nd.length - 1; i >= 0; i--) if (nd[i].avg >= rem - 3) { pick = nd[i]; break; }
+    return pick ? pick.c : nd.length ? nd[0].c : bag.length ? bag[0].c : null;
+  }
+  /** 이번 샷 클럽 고르기용 추천 1–3 개 (앞선 '다음 추천'이 있으면 그것이 첫째) */
+  function suggestClubs(R, pos, forShot) {
+    var H = curHole(R); if (!H) return [];
+    var S = holeShots(R, H, true).filter(function (x) { return !forShot || (x !== forShot && x.t < forShot.t); }), first = S.length === 0, out = [];
+    var add = function (c) { if (c && out.indexOf(c) < 0 && R.bag.some(function (b) { return b.c === c; })) out.push(c); };
+    if (first && H.par >= R.cfg.DRIVER_FIRST_PAR) { add('1W'); add('3W'); add('5W'); add('4U'); }
+    var last = S[S.length - 1]; if (last && last.recNext) add(last.recNext.club);
+    var rem = remainingAt(R, H, first ? null : pos), main = recommendClub(R, rem, {});
+    add(main);
+    // 이웃 클럽(평균 순서상 앞뒤)
+    var st = clubStats(R), order = R.bag.filter(function (b) { return b.c !== 'PT'; }).map(function (b) { return b.c; }).sort(function (a, b) { return st[b].avg - st[a].avg; });
+    var i = order.indexOf(main); add(order[i + 1]); add(order[i - 1]);
+    return out.slice(0, 3);
+  }
+
+  /* ---------------- 확인 질문 흐름 ---------------- */
+  /** 공 친 것 같음 → 대기 샷 만들기 (이미 대기 중이면 앞의 것은 확인 필요로) */
+  function propose(R, swing, pos, now) {
+    if (R.pending) timeout(R, now, 'superseded');
+    var H = curHole(R);
+    var s = { id: R.nextId++, hole: H ? H.no : null, t: swing.tPeak || now, swingId: swing.id, pos: pos || null, club: null, status: 'pending', cues: swing.cues || null, score: swing.score, tAsk: now, retro: !!swing.retro };
+    R.shots.push(s); R.pending = s.id;
+    log(R, 'propose', { shot: s.id, swing: swing.id, score: swing.score, retro: s.retro, gpsBad: pos ? pos.bad : null }, now);
+    return s;
+  }
+  function getShot(R, id) { for (var i = 0; i < R.shots.length; i++) if (R.shots[i].id === id) return R.shots[i]; return null; }
+  /**
+   * 예/아니요 답. 예 → 샷 확정(타수 +1) 후 {shot, suggestions, prevDist}
+   * prevDist: 이전 샷 N−1 의 거리(이번 위치로 재었음) {shot, club, dist, flag}
+   */
+  function answer(R, yes, now, via) {
+    var s = getShot(R, R.pending); if (!s) return null;
+    R.pending = null;
+    if (!yes) { s.status = 'rejected'; R.falsePos.push({ shot: s.id, swing: s.swingId, t: s.t, score: s.score }); log(R, 'answer_no', { shot: s.id, via: via }, now); return { shot: s }; }
+    s.status = 'confirmed'; s.tConfirm = now; log(R, 'answer_yes', { shot: s.id, via: via }, now);
+    computeDistances(R);
+    var H = curHole(R), S = H ? holeShots(R, H, true) : [], k = S.indexOf(s), prev = k > 0 ? S[k - 1] : null;
+    var prevDist = prev ? { shot: prev.id, club: prev.club, dist: prev.dist, flag: prev.distFlag } : null;
+    return { shot: s, suggestions: suggestClubs(R, s.pos, s), prevDist: prevDist };
+  }
+  /** 무응답 → 확인 필요 (라운드 뒤 검토에서 예/아니요·클럽을 고칠 수 있음) */
+  function timeout(R, now, why) {
+    var s = getShot(R, R.pending); if (!s) return null;
+    R.pending = null; s.status = 'review'; log(R, 'timeout', { shot: s.id, why: why || 'no_answer' }, now); return s;
+  }
+  /**
+   * 이번 샷 클럽 정하기 → 다음 샷 추천 {club, avg, remNow, remAfter, next, text}
+   * 남은거리(이번 위치) − 고른 클럽 평균 = 다음 샷 남은 거리(공이 핀 쪽으로 평균만큼 갔다고 가정)
+   */
+  function setClub(R, shotId, club, now) {
+    var s = getShot(R, shotId); if (!s) return null;
+    s.club = club; log(R, 'club', { shot: s.id, club: club }, now);
+    var H = null; R.holes.forEach(function (h) { if (h.no === s.hole) H = h; });
+    var avg = clubAvg(R, club), remNow = remainingAt(R, H, s.pos);
+    var remAfter = remNow === null ? null : Math.max(0, Math.round(remNow - avg));
+    var next = remAfter === null ? null : recommendClub(R, remAfter, {});
+    s.recNext = { club: next, remAfter: remAfter };
+    return { club: club, avg: avg, remNow: remNow === null ? null : Math.round(remNow), remAfter: remAfter, next: next, text: recommendText(club, avg, remAfter, next) };
+  }
+  /** 안내 문장 (예: 「7번 아이언 평균 150m → 남은 거리 약 95m · 다음은 PW 가져가세요」) */
+  function recommendText(club, avg, remAfter, next) {
+    if (remAfter === null || !next) return clubSpeech(club) + ' 기록했어요';
+    if (next === 'PT') return clubSpeech(club) + ' 평균 ' + avg + '미터. 그린 근처예요. 퍼터 준비하세요';
+    return clubSpeech(club) + ' 평균 ' + avg + '미터, 남은 거리 약 ' + remAfter + '미터. 다음은 ' + clubSpeech(next) + ' 가져가세요';
+  }
+  function addPutt(R, n, now) { var H = curHole(R); if (!H) return 0; H.putts = Math.max(0, H.putts + (n === undefined ? 1 : n)); log(R, 'putt', { hole: H.no, putts: H.putts }, now); return H.putts; }
+  /** 감지 못 한 샷을 손으로 추가 (time 은 기록 시각, club 선택) */
+  function addManualShot(R, opts, now) {
+    var H = curHole(R);
+    var s = { id: R.nextId++, hole: opts.hole || (H && H.no), t: opts.t || now, swingId: null, pos: opts.pos || null, club: opts.club || null, status: 'confirmed', manual: true };
+    R.shots.push(s); log(R, 'manual_shot', { shot: s.id, club: s.club }, now); return s;
+  }
+  /** 홀 끝: endPos(그린/핀 위치; 없으면 핀 좌표나 남은 거리 추정) → 마지막 샷 거리 확정 */
+  function endHole(R, endPos, now) {
+    var H = curHole(R); if (!H) return null;
+    H.done = true; H.endPos = endPos || null; computeDistances(R);
+    var S = holeShots(R, H, true), last = S[S.length - 1];
+    log(R, 'hole_end', { hole: H.no, strokes: strokes(R, H), lastDist: last ? last.dist : null }, now);
+    return { hole: H, strokes: strokes(R, H), last: last ? { shot: last.id, club: last.club, dist: last.dist, flag: last.distFlag } : null };
+  }
+  /** 다음 홀 티 반경 안 첫 스윙이면 홀 넘김 (연결 고리만: Roundcast 홀 좌표가 있을 때 씀) */
+  function shouldAdvanceHole(R, pos, nextTee, radiusM) { return !!(pos && nextTee && distM(pos, nextTee) <= (radiusM || 25)); }
+
+  /** 검토 화면에서 고치기 (status: confirmed/rejected, club) */
+  function reviewShot(R, id, patch, now) {
+    var s = getShot(R, id); if (!s) return null;
+    if (patch.status) s.status = patch.status; if ('club' in patch) s.club = patch.club;
+    log(R, 'review_edit', { shot: id, patch: patch }, now); return s;
+  }
+
+  /** 내보내기용 사본: 좌표는 includeCoords 일 때만 */
+  function exportRound(R, includeCoords) {
+    var st = clubStats(R);
+    var strip = function (p) { if (!p) return null; return includeCoords ? { lat: p.lat, lon: p.lon, acc: p.acc, n: p.n, bad: p.bad } : { acc: p.acc, bad: p.bad }; };
+    return {
+      coordsIncluded: !!includeCoords,
+      holes: R.holes.map(function (H) { return { no: H.no, par: H.par, distM: H.distM, putts: H.putts, manual: H.manual, done: H.done, strokes: strokes(R, H), pin: includeCoords ? H.pin : !!H.pin, endPos: includeCoords ? H.endPos : !!H.endPos }; }),
+      shots: R.shots.map(function (s) { return { id: s.id, hole: s.hole, t: s.t, swingId: s.swingId, status: s.status, club: s.club, dist: s.dist, distFlag: s.distFlag, score: s.score, cues: s.cues, retro: s.retro, manual: !!s.manual, recNext: s.recNext || null, pos: strip(s.pos) }; }),
+      clubStats: Object.keys(st).map(function (k) { var e = st[k]; return { c: k, avg0: e.avg0, avg: e.avg, n: e.n, dists: e.dists }; }),
+      falsePositives: R.falsePos, events: R.events.map(function (e) { var c = merge(e, {}); if (!includeCoords) { delete c.pos; } return c; })
+    };
+  }
+
+  /* ---------------- 이어폰 버튼(Media Session) 누름 해석 ---------------- */
+  /** 누를 때마다 tap(now), 주기적으로 poll(now) → 창이 닫히면 누른 횟수(1,2,…) 하나를 돌려줌 */
+  function TapDecoder(windowMs) { this.win = windowMs || CFG.TAP_WINDOW_MS; this.n = 0; this.last = 0; }
+  TapDecoder.prototype.tap = function (now) { this.n++; this.last = now; };
+  TapDecoder.prototype.poll = function (now) { if (this.n && now - this.last >= this.win) { var n = this.n; this.n = 0; return n; } return 0; };
+
+  return {
+    CFG: CFG, CLUB_CODES: CLUB_CODES, CLUB_DEFAULTS: CLUB_DEFAULTS, DEFAULT_BAG: DEFAULT_BAG,
+    clubLabel: clubLabel, clubSpeech: clubSpeech, isWedge: isWedge, distM: distM,
+    createRound: createRound, startHole: startHole, curHole: curHole, holeShots: holeShots, strokes: strokes,
+    remainingAt: remainingAt, computeDistances: computeDistances, clubStats: clubStats, clubAvg: clubAvg,
+    recommendClub: recommendClub, suggestClubs: suggestClubs, recommendText: recommendText,
+    propose: propose, answer: answer, timeout: timeout, setClub: setClub, getShot: getShot,
+    addPutt: addPutt, addManualShot: addManualShot, endHole: endHole, shouldAdvanceHole: shouldAdvanceHole,
+    reviewShot: reviewShot, exportRound: exportRound, TapDecoder: TapDecoder
+  };
+});
+
+</script>
+<script>/* ---- phone-imu.js ---- */
+/* =====================================================================
+ * phone-imu.js — 휴대폰 센서(DeviceMotion) → 정규화 스트림 {t,ax,ay,az,gx,gy,gz}
+ * ---------------------------------------------------------------------
+ * - Android Chrome: 권한 묻지 않음, 보통 ~60 Hz (Chrome 이 60 Hz 로 묶음). https 필요.
+ * - iPhone Safari(iOS 13+): DeviceMotionEvent.requestPermission() 을 "누름(탭) 처리 안에서 바로" 불러야 함.
+ *   (await 다른 것 뒤에 부르면 거절됨) → requestPermission() 을 시작 버튼 클릭 처리의 첫 줄에서 부를 것.
+ * - 화면이 꺼지거나 탭이 뒤로 가면 이벤트가 멈춤(두 OS 모두) → 주머니 모드는 화면 켜둠(Wake Lock) + 어둡게.
+ * - 단위: accelerationIncludingGravity m/s², rotationRate °/s (W3C 사양).
+ *   rotationRate 축: alpha=z, beta=x, gamma=y → gx=beta, gy=gamma, gz=alpha.
+ *   예전 일부 브라우저는 rad/s 로 줬다는 보고가 있어 unit 옵션('deg'|'rad')을 둠.
+ *   iOS 옛 버전은 가속도 부호가 Android 와 반대였음 — 감지기는 크기(|a|)만 쓰므로 영향 없음.
+ * ===================================================================== */
+(function (root) {
+  'use strict';
+  var PhoneIMU = {
+    isSupported: function () { return typeof window !== 'undefined' && 'DeviceMotionEvent' in window; },
+    needsPermission: function () { return typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function'; },
+    /** 반드시 사용자 탭 처리 안에서 첫 번째로 부를 것 (iPhone). 'granted' | 'denied' | 'not-needed' */
+    requestPermission: function () {
+      if (!PhoneIMU.needsPermission()) return Promise.resolve('not-needed');
+      try { return DeviceMotionEvent.requestPermission().catch(function () { return 'denied'; }); } catch (e) { return Promise.resolve('denied'); }
+    },
+    /**
+     * 듣기 시작. onSample(s) 는 정규화 샘플. 돌려준 객체의 stop() 으로 끝냄, hz() 로 실제 Hz.
+     * opts: {unit:'deg'|'rad', clock: ()=>ms}
+     */
+    start: function (onSample, opts) {
+      opts = opts || {};
+      var k = opts.unit === 'rad' ? 180 / Math.PI : 1, clock = opts.clock || function () { return performance.now(); };
+      var times = [], nNoGrav = 0, n = 0, lastT = -1;
+      function h(e) {
+        var g = e.accelerationIncludingGravity, r = e.rotationRate;
+        if (!g || g.x === null || g.x === undefined) { nNoGrav++; return; }
+        var t = clock(); if (t <= lastT) t = lastT + 0.01; lastT = t; // 단조 증가 보장
+        var s = { t: t, ax: +g.x || 0, ay: +g.y || 0, az: +g.z || 0, gx: r ? (+r.beta || 0) * k : 0, gy: r ? (+r.gamma || 0) * k : 0, gz: r ? (+r.alpha || 0) * k : 0 };
+        n++; times.push(t); if (times.length > 120) times.shift();
+        onSample(s, e);
+      }
+      window.addEventListener('devicemotion', h);
+      return {
+        stop: function () { window.removeEventListener('devicemotion', h); },
+        hz: function () { if (times.length < 5) return 0; var span = times[times.length - 1] - times[0]; var stale = clock() - times[times.length - 1] > 1000; return stale ? 0 : span > 0 ? (times.length - 1) * 1000 / span : 0; },
+        count: function () { return n; },
+        missingGravity: function () { return nNoGrav; }
+      };
+    }
+  };
+  root.PhoneIMU = PhoneIMU;
+  if (typeof module === 'object' && module.exports) module.exports = PhoneIMU;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>/* ---- wit-ble.js ---- */
+/* =====================================================================
+ * wit-ble.js — WitMotion WT9011DCL-BT50 (BLE 5.0) → 정규화 스트림 {t,ax,ay,az,gx,gy,gz}
+ * ---------------------------------------------------------------------
+ * Web Bluetooth: Android Chrome(데스크톱 Chrome 포함)만. iPhone Safari 는 Web Bluetooth 없음.
+ *
+ * 출처(2026-11-29 확인):
+ *  [1] WitMotion SDK 「Bluetooth 5.0 communication protocol」
+ *      https://wit-motion.gitbook.io/witmotion-sdk/ble-5.0-protocol/bluetooth-5.0-communication-protocol
+ *      - 기본 패킷 20바이트: 0x55 0x61 + ax ay az wx wy wz Roll Pitch Yaw (각 int16 little-endian)
+ *      - 가속도 g = v/32768*16 · 각속도 °/s = v/32768*2000 · 각도 ° = v/32768*180
+ *      - 0x55 0x71 = 레지스터 읽기 응답(시작 주소 L,H + 레지스터 8개 = 16바이트)
+ *      - 명령: 저장 FF AA 00 00 00 · 출력 속도 FF AA 03 RATE 00 (0x06=10Hz 기본, 0x08=50, 0x09=100, 0x0A=200)
+ *              레지스터 읽기 FF AA 27 XX 00 (전원/배터리 0x64, 온도 0x40, 자기장 0x3A, 쿼터니언 0x51)
+ *  [2] WT9011DCL-BT50 datasheet (RobotShop 사본): ±16 g, ±2000 °/s, 출력 0.2–200 Hz(기본 10 Hz), BLE 5.0, nRF52832, 130 mAh ~8 h
+ *      https://cdn.robotshop.com/rbm/f83835f4-5e29-4ee0-9cc2-e49300031503/d/d8719ac7-3d35-4dd9-975f-22c94582aa69/ac3651b6_wt9011dcl-btl5-datasheet.pdf
+ *  [3] UUID: 서비스 0000ffe5-…, 알림(notify) 0000ffe4-…, 쓰기 0000ffe9-… (공식 문서 페이지에는 없음, 사용기에서 확인)
+ *      https://zenn.dev/fastriver/articles/wt901blecl_change_settings  · Android SDK 는 이름 앞글자 "WT" 로 거름
+ *
+ * 불확실(실기기로 확인 필요):
+ *  (U1) 잠금 해제 FF AA 69 88 B5 — WIT 표준(유선) 프로토콜의 명령. BLE 5.0 문서에는 없음. 보내도 무해할 것으로 보고 설정 전에 한 번 보냄(끌 수 있음).
+ *  (U2) 100 Hz 가 Android Web Bluetooth 로 빠짐없이 오는지 — 연결 간격(7.5–30 ms+)에 따라 알림이 몰려 오거나 빠질 수 있음. 실제 Hz 를 화면에 표시.
+ *  (U3) 패킷에 순번/시각이 없음 → 도착 시각으로 t 를 매김(몰려 온 패킷은 1/Hz 간격으로 펼침). 빠진 패킷은 알 수 없음.
+ *  (U4) 한 알림에 20바이트 패킷 여러 개가 붙어 오거나 잘려 올 수 있어, 0x55 동기화 + 남은 바이트 이어 붙이기로 처리.
+ *  (U5) 배터리 레지스터 0x64 값 → % 표는 문서 안에서 서로 맞지 않음(830 이상=100% vs >396). 원래 값만 보여줌.
+ * ===================================================================== */
+(function (root) {
+  'use strict';
+  var G0 = 9.80665;
+  var UUID = {
+    SERVICE: '0000ffe5-0000-1000-8000-00805f9a34fb',
+    NOTIFY: '0000ffe4-0000-1000-8000-00805f9a34fb',
+    WRITE: '0000ffe9-0000-1000-8000-00805f9a34fb'
+  };
+  var RATE_CODE = { 0.1: 0x01, 0.5: 0x02, 1: 0x03, 2: 0x04, 5: 0x05, 10: 0x06, 20: 0x07, 50: 0x08, 100: 0x09, 200: 0x0A };
+  var CMD = {
+    unlock: function () { return new Uint8Array([0xFF, 0xAA, 0x69, 0x88, 0xB5]); },  // (U1)
+    save: function () { return new Uint8Array([0xFF, 0xAA, 0x00, 0x00, 0x00]); },
+    setRate: function (hz) { var c = RATE_CODE[hz]; if (!c) throw new Error('지원 안 하는 속도 ' + hz); return new Uint8Array([0xFF, 0xAA, 0x03, c, 0x00]); },
+    readReg: function (reg) { return new Uint8Array([0xFF, 0xAA, 0x27, reg & 0xFF, 0x00]); }
+  };
+  function i16(b, i) { var v = b[i] | (b[i + 1] << 8); return v >= 0x8000 ? v - 0x10000 : v; }
+
+  /**
+   * 순수 파서: 바이트 → 패킷들. carry 는 앞 알림에서 남은 바이트(Uint8Array|null).
+   * @returns {data:[{ax,ay,az(m/s²),gx,gy,gz(°/s),roll,pitch,yaw(°)}], regs:[{start, values:[int16×8]}], rest:Uint8Array, skipped:int}
+   */
+  function parse(bytes, carry) {
+    var b;
+    if (carry && carry.length) { b = new Uint8Array(carry.length + bytes.length); b.set(carry, 0); b.set(bytes, carry.length); } else b = bytes;
+    var i = 0, data = [], regs = [], skipped = 0;
+    while (i + 20 <= b.length) {
+      if (b[i] !== 0x55 || (b[i + 1] !== 0x61 && b[i + 1] !== 0x71)) { i++; skipped++; continue; }
+      if (b[i + 1] === 0x61) {
+        data.push({
+          ax: i16(b, i + 2) / 32768 * 16 * G0, ay: i16(b, i + 4) / 32768 * 16 * G0, az: i16(b, i + 6) / 32768 * 16 * G0,
+          gx: i16(b, i + 8) / 32768 * 2000, gy: i16(b, i + 10) / 32768 * 2000, gz: i16(b, i + 12) / 32768 * 2000,
+          roll: i16(b, i + 14) / 32768 * 180, pitch: i16(b, i + 16) / 32768 * 180, yaw: i16(b, i + 18) / 32768 * 180
+        });
+      } else {
+        var vals = []; for (var k = 0; k < 8; k++) vals.push(i16(b, i + 4 + 2 * k));
+        regs.push({ start: b[i + 2] | (b[i + 3] << 8), values: vals });
+      }
+      i += 20;
+    }
+    // 남은 바이트: 0x55 로 시작하는 꼬리만 남김
+    var rest = b.slice(i); var j = 0; while (j < rest.length && rest[j] !== 0x55) { j++; skipped++; }
+    return { data: data, regs: regs, rest: rest.slice(j), skipped: skipped };
+  }
+  /** 시험용: 정규화 샘플 → 0x55 0x61 패킷 (가짜 센서·단위 시험) */
+  function encode(s) {
+    var b = new Uint8Array(20); b[0] = 0x55; b[1] = 0x61;
+    var put = function (i, v) { v = Math.max(-32768, Math.min(32767, Math.round(v))); if (v < 0) v += 0x10000; b[i] = v & 0xFF; b[i + 1] = (v >> 8) & 0xFF; };
+    put(2, s.ax / G0 / 16 * 32768); put(4, s.ay / G0 / 16 * 32768); put(6, s.az / G0 / 16 * 32768);
+    put(8, s.gx / 2000 * 32768); put(10, s.gy / 2000 * 32768); put(12, s.gz / 2000 * 32768);
+    put(14, (s.roll || 0) / 180 * 32768); put(16, (s.pitch || 0) / 180 * 32768); put(18, (s.yaw || 0) / 180 * 32768);
+    return b;
+  }
+
+  /** 도착 시각 → 샘플 시각 (U3). 몰려 오면 1/Hz 간격으로 펼치고, 늦어지면 도착 시각으로 다시 맞춤 */
+  function Timestamper(hz) { this.dt = 1000 / hz; this.last = null; }
+  Timestamper.prototype.next = function (arrival) {
+    var t = this.last === null ? arrival : Math.max(this.last + this.dt * 0.5, Math.min(arrival, this.last + this.dt));
+    if (arrival - t > 4 * this.dt) t = arrival; // 너무 밀렸으면 도착 시각으로
+    this.last = t; return t;
+  };
+
+  var WitBLE = {
+    UUID: UUID, CMD: CMD, RATE_CODE: RATE_CODE, parse: parse, encode: encode, Timestamper: Timestamper,
+    isSupported: function () { return typeof navigator !== 'undefined' && !!navigator.bluetooth; },
+    /**
+     * 연결 (반드시 사용자 탭 처리 안에서). opts: {rateHz:100, unlock:true, onSample(s), onStatus(msg), onReg(r), clock}
+     * 돌려줌: {device, stop(), hz(), write(bytes), readBattery()}
+     */
+    connect: function (opts) {
+      opts = opts || {};
+      var rate = opts.rateHz || 100, clock = opts.clock || function () { return performance.now(); };
+      var st = opts.onStatus || function () { }, carry = null, ts = new Timestamper(rate), times = [], dev, ch, wr;
+      return navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'WT' }], optionalServices: [UUID.SERVICE] })
+        .then(function (d) { dev = d; st('연결 중: ' + (d.name || '')); return d.gatt.connect(); })
+        .then(function (srv) { return srv.getPrimaryService(UUID.SERVICE); })
+        .then(function (svc) { return Promise.all([svc.getCharacteristic(UUID.NOTIFY), svc.getCharacteristic(UUID.WRITE)]); })
+        .then(function (cs) {
+          ch = cs[0]; wr = cs[1];
+          ch.addEventListener('characteristicvaluechanged', function (ev) {
+            var v = ev.target.value, arr = new Uint8Array(v.buffer, v.byteOffset, v.byteLength), now = clock();
+            var p = parse(arr, carry); carry = p.rest;
+            for (var i = 0; i < p.data.length; i++) {
+              var d = p.data[i], t = ts.next(now);
+              times.push(t); if (times.length > 200) times.shift();
+              if (opts.onSample) opts.onSample({ t: t, ax: d.ax, ay: d.ay, az: d.az, gx: d.gx, gy: d.gy, gz: d.gz, roll: d.roll, pitch: d.pitch, yaw: d.yaw });
+            }
+            if (opts.onReg) p.regs.forEach(opts.onReg);
+          });
+          return ch.startNotifications();
+        })
+        .then(function () { return opts.unlock === false ? null : write(CMD.unlock()); })
+        .then(function () { return delay(120); })
+        .then(function () { return write(CMD.setRate(rate)); })
+        .then(function () { return delay(120); })
+        .then(function () { st('연결됨 · ' + rate + ' Hz 요청'); dev.addEventListener('gattserverdisconnected', function () { st('연결 끊김'); }); return api; });
+      function write(bytes) { return wr.writeValueWithoutResponse ? wr.writeValueWithoutResponse(bytes).catch(function () { return wr.writeValue(bytes); }) : wr.writeValue(bytes); }
+      function delay(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+      var api = {
+        get device() { return dev; },
+        write: function (b) { return write(b); },
+        readBattery: function () { return write(CMD.readReg(0x64)); }, // 응답은 onReg {start:0x64, values[0]} (U5)
+        hz: function () { if (times.length < 5) return 0; var stale = clock() - times[times.length - 1] > 1000; return stale ? 0 : (times.length - 1) * 1000 / (times[times.length - 1] - times[0]); },
+        stop: function () { try { ch && ch.stopNotifications(); } catch (e) { } try { dev && dev.gatt.connected && dev.gatt.disconnect(); } catch (e) { } }
+      };
+    }
+  };
+  root.WitBLE = WitBLE;
+  if (typeof module === 'object' && module.exports) module.exports = WitBLE;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>/* ---- mic-cue.js ---- */
+/* =====================================================================
+ * mic-cue.js — 마이크 「딱」(타격음) 단서 · 관리자 동의(옵트인) 전용
+ * ---------------------------------------------------------------------
+ * 개인정보: 소리를 녹음·저장·전송하지 않는다. 들어오는 블록(약 21 ms)을 그 자리에서 계산하고 버림.
+ *           남는 것은 「딱」이 있었던 시각과 크기(0..1)뿐 → {t, level}.
+ * 감지: 5 ms 조각마다 최대 진폭 peak 를 보고,
+ *       peak ≥ ABS_MIN 이고 peak ≥ K × 배경소음(RMS 이동평균) 이고 peak ≥ RISE × 앞 조각 peak 이면 「딱」.
+ *       같은 소리 반복은 REFRACTORY_MS 동안 무시.
+ * 시각: 블록이 끝난 시각(performance.now) − 블록 길이 + 조각 위치. 오차 ±30–60 ms 예상(기기마다 다름 → 실측 필요).
+ *       감지기는 임팩트 추정 ±150 ms 안에서 찾으므로 이 정도 오차는 받아줌.
+ * ===================================================================== */
+(function (root) {
+  'use strict';
+  var MIC_CFG = { SUB_MS: 5, ABS_MIN: 0.08, K: 8, RISE: 4, FLOOR_TAU_S: 1.0, REFRACTORY_MS: 120 };
+
+  /** 순수 검출기: processBlock(Float32Array, tStartMs, sampleRate) → [{t, level}] */
+  function Detector(cfg) {
+    this.cfg = cfg || MIC_CFG; this.floor = 0.01; this.prevPeak = 0.01; this.lastHit = -1e12;
+  }
+  Detector.prototype.processBlock = function (x, t0, sr) {
+    var c = this.cfg, n = Math.max(1, Math.round(sr * c.SUB_MS / 1000)), out = [];
+    var alpha = 1 - Math.exp(-(c.SUB_MS / 1000) / c.FLOOR_TAU_S);
+    for (var i = 0; i < x.length; i += n) {
+      var pk = 0, ss = 0, m = Math.min(x.length, i + n);
+      for (var j = i; j < m; j++) { var v = x[j] < 0 ? -x[j] : x[j]; if (v > pk) pk = v; ss += x[j] * x[j]; }
+      var rms = Math.sqrt(ss / (m - i)), t = t0 + i * 1000 / sr;
+      if (pk >= c.ABS_MIN && pk >= c.K * this.floor && pk >= c.RISE * this.prevPeak && t - this.lastHit > c.REFRACTORY_MS) {
+        out.push({ t: t, level: Math.min(1, pk) }); this.lastHit = t;
+      }
+      this.floor = this.floor + alpha * (rms - this.floor); if (this.floor < 1e-4) this.floor = 1e-4;
+      this.prevPeak = Math.max(pk, 1e-4);
+    }
+    return out;
+  };
+
+  var MicCue = {
+    CFG: MIC_CFG, Detector: Detector,
+    isSupported: function () { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext)); },
+    /**
+     * 시작 (사용자 탭 안에서). onCue({t, level}), onLevel(rmsLevel) 선택.
+     * 돌려줌 Promise<{stop(), ctx}>
+     */
+    start: function (onCue, opts) {
+      opts = opts || {};
+      var clock = opts.clock || function () { return performance.now(); };
+      var AC = window.AudioContext || window.webkitAudioContext, ctx = opts.ctx || new AC(), det = new Detector(opts.cfg);
+      return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (stream) {
+        var src = ctx.createMediaStreamSource(stream);
+        var proc = ctx.createScriptProcessor(1024, 1, 1); // AudioWorklet 대신: 한 파일 안에서 단순하게. 블록 ~21 ms @48k
+        var mute = ctx.createGain(); mute.gain.value = 0;    // 스피커로 나가지 않게
+        proc.onaudioprocess = function (ev) {
+          var x = ev.inputBuffer.getChannelData(0), sr = ev.inputBuffer.sampleRate;
+          var tEnd = clock(), t0 = tEnd - x.length * 1000 / sr;
+          var hits = det.processBlock(x, t0, sr);
+          for (var i = 0; i < hits.length; i++) onCue(hits[i]);
+          if (opts.onLevel) opts.onLevel(det.floor);
+          // x 는 여기서 버려짐 (저장 안 함)
+        };
+        src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+        if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+        return {
+          ctx: ctx,
+          stop: function () { try { proc.disconnect(); src.disconnect(); } catch (e) { } stream.getTracks().forEach(function (t) { t.stop(); }); }
+        };
+      });
+    }
+  };
+  root.MicCue = MicCue;
+  if (typeof module === 'object' && module.exports) module.exports = MicCue;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>/* ---- synth.js ---- */
+/* =====================================================================
+ * synth.js — 합성(SYNTHETIC) 라운드 데이터 생성기 (정답 라벨 포함)
+ * ---------------------------------------------------------------------
+ * 주의: 여기의 모든 몸 동작 크기·충격 크기·소리 크기는 "추정한 모형"이다. 실제 측정값이 아니다.
+ * 목적: 알고리즘/화면/평가 도구가 끝까지 돌아가는지 확인하고, 단서별 분리 정도를 "모형 안에서" 재는 것.
+ *
+ * 몸 좌표(body frame): z 위, x 앞(목표 쪽), y 옆. 주머니 속 기기 방향은 무작위 회전 R 로 바꿔서 넣는다.
+ * 출력: { meta, samples:[{t,ax,ay,az,gx,gy,gz}], labels:[...], audio:[{t,level,src}], gps:[{t,lat,lon,acc}] }
+ *   t 는 ms. samples 는 기기 샘플링(폰 ~60 Hz 흔들림 포함 / 외부 100 Hz)과 기기 저역통과를 흉내 냄.
+ * 사용: Node  → const Synth = require('./synth.js');  브라우저 → window.Synth
+ * ===================================================================== */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Synth = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var G0 = 9.80665, D2R = Math.PI / 180;
+
+  /* 기기 프로필 (SYNTHETIC 가정) */
+  var DEVICES = {
+    phone60: { hz: 60, jitterMs: 1.5, gapProb: 0.002, gyroNoise: 1.2, accNoise: 0.07, lpMs: 10, quant: null, label: '휴대폰 주머니 ~60 Hz' },
+    ext100: { hz: 100, jitterMs: 1.0, gapProb: 0.003, gyroNoise: 0.6, accNoise: 0.035, lpMs: 5, quant: { g: 16 * G0 / 32768, w: 2000 / 32768 }, label: 'WT9011 주머니 100 Hz' }
+  };
+
+  /* 클럽 거리(m, 합성 골퍼 평균) */
+  var BAG = { '1W': 210, '3W': 190, '5W': 175, '4U': 165, '5i': 155, '6i': 145, '7i': 135, '8i': 125, '9i': 115, 'PW': 100, '52': 85, '56': 70, '58': 55 };
+  var ORDER = ['1W', '3W', '5W', '4U', '5i', '6i', '7i', '8i', '9i', 'PW', '52', '56', '58'];
+  function clsOf(club, partial) {
+    if (partial) return partial; if (club === '1W') return 'driver'; if (/W|U/.test(club)) return 'wood';
+    if (/i$/.test(club)) return 'iron'; return 'wedge';
+  }
+  /* 클래스별 스윙 모형 (주머니 엉덩이 회전, °/s) — SYNTHETIC */
+  var SW = {
+    driver: { Ab: 110, Ap: 650, ApSd: 90, Tb: 0.85, Tr: 0.20, Tf: 0.32, imp: 5, snd: 0.9 },
+    wood: { Ab: 105, Ap: 610, ApSd: 90, Tb: 0.85, Tr: 0.20, Tf: 0.32, imp: 6, snd: 0.8 },
+    iron: { Ab: 95, Ap: 560, ApSd: 90, Tb: 0.80, Tr: 0.20, Tf: 0.30, imp: 8, snd: 0.7 },
+    wedge: { Ab: 85, Ap: 470, ApSd: 80, Tb: 0.75, Tr: 0.19, Tf: 0.28, imp: 7, snd: 0.6 },
+    pitch: { Ab: 60, Ap: 300, ApSd: 60, Tb: 0.60, Tr: 0.20, Tf: 0.28, imp: 4, snd: 0.45 },
+    chip: { Ab: 30, Ap: 120, ApSd: 40, Tb: 0.45, Tr: 0.22, Tf: 0.26, imp: 2, snd: 0.3 }
+  };
+
+  function rng(seed) { // mulberry32
+    var a = seed >>> 0;
+    var f = function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    f.u = function (lo, hi) { return lo + (hi - lo) * f(); };
+    f.n = function (m, s) { var u = 1 - f(), v = f(); return m + s * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    f.pick = function (arr) { return arr[Math.floor(f() * arr.length)]; };
+    return f;
+  }
+  function rotMat(r) { // 무작위 회전 행렬 (주머니 속 기기 방향)
+    var a = r.u(0, 2 * Math.PI), b = r.u(-0.5, 0.5), c = r.u(0, 2 * Math.PI);
+    var ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
+    var Rz = [[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]], Rx = [[1, 0, 0], [0, cb, -sb], [0, sb, cb]], Rz2 = [[cc, -sc, 0], [sc, cc, 0], [0, 0, 1]];
+    // 휴대폰은 주머니에 세로로 들어가는 일이 많음: x 축 90° 회전 추가
+    var Rv = [[1, 0, 0], [0, 0, -1], [0, 1, 0]];
+    return mm(Rz2, mm(Rv, mm(Rx, Rz)));
+  }
+  function mm(A, B) { var C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) for (var k = 0; k < 3; k++) C[i][j] += A[i][k] * B[k][j]; return C; }
+  function mv(R, v) { return [R[0][0] * v[0] + R[0][1] * v[1] + R[0][2] * v[2], R[1][0] * v[0] + R[1][1] * v[1] + R[1][2] * v[2], R[2][0] * v[0] + R[2][1] * v[1] + R[2][2] * v[2]]; }
+  function gauss(t, c, s) { var x = (t - c) / s; return Math.exp(-0.5 * x * x); }
+  function unit(r) { var v = [r.n(0, 1), r.n(0, 1), r.n(0, 1)], n = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / n, v[1] / n, v[2] / n]; }
+
+  /* ---------------- 동작(activity) 모형: fn(t) → [wx,wy,wz, lx,ly,lz] (body, °/s & m/s²) ---------------- */
+  function actWalk(t0, t1, r, scale) {
+    var fs = r.u(1.6, 2.1), Ath = r.u(150, 270) * (scale || 1), Ah = r.u(4, 8) * (scale || 1), ph = r.u(0, 6.28);
+    return {
+      t0: t0, t1: t1, fn: function (t) {
+        var u = (t - t0) / 1000, env = Math.min(1, u / 0.3, (t1 - t) / 300);
+        if (env <= 0) return null;
+        var wx = Ath * Math.sin(2 * Math.PI * fs / 2 * u + ph) * env, wz = 15 * Math.sin(2 * Math.PI * fs / 2 * u) * env;
+        var k = Math.round((u - 0.25) * fs), tk = 0.25 + k / fs, az = 0, ax = 0;
+        if (k >= 0) { var gk = gauss(u, tk, 0.035); az = Ah * gk; ax = 0.4 * Ah * gk; }
+        az += 1.2 * Math.sin(2 * Math.PI * fs * u) * env;
+        return [wx, 0.2 * wx, wz, ax, 0, az * env];
+      }
+    };
+  }
+  function actCart(t0, t1, r) {
+    var bumps = [], tt = t0 + 2000;
+    while (tt < t1 - 1000) { tt += r.u(4000, 25000); if (tt < t1 - 1000) bumps.push({ t: tt, s: r.u(25, 60), a: r.u(50, 380), d: unit(r), acc: r.u(3, 12) }); }
+    var seedR = rng(Math.floor(r() * 1e9));
+    return {
+      t0: t0, t1: t1, bumps: bumps, fn: function (t) {
+        var u = (t - t0) / 1000, w = [0, 0, 15 * Math.sin(2 * Math.PI * u / 8)], l = [seedR.n(0, 0.35), seedR.n(0, 0.35), seedR.n(0, 0.35) + 0.3 * Math.sin(2 * Math.PI * 25 * u)];
+        for (var i = 0; i < bumps.length; i++) {
+          var b = bumps[i]; if (Math.abs(t - b.t) > 5 * b.s) continue;
+          var g = gauss(t, b.t, b.s); w[0] += b.a * g * b.d[0]; w[1] += b.a * g * b.d[1]; w[2] += b.a * g * b.d[2]; l[2] += b.acc * g;
+        }
+        return [w[0], w[1], w[2], l[0], l[1], l[2]];
+      }
+    };
+  }
+  function actBump(tc, r, kind) {
+    var s = kind === 'sit' ? r.u(100, 160) : r.u(10, 25), a = kind === 'sit' ? r.u(120, 220) : r.u(100, 400), d = kind === 'sit' ? [0.2, 1, 0.1] : unit(r), acc = kind === 'sit' ? 3 : r.u(5, 15);
+    return { t0: tc - 5 * s, t1: tc + 5 * s, fn: function (t) { var g = gauss(t, tc, s); return [a * g * d[0], a * g * d[1], a * g * d[2], 0, 0, acc * g]; } };
+  }
+  function actFidget(tc, r) {
+    var s = r.u(150, 350), a = r.u(30, 90), d = unit(r);
+    return { t0: tc - 4 * s, t1: tc + 4 * s, fn: function (t) { var g = gauss(t, tc, s); return [a * g * d[0], a * g * d[1], a * g * d[2], 0.5 * g, 0, 0]; } };
+  }
+  function actTeeUp(t0, r) {
+    var a = r.u(100, 180), T = 900, hold = r.u(1200, 2200);
+    return {
+      t0: t0, t1: t0 + 2 * T + hold, fn: function (t) {
+        var u = t - t0, wy = 0;
+        if (u < T) wy = -a * Math.sin(Math.PI * u / T); else if (u > T + hold) wy = a * Math.sin(Math.PI * (u - T - hold) / T);
+        return [0.2 * wy, wy, 0, 0, 0, 0.01 * wy];
+      }
+    };
+  }
+  function actHandling(t0, r) {
+    var dur = r.u(4000, 10000), parts = [], n = Math.floor(r.u(4, 9));
+    for (var i = 0; i < n; i++) parts.push({ t: t0 + r.u(0, dur), s: r.u(100, 400), a: r.u(80, 400), d: unit(r), acc: r.u(1, 6) });
+    var nr = rng(Math.floor(r() * 1e9));
+    return {
+      t0: t0, t1: t0 + dur + 1500, newR: true, fn: function (t) {
+        var w = [nr.n(0, 8), nr.n(0, 8), nr.n(0, 8)], l = [nr.n(0, 0.4), nr.n(0, 0.4), nr.n(0, 0.4)];
+        for (var i = 0; i < parts.length; i++) { var p = parts[i], g = gauss(t, p.t, p.s); w[0] += p.a * g * p.d[0]; w[1] += p.a * g * p.d[1]; w[2] += p.a * g * p.d[2]; l[0] += p.acc * g; }
+        return [w[0], w[1], w[2], l[0], l[1], l[2]];
+      }
+    };
+  }
+  function actPutt(t0, r) {
+    var a = r.u(10, 25), T = 1000;
+    return { t0: t0, t1: t0 + T, fn: function (t) { var u = (t - t0) / T; return [0, 0, -a * Math.sin(2 * Math.PI * u), 0, 0, 0]; } };
+  }
+  /** 스윙: ts = 테이크어웨이 시작(ms). real=true 면 공을 맞힘(임팩트 충격 + 소리) */
+  function actSwing(ts, cls, real, r, tempo) {
+    var P = SW[cls], Ab = P.Ab * r.u(0.8, 1.2), Ap = Math.max(60, r.n(P.Ap, P.ApSd));
+    var Tb = P.Tb * tempo * 1000, Tr = P.Tr * tempo * 1000, Tf = P.Tf * tempo * 1000;
+    var td = ts + Tb * 0.92, tp = td + Tr, lag = r.u(30, 70), ti = tp + lag;
+    var s1 = r.pick([-1, 1]) * r.u(0.5, 1), s2 = r.pick([-1, 1]) * r.u(0.5, 1), rad = r.u(0.14, 0.19);
+    var brush = !real && (cls === 'iron' || cls === 'wedge' || cls === 'pitch') && r() < 0.35;
+    var impA = real ? P.imp * r.u(0.5, 1.5) : brush ? P.imp * r.u(0.2, 0.4) : 0;
+    var f = r.u(60, 220), tau = r.u(6, 10), dir = unit(r);
+    function wz(t) {
+      if (t < ts) return 0;
+      if (t < td) { var u = (t - ts) / Tb; return u <= 1 ? -Ab * Math.sin(Math.PI * Math.min(1, u)) : 0; }
+      if (t < tp) { var v = (t - td) / Tr; return Ap * (1 - Math.cos(Math.PI * v)) / 2 - (t < ts + Tb ? Ab * Math.sin(Math.PI * Math.min(1, (t - ts) / Tb)) : 0); }
+      if (t < tp + Tf) { var v2 = (t - tp) / Tf; return Ap * (1 + Math.cos(Math.PI * v2)) / 2; }
+      if (t < tp + Tf + 300) return -0.1 * Ap * Math.sin(Math.PI * (t - tp - Tf) / 300);
+      return 0;
+    }
+    var act = {
+      t0: ts, t1: tp + Tf + 400, tPeak: tp, tImpact: ti, peakTrue: Ap, impA: impA,
+      fn: function (t) {
+        var z = wz(t), dz = (wz(t + 2) - wz(t - 2)) / 4 * 1000; // °/s²
+        var wrad = z * D2R, down = t >= td ? 1 : 0;
+        var ax = -rad * wrad * wrad + 2.5 * gauss(t, td + 50, 120);
+        var ay = rad * dz * D2R;
+        var az = -2 * gauss(t, td, 150) + 3 * gauss(t, tp, 100);
+        if (impA) az += 0; // 충격은 burst 로 따로 (저역통과 흉내)
+        return [0.22 * z * s1 * down + 0.1 * z, -0.15 * z * s2, z, ax, ay, az];
+      }
+    };
+    if (impA) {
+      act.burst = function (t) {
+        if (t < ti || t > ti + 8 * tau) return null;
+        var u = t - ti, v = impA * Math.exp(-u / tau) * Math.sin(2 * Math.PI * f * u / 1000) + 0.25 * impA * gauss(t, ti + 8, 15);
+        return [v * dir[0], v * dir[1], v * dir[2]];
+      };
+      act.bt0 = ti; act.bt1 = ti + 8 * tau;
+    }
+    return act;
+  }
+
+  /* ---------------- 라운드 각본 ---------------- */
+  /**
+   * opts: { device:'phone60'|'ext100', seed, holes, scenario:'round'|'demo'|'e2e'|'still'|'practice'|'strikes'|'walk'|'cart', minutes, micDetectProb, waitScale, origin:{lat,lon} }
+   */
+  function generate(opts) {
+    opts = opts || {};
+    var dev = DEVICES[opts.device || 'phone60'], r = rng(opts.seed || 1), scen = opts.scenario || 'round';
+    var nHoles = opts.holes || (scen === 'round' ? 18 : 2), waitScale = opts.waitScale || (scen === 'round' ? 0.5 : scen === 'demo' ? 0.25 : 0.12);
+    var fastMove = scen === 'e2e', micP = opts.micDetectProb === undefined ? 0.9 : opts.micDetectProb;
+    var origin = opts.origin || { lat: 37.4, lon: 127.2 };
+    var tempo = r.u(0.85, 1.15);
+    var acts = [], labels = [], audio = [], moves = [], t = 0, pos = [0, 0];
+    function label(o) { labels.push(o); return o; }
+    function still(dur, fid) {
+      var t0 = t; t += dur;
+      if (fid) { var n = Math.floor(dur / 15000); for (var i = 0; i < n; i++) acts.push(actFidget(r.u(t0 + 1000, t - 1000), r)); }
+      return t0;
+    }
+    function moveTo(dest, mode) { // 걷기/카트로 이동 (위치 + 동작 둘 다)
+      var d = Math.hypot(dest[0] - pos[0], dest[1] - pos[1]);
+      if (d < 1) return;
+      if (fastMove) mode = 'cart';
+      var sp = mode === 'cart' ? (fastMove ? 12 : 5) : 1.25, dur = Math.max(1500, d / sp * 1000);
+      if (mode === 'cart') {
+        acts.push(actBump(t + 400, r, 'sit')); label({ kind: 'sit', t0: t, t1: t + 1000 });
+        t += 1200;
+      }
+      var t0 = t;
+      acts.push(mode === 'cart' ? actCart(t0, t0 + dur, r) : actWalk(t0, t0 + dur, r));
+      label({ kind: mode === 'cart' ? 'cart' : 'walk', t0: t0, t1: t0 + dur, dist: Math.round(d) });
+      moves.push({ t0: t0, t1: t0 + dur, a: pos.slice(), b: dest.slice() });
+      t = t0 + dur; pos = dest.slice();
+      if (mode === 'cart') { acts.push(actBump(t + 400, r, 'sit')); label({ kind: 'sit', t0: t, t1: t + 1000 }); t += 1200; }
+    }
+    function walkShort(dur, scale) { var t0 = t; acts.push(actWalk(t0, t0 + dur, r, scale)); label({ kind: 'step', t0: t0, t1: t0 + dur }); t += dur; }
+    function swing(kind, cls, club, info, addrS) {
+      var preStill, real = kind === 'shot';
+      if (addrS) preStill = addrS;
+      else if (real) preStill = r() < 0.1 ? r.u(0.9, 1.45) : r.u(2, 6); // 10%: 어드레스 짧게(감지 못함이 정상)
+      else preStill = r() < 0.4 ? r.u(1.6, 3) : r.u(0.3, 1.4);
+      var t0 = still(preStill * 1000);
+      var ts = t, lastEnd = 0;
+      for (var i = 0; i < acts.length; i++) if (acts[i].t1 <= ts && acts[i].t1 > lastEnd) lastEnd = acts[i].t1;
+      var quiet = (ts - lastEnd) / 1000; // 실제로 조용했던 시간 (앞의 기다림 포함)
+      var a = actSwing(ts, cls, real, r, tempo); acts.push(a);
+      var detectable = quiet >= 1.5 && cls !== 'chip' && a.peakTrue >= 250;
+      var L = label(Object.assign({ kind: kind, cls: cls, club: club, t0: ts, t1: a.t1, tPeak: a.tPeak, tImpact: a.tImpact, addrDur: Math.round(quiet * 100) / 100, preStill: Math.round(preStill * 100) / 100, peakTrue: Math.round(a.peakTrue), impA: Math.round(a.impA * 10) / 10, expectDetect: detectable, pos: pos.slice() }, info || {}));
+      if (real && r() < micP) audio.push({ t: a.tImpact + r.n(0, 20), level: Math.min(1, SW[cls].snd * r.u(0.6, 1.1) * 0.7), src: 'own' });
+      if (!real && a.impA > 0 && r() < 0.3) audio.push({ t: a.tImpact + r.n(0, 20), level: r.u(0.05, 0.12), src: 'brush' });
+      t = a.t1;
+      still((real ? r.u(0.8, 2.5) : r.u(0.4, 1.2)) * 1000); // 피니시 유지
+      return L;
+    }
+    function teeWait(dur) {
+      var t0 = t; still(dur, true);
+      // 같은 조 다른 사람 샷 소리
+      var k = Math.floor(r.u(1, 4)); for (var i = 0; i < k; i++) audio.push({ t: r.u(t0, t), level: r.u(0.2, 0.6), src: 'other' });
+      if (r() < 0.3) { var th = r.u(t0, Math.max(t0, t - 12000)); var h = actHandling(th, r); acts.push(h); label({ kind: 'handling', t0: h.t0, t1: h.t1 }); }
+      if (r() < 0.4) { var tb = r.u(t0, t); acts.push(actBump(tb, r, 'tap')); label({ kind: 'bump', t0: tb - 100, t1: tb + 100 }); }
+      label({ kind: 'wait', t0: t0, t1: t });
+    }
+
+    // 시작: 보정용 정지 5 s
+    still(5000); label({ kind: 'calib', t0: 0, t1: 5000 });
+    var pars = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 3, 4, 5, 4, 4, 3, 4, 5], holesMeta = [];
+    var hx = 0, hy = 0, hdir = 0;
+    var minutes = opts.minutes || 15, tEnd = 5000 + minutes * 60000;
+    function away(d, mode) { var a = r.u(0, 6.28); moveTo([pos[0] + d * Math.cos(a), pos[1] + d * Math.sin(a)], mode); }
+    var CLS = ['driver', 'wood', 'iron', 'iron', 'wedge', 'pitch'], CLUB = { driver: '1W', wood: '3W', iron: '7i', wedge: 'PW', pitch: '56' };
+    /* ---- 단일 상황 시나리오 (eval.js 상황별 정밀도/재현율) ---- */
+    if (scen === 'still') {          // 가만히 서 있기(+ 꼼지락·툭·폰 만지기·남의 타격음). 스윙 0 개가 정답
+      while (t < tEnd) teeWait(r.u(40, 120) * 1000);
+      nHoles = 0;
+    } else if (scen === 'practice') { // 연습 스윙만 (모두 어드레스 ≥1.5 s 로 감지기는 통과시킴 — 가장 어려운 경우). 공 안 침. 묻기 0 이 정답
+      while (t < tEnd) {
+        var cls0 = r.pick(CLS), n0 = 1 + Math.floor(r() * 3);
+        still(r.u(3, 15) * 1000, true);
+        for (var p0 = 0; p0 < n0; p0++) {
+          swing('practice', cls0, CLUB[cls0], {}, r.u(1.6, 4));
+          if (r() < 0.3) still(r.u(1.5, 5) * 1000);      // 30%: 연습 스윙 뒤에도 멈춰 서 있음(어려운 경우)
+          if (r() < 0.5) walkShort(r.u(800, 1500), 0.4);
+        }
+        away(r.u(30, 120), r() < 0.5 ? 'walk' : 'cart');   // 연습만 하고 자리를 떠남(공 쪽으로 걸어가며 연습 등)
+      }
+      nHoles = 0;
+    } else if (scen === 'strikes') {  // 실제 타격만 (연습 없음): 어드레스 → 샷 → 공 보기 → 떠남
+      while (t < tEnd) {
+        var cls1 = r.pick(CLS); still(r.u(5, 20) * 1000, true);
+        swing('shot', cls1, CLUB[cls1], {});
+        still(r.u(1.5, 4) * 1000); away(r.u(40, 180), r() < 0.5 ? 'walk' : 'cart');
+      }
+      nHoles = 0;
+    } else if (scen === 'walk') {     // 걷기 + 멈춤(정지 2–10 s 뒤 다시 걷기) 반복. 스윙 0 개가 정답
+      while (t < tEnd) { away(r.u(20, 120), 'walk'); still(r.u(2, 10) * 1000); if (r() < 0.3) walkShort(r.u(1000, 3000), r.u(0.4, 1.3)); }
+      nHoles = 0;
+    } else if (scen === 'cart') {     // 카트 타기 + 타고 내리기 + 정차. 스윙 0 개가 정답
+      while (t < tEnd) { away(r.u(80, 400), 'cart'); still(r.u(3, 30) * 1000, true); }
+      nHoles = 0;
+    }
+    for (var h = 0; h < nHoles; h++) {
+      var par = pars[h % pars.length], len = par === 3 ? r.u(130, 175) : par === 4 ? r.u(320, 390) : r.u(450, 510);
+      var tee = [hx, hy], dir = [Math.cos(hdir), Math.sin(hdir)], pin = [tee[0] + dir[0] * len, tee[1] + dir[1] * len];
+      holesMeta.push({ no: h + 1, par: par, distM: Math.round(len), tee: tee, pin: pin });
+      if (h > 0) moveTo(tee, r() < 0.5 ? 'cart' : 'walk');
+      teeWait(r.u(30, 150) * 1000 * waitScale);
+      var ball = tee.slice(), shotNo = 0, rem = len;
+      while (rem > 8 && shotNo < 8) {
+        shotNo++;
+        var club, cls, partial = null;
+        if (shotNo === 1 && par >= 4) club = '1W';
+        else if (rem <= 20) { club = '58'; partial = 'chip'; }
+        else if (rem <= 60) { club = '56'; partial = 'pitch'; }
+        else { club = '3W'; for (var i = ORDER.length - 1; i >= 1; i--) if (BAG[ORDER[i]] >= rem * 0.95) { club = ORDER[i]; break; } }
+        cls = clsOf(club, partial);
+        if (shotNo > 1) { moveTo([ball[0] + r.n(0, 0.5), ball[1] + r.n(0, 0.5)], r() < 0.5 ? 'cart' : 'walk'); still(r.u(10, 40) * 1000 * waitScale, true); }
+        if (shotNo === 1 && club === '1W') { var tu = actTeeUp(t, r); acts.push(tu); label({ kind: 'teeup', t0: tu.t0, t1: tu.t1 }); t = tu.t1; still(1500); }
+        // 연습 스윙 0–2 회
+        var np = r() < 0.25 ? 0 : r() < 0.7 ? 1 : 2;
+        for (var p = 0; p < np; p++) { swing('practice', cls, club, { hole: h + 1 }); }
+        if (np) walkShort(r.u(1000, 1800), 0.4); // 공 앞으로 2–3 걸음
+        var L = swing('shot', cls, club, { hole: h + 1, shotNo: shotNo, remBefore: Math.round(rem) });
+        // 공 날아감
+        var carry = partial ? rem * r.n(1, partial === 'chip' ? 0.25 : 0.12) : Math.min(rem * 1.08, BAG[club] * r.n(1, 0.07));
+        var toPin = [pin[0] - ball[0], pin[1] - ball[1]], ang = Math.atan2(toPin[1], toPin[0]) + r.n(0, 4) * D2R;
+        var nb = [ball[0] + carry * Math.cos(ang), ball[1] + carry * Math.sin(ang)];
+        L.ballFrom = ball.slice(); L.ballTo = nb.slice(); L.carry = Math.round(carry);
+        ball = nb; rem = Math.hypot(pin[0] - ball[0], pin[1] - ball[1]);
+        still(r.u(1.5, 4) * 1000); // 공 보기
+      }
+      // 그린: 퍼트
+      moveTo([ball[0], ball[1]], 'walk');
+      var nput = rem < 2 ? 1 : r() < 0.6 ? 2 : r() < 0.8 ? 1 : 3;
+      for (var q = 0; q < nput; q++) {
+        var t0 = still(r.u(2000, 4000)); var pu = actPutt(t, r); acts.push(pu); label({ kind: 'putt', t0: pu.t0, t1: pu.t1, hole: h + 1, addrDur: (t - t0) / 1000 }); t = pu.t1; still(r.u(1000, 2500));
+        if (q < nput - 1) walkShort(r.u(1500, 3000), 0.6);
+      }
+      // 다음 홀 티: 그린 옆 30–80 m
+      hdir += r.u(-2.2, 2.2); hx = pin[0] + r.u(20, 60) * Math.cos(hdir + 1.2); hy = pin[1] + r.u(20, 60) * Math.sin(hdir + 1.2);
+    }
+    still(3000);
+    var T = t;
+
+    /* ---- 샘플링 ---- */
+    acts.sort(function (a, b) { return a.t0 - b.t0; });
+    var R = rotMat(r), bias = [r.n(0, 1.2), r.n(0, 1.2), r.n(0, 1.2)], samples = [];
+    var dt = 1000 / dev.hz, ts = 0, ai = 0, active = [], sway = r.u(0, 6.28), nr = rng((opts.seed || 1) * 7919 + 13);
+    var pendingR = [];
+    while (ts < T) {
+      while (ai < acts.length && acts[ai].t0 <= ts + 50) { active.push(acts[ai]); ai++; }
+      var w = [3 * Math.sin(2 * Math.PI * 0.3 * ts / 1000 + sway), 2 * Math.sin(2 * Math.PI * 0.21 * ts / 1000), 1.5 * Math.sin(2 * Math.PI * 0.17 * ts / 1000 + 1)], l = [0, 0, 0];
+      for (var k = active.length - 1; k >= 0; k--) {
+        var A = active[k];
+        if (A.t1 < ts - 200) { if (A.newR) R = rotMat(r); active.splice(k, 1); continue; }
+        if (ts < A.t0 || ts > A.t1) continue;
+        var v = A.fn(ts); if (v) { w[0] += v[0]; w[1] += v[1]; w[2] += v[2]; l[0] += v[3]; l[1] += v[4]; l[2] += v[5]; }
+        if (A.burst && ts >= A.bt0 && ts - dev.lpMs <= A.bt1) { // 기기 저역통과: lpMs 동안 평균
+          var sx = 0, sy = 0, sz = 0, n = 0;
+          for (var u = ts - dev.lpMs; u <= ts; u += 0.5) { var bb = A.burst(u); if (bb) { sx += bb[0]; sy += bb[1]; sz += bb[2]; } n++; }
+          l[0] += sx / n; l[1] += sy / n; l[2] += sz / n;
+        }
+      }
+      var gw = mv(R, w), ga = mv(R, [l[0], l[1], l[2] + G0]);
+      var s = {
+        t: Math.round(ts * 100) / 100,
+        ax: ga[0] + nr.n(0, dev.accNoise), ay: ga[1] + nr.n(0, dev.accNoise), az: ga[2] + nr.n(0, dev.accNoise),
+        gx: gw[0] + bias[0] + nr.n(0, dev.gyroNoise), gy: gw[1] + bias[1] + nr.n(0, dev.gyroNoise), gz: gw[2] + bias[2] + nr.n(0, dev.gyroNoise)
+      };
+      if (dev.quant) { ['ax', 'ay', 'az'].forEach(function (c) { s[c] = Math.round(s[c] / dev.quant.g) * dev.quant.g; }); ['gx', 'gy', 'gz'].forEach(function (c) { s[c] = Math.round(s[c] / dev.quant.w) * dev.quant.w; }); }
+      ['gx', 'gy', 'gz'].forEach(function (c) { s[c] = Math.max(-2000, Math.min(2000, s[c])); }); // 자이로 ±2000 °/s 포화
+      samples.push(s);
+      var step = dt + nr.n(0, dev.jitterMs); if (nr() < dev.gapProb) step += nr.u(40, 120);
+      ts += Math.max(dt * 0.5, step);
+    }
+
+    /* ---- GPS (1 s 마다, 정확도 3–8 m, 10%는 11–20 m) ---- */
+    var gps = [], mi = 0, mlat = 111320, mlon = 111320 * Math.cos(origin.lat * D2R);
+    function posAt(tt) {
+      var p = null;
+      for (var j = 0; j < moves.length; j++) { var m = moves[j]; if (tt < m.t0) break; if (tt <= m.t1) { var f = (tt - m.t0) / (m.t1 - m.t0); return [m.a[0] + f * (m.b[0] - m.a[0]), m.a[1] + f * (m.b[1] - m.a[1])]; } p = m.b; }
+      return p || [0, 0];
+    }
+    for (var tg = 500; tg < T; tg += 1000) {
+      var acc = r() < 0.1 ? r.u(11, 20) : r.u(3, 8), pp = posAt(tg);
+      var e = pp[0] + r.n(0, acc / 2.5), nn = pp[1] + r.n(0, acc / 2.5);
+      gps.push({ t: tg, lat: origin.lat + nn / mlat, lon: origin.lon + e / mlon, acc: Math.round(acc * 10) / 10 });
+    }
+    function toLL(p) { return { lat: origin.lat + p[1] / mlat, lon: origin.lon + p[0] / mlon }; }
+    labels.forEach(function (L) { if (L.pos) L.posLL = toLL(L.pos); if (L.ballFrom) { L.ballFromLL = toLL(L.ballFrom); L.ballToLL = toLL(L.ballTo); } });
+    holesMeta.forEach(function (H) { H.teeLL = toLL(H.tee); H.pinLL = toLL(H.pin); });
+    labels.sort(function (a, b) { return a.t0 - b.t0; });
+    audio.sort(function (a, b) { return a.t - b.t; });
+    return {
+      meta: { synthetic: true, device: opts.device || 'phone60', deviceLabel: dev.label, seed: opts.seed || 1, scenario: scen, holes: holesMeta, durationS: Math.round(T / 1000), tempo: tempo, gyroBias: bias, origin: origin },
+      samples: samples, labels: labels, audio: audio, gps: gps
+    };
+  }
+
+  return { SCENARIOS: ['still', 'practice', 'strikes', 'walk', 'cart'], generate: generate, DEVICES: DEVICES, SW: SW, BAG: BAG, rng: rng };
+});
+
+</script>
+<script>/* ---- fake-sensor.js ---- */
+/* =====================================================================
+ * fake-sensor.js — 가짜 센서(시험): 합성 기록(synth.js)을 실제 시간(또는 n배속)으로 흘려줌
+ * ---------------------------------------------------------------------
+ * 기록 안의 t(ms) 를 "시작 시각 + t" (센서 시계: 배속이어도 압축하지 않음 — 스윙 길이가 그대로여야 감지기가 맞게 동작)
+ * 로 바꿔서 onSample 에 넘기고, 벽시계로는 speed 배 빨리 흘려 보냄 → 감지기·화면·확인 흐름을
+ * 실제 센서와 같은 길로 시험. GPS(onGps)와 마이크 단서(onAudio)도 같은 시계로 흘려 줌.
+ * 정답 라벨(labels)은 화면에 보이지 않고, 검토 화면의 「정답으로 자동 태그」에서만 씀.
+ * ===================================================================== */
+(function (root) {
+  'use strict';
+  var FakeSensor = {
+    /**
+     * opts: {trace, speed:1, onSample(s), onGps(fix), onAudio(cue), onEnd(), clock}
+     * 돌려줌: {stop(), hz(), progress(), t0, mapT(traceMs)->sensorMs, traceT(sensorMs)->traceMs}
+     */
+    start: function (opts) {
+      var tr = opts.trace, speed = opts.speed || 1, clock = opts.clock || function () { return performance.now(); };
+      var t0 = clock(), si = 0, gi = 0, ai = 0, stopped = false, times = [], timer = null;
+      var S = tr.samples, G = tr.gps || [], A = tr.audio || [];
+      function map(t) { return t0 + t; }   // 센서 시각(압축 안 함)
+      function tick() {
+        if (stopped) return;
+        var now = clock(), tt = (now - t0) * speed;
+        while (si < S.length && S[si].t <= tt) {
+          var s = S[si++], o = { t: map(s.t), ax: s.ax, ay: s.ay, az: s.az, gx: s.gx, gy: s.gy, gz: s.gz };
+          times.push(now); if (times.length > 120) times.shift();
+          opts.onSample && opts.onSample(o);
+        }
+        while (gi < G.length && G[gi].t <= tt) { var g = G[gi++]; opts.onGps && opts.onGps({ t: map(g.t), lat: g.lat, lon: g.lon, acc: g.acc }); }
+        while (ai < A.length && A[ai].t + 60 <= tt) { var a = A[ai++]; opts.onAudio && opts.onAudio({ t: map(a.t), level: a.level }); }
+        if (si >= S.length) { stopped = true; opts.onEnd && opts.onEnd(); return; }
+        timer = setTimeout(tick, 8);
+      }
+      timer = setTimeout(tick, 8);
+      return {
+        t0: t0, mapT: map, traceT: function (ts) { return ts - t0; }, speed: speed,
+        stop: function () { stopped = true; clearTimeout(timer); },
+        hz: function () { if (times.length < 5) return 0; var span = times[times.length - 1] - times[0]; return span > 0 ? (times.length - 1) * 1000 / span / speed : 0; },
+        progress: function () { return S.length ? si / S.length : 1; }
+      };
+    }
+  };
+  root.FakeSensor = FakeSensor;
+  if (typeof module === 'object' && module.exports) module.exports = FakeSensor;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* =====================================================================
+ * phone-test 앱: 센서 → SwingSeg.Detector → ShotDecider → ShotLog(질문·클럽·거리)
+ * 순서는 eval.js runTrace() 와 같음 (같은 모듈, 같은 호출 순서).
+ * 개인정보: 좌표는 메모리(APP.fixes, R.shots[].pos)에만. localStorage 에는 아무 기록도 남기지 않음.
+ * ===================================================================== */
+(function () {
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var SS = window.SwingSeg, SL = window.ShotLog;
+var wall = function () { return performance.now(); };
+
+var APP = {
+  src: 'phone', speed: 10, running: false, profile: 'pocket_phone',
+  cfg: null, det: null, dec: null, cal: null, calBuf: [], calStart: null, calTries: 0,
+  R: null, undo: [], fixes: [], gpsWatch: null, imu: null, mic: null, fake: null, trace: null,
+  lastSteps: 0, log: [], asks: 0, swings: 0, wbuf: [], lastS: null, t0: 0,
+  rec: null, recAnswers: [], askTimer: null, clubFor: null, taps: new SL.TapDecoder(), audioEl: null, wakeLock: null,
+  holeMetaIdx: 0
+};
+window.__APP = APP; // 시험(Playwright)·디버그용
+
+$('ver').textContent = 'swingseg v' + SS.VERSION;
+
+/* ---------------- 탭 ---------------- */
+document.querySelectorAll('.tab').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('.tab').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+    document.querySelectorAll('.panel').forEach(function (p) { p.hidden = p.id !== 'p-' + b.dataset.tab; });
+    render();
+  });
+});
+
+/* ---------------- 설정 UI ---------------- */
+var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (!window.WitBLE.isSupported()) { $('srcBle').disabled = true; }
+function srcHint() {
+  var h = {
+    phone: isIOS ? 'iPhone: 시작을 누르면 동작·방향 센서 허용을 묻습니다. 화면이 꺼지면 센서가 멈추니 주머니 모드를 쓰세요.' : 'Android Chrome: 권한 없이 약 60 Hz. 화면이 꺼지면 멈추니 주머니 모드를 쓰세요.',
+    ble: window.WitBLE.isSupported() ? 'WT9011DCL-BT50 을 켜고 시작 → 기기 목록에서 WT… 선택. 100 Hz 로 설정합니다.' : 'Web Bluetooth 없음 (iPhone Safari 는 지원 안 함). Android Chrome 에서 쓰세요.',
+    fake: '합성 기록을 실제 센서처럼 흘려보냅니다(책상 시험). 모든 숫자는 합성입니다.'
+  };
+  $('srcHint').textContent = h[APP.src];
+  $('fakeOpts').hidden = APP.src !== 'fake';
+}
+$('srcSeg').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b || b.disabled || APP.running) return;
+  APP.src = b.dataset.src;
+  $('srcSeg').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+  srcHint();
+});
+$('speedSeg').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  APP.speed = +b.dataset.speed;
+  $('speedSeg').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+});
+srcHint();
+
+function warn(msg) { var w = $('setupWarn'); w.hidden = !msg; w.textContent = msg || ''; }
+
+/* ---------------- 음성 · 미디어 버튼 ---------------- */
+function speak(text) {
+  if (!$('optVoice').checked || !window.speechSynthesis) return;
+  try {
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 1.05;
+    speechSynthesis.speak(u);
+  } catch (e) { }
+}
+function silentWavUrl() { // 1초 무음 WAV (8 kHz 8bit) — 미디어 세션 활성화용
+  var n = 8000, b = new Uint8Array(44 + n), dv = new DataView(b.buffer);
+  var w = function (o, s) { for (var i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); };
+  w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n, true);
+  for (var i = 0; i < n; i++) b[44 + i] = 128;
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function setupMedia() { // 반드시 사용자 탭 안에서 (iPhone 자동재생 규칙)
+  if (APP.audioEl) return;
+  var a = new Audio(silentWavUrl()); a.loop = true; a.volume = 0.01; APP.audioEl = a;
+  try { a.play().then(function () { a.pause(); }).catch(function () { }); } catch (e) { }
+  if ('mediaSession' in navigator) {
+    var tap = function () { if (APP.R && APP.R.pending) APP.taps.tap(wall()); };
+    var two = function () { if (APP.R && APP.R.pending) { APP.taps.tap(wall()); APP.taps.tap(wall()); } };
+    [['play', tap], ['pause', tap], ['stop', tap], ['nexttrack', two], ['previoustrack', two]].forEach(function (p) {
+      try { navigator.mediaSession.setActionHandler(p[0], p[1]); } catch (e) { }
+    });
+    try { navigator.mediaSession.metadata = new MediaMetadata({ title: '방금 공 친 게 맞나요?', artist: '1번 = 예 · 2번 = 아니요' }); } catch (e) { }
+  }
+  if (window.speechSynthesis) { try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { } }
+}
+function mediaOn(on) {
+  var a = APP.audioEl; if (!a || !$('optVoice').checked) return;
+  try { if (on) a.play().catch(function () { }); else a.pause(); } catch (e) { }
+}
+
+/* ---------------- 시작 / 멈춤 ---------------- */
+$('btnStart').addEventListener('click', function () {
+  // iPhone: 권한 요청은 탭 처리의 "첫 줄"에서 (await 앞)
+  var permP = APP.src === 'phone' ? window.PhoneIMU.requestPermission() : Promise.resolve('not-needed');
+  var oriP = (APP.src === 'phone' && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')
+    ? DeviceOrientationEvent.requestPermission().catch(function () { return 'denied'; }) : Promise.resolve('not-needed');
+  var bleP = APP.src === 'ble' ? window.WitBLE.connect({ rateHz: 100, onSample: onSample, onStatus: function (m) { $('stSub').textContent = m; } }) : null;
+  var micP = $('optMic').checked && APP.src !== 'fake' ? window.MicCue.start(function (c) { if (APP.det) APP.det.pushAudioCue(c); }) : null;
+  setupMedia();
+  warn('');
+  $('btnStart').disabled = true;
+  Promise.all([permP, oriP]).then(function (r) {
+    if (r[0] === 'denied') throw new Error('동작 센서 허용이 거절됐습니다. iPhone 설정 → Safari → 동작 및 방향 접근을 켜고 페이지를 새로 고치세요.');
+    return bleP ? bleP.then(function (api) { APP.imu = api; }) : null;
+  }).then(function () {
+    if (micP) return micP.then(function (m) { APP.mic = m; }).catch(function () { warn('마이크를 쓸 수 없어 마이크 단서 없이 진행합니다.'); $('optMic').checked = false; });
+  }).then(function () { begin(); }).catch(function (e) {
+    $('btnStart').disabled = false; warn(e && e.message ? e.message : String(e));
+  });
+});
+
+function begin() {
+  APP.profile = APP.src === 'ble' || (APP.src === 'fake' && $('fakeDev').value === 'ext100') ? 'pocket_ext' : 'pocket_phone';
+  APP.cfg = SS.makeConfig(APP.profile);
+  APP.det = new SS.Detector(APP.cfg, null); APP.dec = new SS.ShotDecider(APP.cfg);
+  var micOn = !!APP.mic || (APP.src === 'fake' && $('optMic').checked);
+  APP.det.setMic(micOn); APP.dec.setMic(micOn);
+  APP.cal = null; APP.calBuf = []; APP.calStart = null; APP.calTries = 0; APP.lastSteps = 0; APP.fixes = []; APP.wbuf = [];
+  APP.log = []; APP.asks = 0; APP.swings = 0; APP.undo = []; APP.recAnswers = [];
+  APP.R = SL.createRound({}); APP.t0 = wall();
+  APP.rec = $('optRec').checked ? { samples: [], audio: [], max: 20 * 60 * (APP.profile === 'pocket_ext' ? 100 : 60) } : null;
+  APP.running = true;
+  if (APP.src === 'phone') {
+    if (!window.PhoneIMU.isSupported()) { warn('이 브라우저에는 동작 센서가 없습니다.'); }
+    APP.imu = window.PhoneIMU.start(onSample);
+  } else if (APP.src === 'fake') {
+    var tr = window.Synth.generate({ device: $('fakeDev').value, seed: 7, scenario: $('fakeScen').value, minutes: 6, micDetectProb: 0.9 });
+    APP.trace = tr; APP.holeMetaIdx = 0;
+    APP.fake = window.FakeSensor.start({
+      trace: tr, speed: APP.speed, onSample: onSample,
+      onGps: function (g) { if ($('optGps').checked) onFix(g); },
+      onAudio: function (c) { if (micOn) { APP.det.pushAudioCue(c); if (APP.rec) APP.rec.audio.push({ t: c.t, level: c.level }); } },
+      onEnd: function () { flushEnd(); $('progress').textContent = '재생 끝'; }
+    });
+  }
+  if ($('optGps').checked && APP.src !== 'fake' && navigator.geolocation) {
+    APP.gpsWatch = navigator.geolocation.watchPosition(function (p) {
+      onFix({ t: wall(), lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy });
+    }, function (err) { $('kvGps').textContent = '없음'; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+  }
+  startHoleFromUI();
+  $('chipSrc').textContent = APP.src === 'phone' ? '휴대폰' : APP.src === 'ble' ? 'WT9011' : '가짜 센서';
+  $('chipSrc').className = 'chip on';
+  $('btnStop').disabled = false;
+  $('setupCard').querySelectorAll('input,select,button').forEach(function (x) { x.disabled = true; });
+  $('setupCard').hidden = true; window.scrollTo(0, 0);   // 작은 화면: 실행 중엔 상태·홀·추천이 먼저 보이게
+  requestWake();
+  render();
+}
+
+function stop() {
+  APP.running = false;
+  try { APP.imu && APP.imu.stop(); } catch (e) { }
+  try { APP.fake && APP.fake.stop(); } catch (e) { }
+  try { APP.mic && APP.mic.stop(); } catch (e) { }
+  if (APP.gpsWatch !== null && navigator.geolocation) navigator.geolocation.clearWatch(APP.gpsWatch);
+  APP.gpsWatch = null; APP.imu = null; APP.fake = null; APP.mic = null;
+  flushEnd();
+  $('btnStop').disabled = true; $('chipSrc').textContent = '멈춤'; $('chipSrc').className = 'chip';
+  $('setupCard').querySelectorAll('input,select,button').forEach(function (x) { x.disabled = false; });
+  if (!window.WitBLE.isSupported()) $('srcBle').disabled = true;
+  $('setupCard').hidden = false;
+  $('btnStart').textContent = '새로 시작';
+  releaseWake(); render();
+}
+$('btnStop').addEventListener('click', stop);
+function flushEnd() { if (APP.dec) handleAsks(APP.dec.flush()); }
+
+/* ---------------- 화면 켜둠 · 주머니 모드 ---------------- */
+function requestWake() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { APP.wakeLock = l; }).catch(function () { }); } catch (e) { } }
+function releaseWake() { try { APP.wakeLock && APP.wakeLock.release(); } catch (e) { } APP.wakeLock = null; }
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && APP.running) requestWake(); });
+$('btnPocket').addEventListener('click', function () { $('pocket').hidden = false; requestWake(); });
+var lastPocketTap = 0;
+$('pocket').addEventListener('click', function () { var n = wall(); if (n - lastPocketTap < 450) $('pocket').hidden = true; lastPocketTap = n; });
+
+/* ---------------- 센서 흐름 ---------------- */
+function onFix(g) {
+  APP.fixes.push(g);
+  var lim = g.t - 15 * 60000; while (APP.fixes.length && APP.fixes[0].t < lim) APP.fixes.shift(); // 메모리에만, 15분치
+  if (APP.dec) handleAsks(APP.dec.onGps(g, g.t));
+}
+
+function onSample(s) {
+  if (!APP.running) return;
+  var cfg = APP.cfg;
+  APP.lastS = s;
+  if (APP.rec && APP.rec.samples.length < APP.rec.max) APP.rec.samples.push({ t: Math.round((s.t - APP.t0) * 10) / 10, ax: +s.ax.toFixed(3), ay: +s.ay.toFixed(3), az: +s.az.toFixed(3), gx: +s.gx.toFixed(2), gy: +s.gy.toFixed(2), gz: +s.gz.toFixed(2) });
+  /* 보정: 시작 1초 뒤부터 CAL_S 초. 움직이면 1초씩 밀어서 다시 (최대 15번) */
+  if (!APP.cal) {
+    if (APP.calStart === null) APP.calStart = s.t + 1000;
+    if (s.t >= APP.calStart) APP.calBuf.push(s);
+    if (s.t >= APP.calStart + cfg.CAL_S * 1000) {
+      var c = SS.calibrate(APP.calBuf, cfg);
+      if (c.ok) { APP.cal = c; APP.det.setCalibration(c); addLog('cal', '보정 완료 · 자이로 영점 ' + c.bias.map(function (v) { return v.toFixed(1); }).join('/') + ' °/s · ' + c.hz.toFixed(0) + ' Hz'); }
+      else if (++APP.calTries >= 15) { APP.cal = { ok: false, reason: c.reason }; addLog('cal', '보정 실패(' + c.reason + ') → 영점 없이 진행'); }
+      else { APP.calStart = s.t; APP.calBuf = []; }
+    }
+  }
+  var evs = APP.det.push(s);
+  for (var i = 0; i < evs.length; i++) onDetEvent(evs[i]);
+  if (APP.det.steps.total !== APP.lastSteps) { APP.lastSteps = APP.det.steps.total; handleAsks(APP.dec.onSteps(APP.lastSteps, s.t)); }
+  APP.wbuf.push({ t: s.t, w: APP.det.buf.length ? APP.det.buf[APP.det.buf.length - 1].w : 0 });
+  var lim = s.t - 6000; while (APP.wbuf.length && APP.wbuf[0].t < lim) APP.wbuf.shift();
+}
+
+function onDetEvent(e) {
+  if (e.type === 'swing') {
+    APP.swings++;
+    var pos = SS.averagePosition(APP.fixes, e.addr.t0, e.addr.t1, APP.cfg);
+    var asks = APP.dec.onSwing(e, pos, APP.det.steps.total);
+    addLog('swing', e);
+    handleAsks(asks);
+  } else addLog('reject', e);
+}
+
+/* ---------------- 질문 ---------------- */
+function handleAsks(list) {
+  if (!list || !list.length) return;
+  list.forEach(function (a) {
+    APP.asks++;
+    var sw = a.swing, R = APP.R;
+    maybeAdvanceHoleFake(sw.pos);
+    addLog('ask', a);
+    var s = SL.propose(R, { id: sw.id, tPeak: sw.tPeak, score: a.score, cues: sw.cues, retro: a.when === 'leave' }, sw.pos, wall());
+    s.when = a.when; s.addrDur = sw.addr ? sw.addr.dur : null; s.jerkRatio = sw.jerkRatio; s.mic = sw.mic || null; s.leaveBy = a.by || null;
+    showAsk(s);
+  });
+  render();
+}
+
+function showAsk(s) {
+  $('askPane').hidden = false; $('clubPane').hidden = true; $('askBg').hidden = false; $('pocket').hidden = true; document.body.classList.add('sheet-open');
+  var why = [];
+  if (s.when === 'leave') why.push('자리를 떠나서 묻는 중 — 그 자리 마지막 스윙(' + Math.max(0, Math.round((APP.lastS ? APP.lastS.t - s.t : 0) / 1000)) + '초 전)');
+  else why.push('스윙 직후');
+  if (s.mic) why.push('「딱」 들림 (' + (s.mic.dt > 0 ? '+' : '') + s.mic.dt + ' ms)');
+  why.push('충격 ' + (s.jerkRatio || 0).toFixed(1) + '배');
+  if (s.addrDur) why.push('어드레스 ' + s.addrDur.toFixed(1) + '초');
+  $('askWhy').textContent = why.join(' · ') + ' · 점수 ' + (s.score || 0).toFixed(2);
+  $('askPos').innerHTML = posText(s);
+  s.tAsk = wall();
+  mediaOn(true);
+  speak('방금 공 친 게 맞나요? 맞으면 버튼 한 번, 아니면 두 번.');
+  if (APP.src === 'fake' && $('autoAns').checked) autoAnswer(s);
+}
+function posText(s) {
+  var p = s.pos;
+  if (!p) return '<b>위치 없음</b> — GPS 를 받지 못해 이 샷으로는 거리를 잴 수 없습니다.';
+  return '<b>대기 위치</b> = 어드레스 정지 ' + (s.addrDur ? s.addrDur.toFixed(1) + '초' : '') + ' (앞뒤 2초 포함) 동안 받은 GPS ' + p.n + '개의 정확도 가중 평균 · ±' + p.acc + ' m' +
+    (p.bad ? ' <b style="color:var(--warn)">부정확(&gt;10 m) — 이 위치로 잰 거리는 클럽 평균에서 뺍니다</b>' : '') + '. 좌표는 메모리에만 있습니다.';
+}
+function hideSheet() { $('askBg').hidden = true; document.body.classList.remove('sheet-open'); mediaOn(false); }
+
+function answerYes(via) {
+  var R = APP.R; if (!R.pending) return;
+  var id = R.pending, res = null;
+  act('예 · 샷 #' + id, [id], function () { res = SL.answer(R, true, wall(), via || 'tap'); });
+  APP.recAnswers.push({ t: SL.getShot(R, id).t - APP.t0, yes: true });
+  if (res && res.prevDist && res.prevDist.dist !== null && res.prevDist.dist !== undefined) {
+    toast('이전 샷(' + (res.prevDist.club ? SL.clubLabel(res.prevDist.club) : '클럽 미정') + ') 거리 ' + res.prevDist.dist + ' m 기록' + (res.prevDist.flag === 'gps_bad' ? ' (부정확)' : ''), true);
+  }
+  openClubPicker(id, res ? res.suggestions : []);
+  speak('클럽을 골라 주세요');
+  render();
+}
+function answerNo(via) {
+  var R = APP.R; if (!R.pending) return;
+  var id = R.pending;
+  act('아니요 · 샷 #' + id + ' 버림', [id], function () { SL.answer(R, false, wall(), via || 'tap'); });
+  APP.recAnswers.push({ t: SL.getShot(R, id).t - APP.t0, yes: false });
+  hideSheet(); speak('알겠어요. 세지 않을게요.'); toast('샷 #' + id + ' 버림', true); render();
+}
+$('btnYes').addEventListener('click', function () { answerYes('tap'); });
+$('btnNo').addEventListener('click', function () { answerNo('tap'); });
+
+function openClubPicker(id, sugg) {
+  APP.clubFor = id;
+  var s = SL.getShot(APP.R, id), H = holeOf(s);
+  $('askPane').hidden = true; $('clubPane').hidden = false; $('askBg').hidden = false; document.body.classList.add('sheet-open');
+  var rem = H ? SL.remainingAt(APP.R, H, s.pos) : null;
+  $('clubWhy').textContent = (H ? 'H' + H.no + ' · ' : '') + (rem !== null && rem !== undefined ? '핀까지 약 ' + Math.round(rem) + ' m · ' : '') + '추천 먼저';
+  if (!sugg || !sugg.length) sugg = SL.suggestClubs(APP.R, s.pos, s);
+  $('clubSugg').innerHTML = sugg.map(function (c) { return '<button class="btn pri" data-club="' + c + '">' + SL.clubLabel(c) + '</button>'; }).join('');
+  $('clubAll').innerHTML = APP.R.bag.map(function (b) { return '<button class="btn" data-club="' + b.c + '">' + SL.clubLabel(b.c) + '</button>'; }).join('');
+}
+function pickClub(c) {
+  var id = APP.clubFor; if (!id) return;
+  var rec = null;
+  act('클럽 ' + SL.clubLabel(c) + ' · 샷 #' + id, [id], function () { rec = SL.setClub(APP.R, id, c, wall()); });
+  APP.clubFor = null; hideSheet();
+  if (rec) { showRec(rec); speak(rec.text); }
+  render();
+}
+$('clubSugg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) pickClub(b.dataset.club); });
+$('clubAll').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) pickClub(b.dataset.club); });
+$('btnClubLater').addEventListener('click', function () { APP.clubFor = null; hideSheet(); toast('클럽은 「샷 기록」에서 고를 수 있어요', false); });
+function showRec(rec) {
+  var b = $('recBox'); b.hidden = false;
+  b.innerHTML = rec.next ? '다음 클럽 <b>' + SL.clubLabel(rec.next) + '</b><br><span class="hint">' + SL.clubLabel(rec.club) + ' 평균 ' + rec.avg + ' m 만큼 핀 쪽으로 갔다고 보면 남은 거리 약 ' + rec.remAfter + ' m</span>'
+    : SL.clubLabel(rec.club) + ' 기록했어요';
+}
+
+/* 20초 무응답 → 확인 필요 · 이어폰 누름 해석 */
+setInterval(function () {
+  var R = APP.R; if (!R) return;
+  if (R.pending) {
+    var s = SL.getShot(R, R.pending), left = R.cfg.CONFIRM_TIMEOUT_S * 1000 - (wall() - (s.tAsk || wall()));
+    $('askCd').style.width = Math.max(0, left / (R.cfg.CONFIRM_TIMEOUT_S * 10)) + '%';
+    if (left <= 0) {
+      var id = R.pending;
+      act('확인 필요 · 샷 #' + id, [id], function () { SL.timeout(R, wall()); });
+      hideSheet(); speak('나중에 확인할게요'); toast('샷 #' + id + ' 「확인 필요」로 남김', true); render();
+    }
+    var n = APP.taps.poll(wall());
+    if (n === 1) answerYes('button'); else if (n >= 2) answerNo('button');
+  }
+}, 100);
+
+/* 가짜 센서: 정답 라벨로 자동 답 */
+function labelFor(s) {
+  if (!APP.trace || !APP.fake) return null;
+  var tt = APP.fake.traceT(s.t), best = null, bd = 400;
+  APP.trace.labels.forEach(function (l) { if ((l.kind === 'shot' || l.kind === 'practice') && Math.abs(l.tPeak - tt) < bd) { bd = Math.abs(l.tPeak - tt); best = l; } });
+  return best;
+}
+function autoAnswer(s) {
+  var id = s.id;
+  setTimeout(function () {
+    if (APP.R.pending !== id) return;
+    var l = labelFor(s);
+    if (l && l.kind === 'shot') { answerYes('auto'); setTimeout(function () { if (APP.clubFor === id) pickClub(APP.R.bag.some(function (b) { return b.c === l.club; }) ? l.club : '7i'); }, 900); }
+    else answerNo('auto');
+  }, 1200);
+}
+
+/* ---------------- 홀 ---------------- */
+function holeOf(s) { var H = null; APP.R.holes.forEach(function (h) { if (h.no === s.hole) H = h; }); return H; }
+function startHoleFromUI() {
+  var R = APP.R, m = APP.trace && APP.trace.meta.holes && APP.trace.meta.holes[APP.holeMetaIdx];
+  if (APP.src === 'fake' && m) { $('hPar').value = String(m.par); $('hDist').value = String(m.distM); }
+  SL.startHole(R, { no: R.holes.length + 1, par: +$('hPar').value, distM: +$('hDist').value, pin: m ? m.pinLL : null, tee: m ? m.teeLL : null }, wall());
+}
+function maybeAdvanceHoleFake(pos) {
+  if (APP.src !== 'fake' || !APP.trace) return;
+  var nx = APP.trace.meta.holes[APP.holeMetaIdx + 1];
+  if (nx && SL.shouldAdvanceHole(APP.R, pos, nx.teeLL, 30)) {
+    SL.endHole(APP.R, APP.trace.meta.holes[APP.holeMetaIdx].pinLL, wall());
+    APP.holeMetaIdx++; startHoleFromUI(); toast('다음 홀 티에서 첫 스윙 → H' + SL.curHole(APP.R).no, false);
+  }
+}
+$('hPar').addEventListener('change', function () { var H = APP.R && SL.curHole(APP.R); if (H) { act('파 ' + this.value, [], function () { H.par = +$('hPar').value; }); render(); } });
+$('hDist').addEventListener('change', function () { var H = APP.R && SL.curHole(APP.R); if (H) { act('홀 거리 ' + this.value + ' m', [], function () { H.distM = +$('hDist').value; }); render(); } });
+$('btnPutt').addEventListener('click', function () { if (!APP.R) return; act('퍼트 +1', [], function () { SL.addPutt(APP.R, 1, wall()); }); render(); });
+$('btnPuttMinus').addEventListener('click', function () { if (!APP.R) return; act('퍼트 −1', [], function () { SL.addPutt(APP.R, -1, wall()); }); render(); });
+$('btnManual').addEventListener('click', function () {
+  if (!APP.R) return; var s = null;
+  act('샷 손으로 추가', [], function () { s = SL.addManualShot(APP.R, { t: APP.lastS ? APP.lastS.t : wall(), pos: null }, wall()); });
+  openClubPicker(s.id, null); render();
+});
+$('btnNextHole').addEventListener('click', function () {
+  if (!APP.R) return; var r = null;
+  act('홀 끝 · 다음 홀', [], function () {
+    var m = APP.trace && APP.trace.meta.holes[APP.holeMetaIdx];
+    r = SL.endHole(APP.R, m ? m.pinLL : null, wall());
+    if (APP.trace) APP.holeMetaIdx++;
+    startHoleFromUI();
+  });
+  if (r && r.last && r.last.dist !== null) toast('H' + r.hole.no + ' ' + r.strokes + '타 · 마지막 샷 ' + r.last.dist + ' m' + (r.last.flag === 'estimated' ? '(추정)' : ''), true);
+  render();
+});
+
+/* ---------------- 되돌리기 (모든 동작) ---------------- */
+function clone(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
+/** fn 을 실행하고 되돌릴 정보를 쌓는다. ids = 바뀌는 샷 id 들 */
+function act(label, ids, fn) {
+  var R = APP.R;
+  var before = { holes: clone(R.holes), hi: R.hi, pending: R.pending, nextId: R.nextId, shots: ids.map(function (id) { return clone(SL.getShot(R, id)); }), fpLen: R.falsePos.length };
+  fn();
+  before.holesAfter = R.holes.length;
+  before.created = R.shots.filter(function (s) { return s.id >= before.nextId; }).map(function (s) { return s.id; });
+  APP.undo.push({ label: label, b: before });
+}
+function undo() {
+  var u = APP.undo.pop(); if (!u) return;
+  var R = APP.R, b = u.b;
+  var later = R.holes.slice(b.holesAfter);          // 이 동작 뒤에 (자동으로) 생긴 홀은 남김
+  R.holes = b.holes.concat(later);                   // 이 동작이 만든 홀은 지움
+  R.hi = later.length ? R.holes.length - 1 : b.hi;
+  R.shots = R.shots.filter(function (s) { return b.created.indexOf(s.id) < 0; });
+  b.shots.forEach(function (old) { if (!old) return; for (var i = 0; i < R.shots.length; i++) if (R.shots[i].id === old.id) R.shots[i] = old; });
+  var ids = b.shots.map(function (s) { return s && s.id; });
+  R.falsePos = R.falsePos.filter(function (f) { return ids.indexOf(f.shot) < 0; });
+  if (b.pending !== R.pending) {
+    if (b.pending && !R.pending) { R.pending = b.pending; var s = SL.getShot(R, b.pending); if (s) { s.status = 'pending'; showAsk(s); } }
+    else if (b.pending && R.pending) { var s2 = SL.getShot(R, b.pending); if (s2) s2.status = 'review'; }
+  }
+  if (APP.clubFor && !SL.getShot(R, APP.clubFor)) { APP.clubFor = null; hideSheet(); }
+  if (APP.clubFor && b.created.indexOf(APP.clubFor) >= 0) { APP.clubFor = null; hideSheet(); }
+  R.events.push({ type: 'undo', label: u.label, t: wall() });
+  $('recBox').hidden = true;
+  toast('되돌림: ' + u.label, false); render();
+}
+$('btnUndo').addEventListener('click', undo);
+$('toastUndo').addEventListener('click', function () { $('toast').hidden = true; undo(); });
+var toastTimer = null;
+function toast(msg, withUndo) {
+  $('toastMsg').textContent = msg; $('toastUndo').hidden = !withUndo; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { $('toast').hidden = true; }, 6000);
+}
+
+/* ---------------- 질문 시험 버튼 (센서 없이 흐름만) ---------------- */
+$('btnTestAsk').addEventListener('click', function () {
+  if (!APP.R) { warn('먼저 시작을 누르세요.'); return; }
+  var t = APP.lastS ? APP.lastS.t : wall();
+  var pos = SS.averagePosition(APP.fixes, t - 3000, t, APP.cfg);
+  var fake = { id: 'T' + Date.now(), tPeak: t, cues: { jerk: 0, addr: 0, mic: null, walk: null }, jerkRatio: 0, addr: { dur: 0 }, pos: pos };
+  handleAsks([{ type: 'ask', when: 'impact', swing: fake, score: 0 }]);
+});
+
+/* ---------------- 기록 로그 ---------------- */
+function addLog(kind, e) {
+  var tt = APP.lastS ? (APP.lastS.t - APP.t0) / 1000 : 0;
+  APP.log.unshift({ kind: kind, t: tt, e: e });
+  if (APP.log.length > 300) APP.log.length = 300;
+}
+function fmtT(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+
+/* ---------------- 내보내기 (좌표 없음) ---------------- */
+function download(name, text, type) {
+  try {
+    var url = URL.createObjectURL(new Blob([text], { type: type }));
+    var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    $('expMsg').textContent = name + ' 내보냄 (' + text.length + ' 바이트, 좌표 없음)';
+  } catch (e) { $('expMsg').textContent = '내보내기 실패: ' + e.message; }
+}
+/** 공개 규칙: 거리 + 클럽만 */
+function exportDistClub() {
+  var R = APP.R; if (!R) return null;
+  SL.computeDistances(R); var st = SL.clubStats(R);
+  return {
+    app: 'phone-test', swingseg: SS.VERSION, synthetic: APP.src === 'fake', coordsIncluded: false,
+    holes: R.holes.map(function (H) { return { hole: H.no, par: H.par, distM: H.distM, strokes: SL.strokes(R, H), putts: H.putts }; }),
+    shots: R.shots.filter(function (s) { return s.status !== 'rejected'; }).map(function (s) { return { hole: s.hole, club: s.club, distM: s.dist === undefined ? null : s.dist, distFlag: s.distFlag || null, status: s.status, manual: !!s.manual }; }),
+    clubs: Object.keys(st).map(function (k) { return { club: k, avgM: st[k].avg, n: st[k].n }; })
+  };
+}
+window.__exportDistClub = exportDistClub;
+$('btnExpJson').addEventListener('click', function () { var d = exportDistClub(); if (d) download('shots-dist-club.json', JSON.stringify(d, null, 1), 'application/json'); });
+$('btnExpCsv').addEventListener('click', function () {
+  var d = exportDistClub(); if (!d) return;
+  var rows = ['hole,club,dist_m,flag,status'].concat(d.shots.map(function (s) { return [s.hole, s.club || '', s.distM === null ? '' : s.distM, s.distFlag || '', s.status].join(','); }));
+  download('shots-dist-club.csv', rows.join('\n'), 'text/csv');
+});
+$('btnExpDet').addEventListener('click', function () {
+  var keep = ['type', 'reason', 'id', 'peakW', 'dtFromAddr', 'halfWidth', 'backswing', 'revCos', 'stepsPost', 'repeatPeaks', 'walking', 'jerkPeak', 'jerkBase', 'jerkRatio', 'score', 'postStill', 'decision', 'askWhen', 'askScore'];
+  var ev = APP.log.filter(function (l) { return l.kind === 'swing' || l.kind === 'reject'; }).map(function (l) {
+    var o = { tS: Math.round(l.t * 10) / 10, addrS: l.e.addr ? l.e.addr.dur : null, cues: l.e.cues, mic: l.e.mic || null }; keep.forEach(function (k) { if (l.e[k] !== undefined) o[k] = l.e[k]; }); return o;
+  });
+  var ans = APP.R ? APP.R.shots.map(function (s) { return { swingId: s.swingId, status: s.status, club: s.club }; }) : [];
+  download('swing-features.json', JSON.stringify({ swingseg: SS.VERSION, profile: APP.profile, coordsIncluded: false, events: ev.reverse(), answers: ans }, null, 1), 'application/json');
+});
+$('btnExpRaw').addEventListener('click', function () {
+  if (!APP.rec) { $('expMsg').textContent = '「센서 원본 기록」을 켜고 시작해야 합니다.'; return; }
+  var labels = APP.recAnswers.map(function (a) { return { kind: a.yes ? 'shot' : 'practice', tPeak: Math.round(a.t), source: 'user_answer' }; });
+  download('sensor-raw.json', JSON.stringify({ meta: { synthetic: APP.src === 'fake', profile: APP.profile, swingseg: SS.VERSION, note: 'IMU + 마이크 단서 시각만. 위치 없음.' }, samples: APP.rec.samples, audio: APP.rec.audio, labels: labels, gps: [] }), 'application/json');
+});
+
+/* ---------------- 그리기 ---------------- */
+function drawSpark() {
+  var cv = $('spark'), ctx = cv.getContext('2d'), W = cv.width, Hh = cv.height, b = APP.wbuf;
+  ctx.clearRect(0, 0, W, Hh);
+  var css = getComputedStyle(document.documentElement), acc = css.getPropertyValue('--acc').trim() || '#0f6b3e', sub = css.getPropertyValue('--sub').trim() || '#888';
+  var maxW = 800, y = function (w) { return Hh - 4 - (Math.min(w, maxW) / maxW) * (Hh - 8); };
+  ctx.strokeStyle = sub; ctx.globalAlpha = 0.5; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+  [APP.cfg ? APP.cfg.STILL_GYRO_DPS : 30, APP.cfg ? APP.cfg.PEAK_MIN_DPS : 250].forEach(function (v) { ctx.beginPath(); ctx.moveTo(0, y(v)); ctx.lineTo(W, y(v)); ctx.stroke(); });
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  if (b.length < 2) return;
+  var tEnd = b[b.length - 1].t, t0 = tEnd - 6000;
+  ctx.strokeStyle = acc; ctx.lineWidth = 2; ctx.beginPath();
+  for (var i = 0; i < b.length; i++) { var x = (b[i].t - t0) / 6000 * W; if (i) ctx.lineTo(x, y(b[i].w)); else ctx.moveTo(x, y(b[i].w)); }
+  ctx.stroke();
+}
+function render() {
+  var R = APP.R, st = APP.det ? APP.det.state() : null;
+  var hz = APP.imu && APP.imu.hz ? APP.imu.hz() : APP.fake ? APP.fake.hz() : 0;
+  $('chipHz').textContent = hz ? Math.round(hz) + ' Hz' : '— Hz';
+  $('chipHz').className = 'chip' + (hz ? (hz < 40 ? ' warn' : ' on') : '');
+  if (st && APP.running) {
+    var big, sub = '';
+    if (!APP.cal) { big = '보정 중'; sub = '3초 가만히 두세요'; }
+    else if (R && R.pending) { big = '질문 중'; }
+    else if (st.candidate) { big = '스윙?'; sub = '판정 중'; }
+    else if (st.walking) { big = '걷는 중'; }
+    else if (st.atAddress) { big = '어드레스 ✓'; sub = '정지 ' + st.stillDur.toFixed(1) + '초'; }
+    else if (st.stillDur > 0.3) { big = '정지 ' + st.stillDur.toFixed(1) + '초'; sub = '1.5초 이상이면 어드레스'; }
+    else { big = '움직임'; }
+    if (APP.cal && APP.cal.ok === false) sub += ' · 보정 실패(영점 없음)';
+    $('stBig').textContent = big; $('stSub').textContent = sub;
+    $('kvW').textContent = Math.round(st.w) + ' °/s';
+    $('meterW').style.width = Math.min(100, st.w / 8) + '%';
+    $('kvStill').textContent = st.stillDur.toFixed(1) + ' s';
+    $('kvSteps').textContent = st.steps;
+  } else if (!APP.running && APP.R) { $('stBig').textContent = '멈춤'; }
+  $('kvSwings').textContent = APP.swings; $('kvAsks').textContent = APP.asks;
+  var lf = APP.fixes[APP.fixes.length - 1];
+  $('kvGps').textContent = lf ? '±' + Math.round(lf.acc) + ' m' : ($('optGps').checked ? '대기' : '끔');
+  if (APP.fake) $('progress').textContent = '재생 ' + Math.round(APP.fake.progress() * 100) + '% · ' + APP.speed + '× · 합성(' + $('fakeScen').value + ')';
+  drawSpark();
+  if (!R) return;
+  var H = SL.curHole(R);
+  if (H) {
+    $('hNo').textContent = 'H' + H.no; $('hPar').value = String(H.par); if (document.activeElement !== $('hDist')) $('hDist').value = H.distM || '';
+    var nRev = R.shots.filter(function (s) { return s.hole === H.no && s.status === 'review'; }).length;
+    $('hStrokes').textContent = SL.strokes(R, H);
+    $('hSub').textContent = '확정 ' + SL.holeShots(R, H, false).length + ' · 퍼트 ' + H.putts + (nRev ? ' · 확인 필요 ' + nRev : '') + (H.pin ? ' · 핀 좌표 있음(합성)' : ' · 핀 좌표 없음 → 홀 거리로 추정');
+  }
+  var u = APP.undo[APP.undo.length - 1];
+  $('btnUndo').disabled = !u; $('undoLabel').textContent = u ? '마지막: ' + u.label : '';
+  if (!$('p-shots').hidden) renderShots();
+  if (!$('p-clubs').hidden) renderClubs();
+  if (!$('p-log').hidden) renderLog();
+}
+var ST_LABEL = { confirmed: '확정', review: '확인 필요', rejected: '아님', pending: '질문 중' };
+function renderShots() {
+  var R = APP.R; SL.computeDistances(R);
+  if (!R.shots.length) { $('shotList').innerHTML = '<p class="hint">아직 없음</p>'; return; }
+  $('shotList').innerHTML = R.shots.slice().reverse().map(function (s) {
+    var acts = '';
+    if (s.status === 'review') acts = '<button class="btn sm" data-act="rev-yes" data-id="' + s.id + '">예(샷)</button> <button class="btn sm bad" data-act="rev-no" data-id="' + s.id + '">아니요</button>';
+    else if (s.status === 'confirmed') acts = '<button class="btn sm" data-act="club" data-id="' + s.id + '">클럽</button> <button class="btn sm bad" data-act="rev-no" data-id="' + s.id + '">샷 아님</button>';
+    else if (s.status === 'rejected') acts = '<button class="btn sm" data-act="rev-yes" data-id="' + s.id + '">샷 맞음</button>';
+    var p = s.pos ? (s.pos.bad ? ' · 위치 부정확 ±' + s.pos.acc + ' m' : ' · 위치 ±' + s.pos.acc + ' m') : ' · 위치 없음';
+    return '<div class="shot"><span class="no">#' + s.id + '</span><div class="grow"><div><span class="st ' + s.status + '">' + ST_LABEL[s.status] + '</span> H' + s.hole + ' · ' + (s.club ? SL.clubLabel(s.club) : '클럽 미정') + ' · ' + (s.dist !== null && s.dist !== undefined ? s.dist + ' m' + (s.distFlag === 'estimated' ? '(추정)' : s.distFlag === 'gps_bad' ? '(부정확)' : '') : '거리 —') + '</div>' +
+      '<div class="meta">' + (s.manual ? '손으로 추가' : (s.when === 'leave' ? '떠날 때 물음' : '바로 물음') + ' · 점수 ' + (s.score || 0).toFixed(2)) + p + '</div><div class="row" style="margin-top:4px">' + acts + '</div></div></div>';
+  }).join('');
+}
+$('shotList').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  var id = +b.dataset.id, R = APP.R, s = SL.getShot(R, id); if (!s) return;
+  if (b.dataset.act === 'rev-yes') { act('검토: 샷 #' + id + ' 맞음', [id], function () { SL.reviewShot(R, id, { status: 'confirmed' }, wall()); }); openClubPicker(id, null); }
+  else if (b.dataset.act === 'rev-no') { act('검토: 샷 #' + id + ' 아님', [id], function () { SL.reviewShot(R, id, { status: 'rejected' }, wall()); }); }
+  else if (b.dataset.act === 'club') openClubPicker(id, null);
+  render();
+});
+function renderClubs() {
+  var st = SL.clubStats(APP.R), rows = APP.R.bag.map(function (b) { return st[b.c]; }).filter(Boolean);
+  $('clubTable').innerHTML = '<table><thead><tr><th>클럽</th><th class="num">기본</th><th class="num">평균</th><th class="num">기록</th><th>거리들</th></tr></thead><tbody>' +
+    rows.map(function (e) { return '<tr><td>' + SL.clubLabel(e.c) + '</td><td class="num">' + e.avg0 + '</td><td class="num"><b>' + e.avg + '</b></td><td class="num">' + e.n + '</td><td>' + e.dists.map(function (d) { return d.used ? d.d : '<s>' + d.d + '</s>'; }).join(', ') + '</td></tr>'; }).join('') + '</tbody></table>';
+}
+var REASON = { too_soon_after_address: '어드레스 직후 너무 빠름', too_late_after_address: '어드레스 뒤 너무 늦음', spike_too_short: '짧은 튐', rotation_too_slow: '느린 회전', no_backswing: '백스윙 없음', walking: '걷기', no_reversal: '회전 되돌림 없음' };
+function renderLog() {
+  var d = APP.det;
+  $('logStats').textContent = d ? '샘플 ' + d.stats.samples + ' · 어드레스 없는 회전 정점 ' + d.stats.peaksNoAddress + ' · 스윙 ' + d.stats.swings + ' · 거절 ' + JSON.stringify(d.stats.rejects) : '';
+  $('logList').innerHTML = APP.log.slice(0, 120).map(function (l) {
+    var e = l.e, txt;
+    if (l.kind === 'swing') txt = '스윙 #' + e.id + ' 정점 ' + e.peakW + '°/s · 어드레스 ' + e.addr.dur.toFixed(1) + 's · 충격 ' + e.jerkRatio + '배 · 뒤 정지 ' + (e.postStill || 0) + 's' + (e.mic ? ' · 딱 ' + e.mic.dt + 'ms' : '') + ' → ' + ({ hold: '판단 대기(떠날 때)', ask: '질문', practice: '연습으로 봄' }[e.decision] || e.decision);
+    else if (l.kind === 'reject') txt = '거절 #' + e.id + ' (' + (REASON[e.reason] || e.reason) + ') 정점 ' + e.peakW + '°/s';
+    else if (l.kind === 'ask') txt = '질문 ← 스윙 #' + e.swing.id + ' (' + (e.when === 'leave' ? '떠남 ' + (e.by || '') : '딱') + ') 점수 ' + e.score;
+    else txt = e;
+    return '<div class="' + l.kind + '">' + fmtT(l.t) + ' ' + txt + '</div>';
+  }).join('') || '<div class="hint">아직 없음</div>';
+}
+setInterval(render, 150);
+render();
+})();
+</script>
+</body>
+</html>
